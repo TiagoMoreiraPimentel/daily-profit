@@ -49,7 +49,7 @@ function descricaoFrequencia(r: Recorrente) {
     const total = r.total_parcelas ?? 0
     const pagas = r.parcelas_pagas ?? 0
     const inicio = formatarDataBR(r.data_inicio)
-    return `Parcelado ${pagas}/${total} ? dia ${r.dia_do_mes}${inicio ? ` ? início ${inicio}` : ''}`
+    return `Parcelado ${pagas}/${total} • dia ${r.dia_do_mes}${inicio ? ` • início ${inicio}` : ''}`
   }
   return `Todo dia ${r.dia_do_mes}`
 }
@@ -93,12 +93,6 @@ export const RecorrentesLista = forwardRef<
   async function remover(id: string) {
     if (!confirm('Remover este lançamento?')) return
     await supabase.from('recurring').delete().eq('id', id)
-    carregar()
-    router.refresh()
-  }
-
-  async function toggleAtivo(id: string, ativo: boolean) {
-    await supabase.from('recurring').update({ ativo: !ativo }).eq('id', id)
     carregar()
     router.refresh()
   }
@@ -173,7 +167,7 @@ export const RecorrentesLista = forwardRef<
                   )}
                 </p>
                 <p className="text-xs text-zinc-500">
-                  {descricaoFrequencia(r)} ?{' '}
+                  {descricaoFrequencia(r)} •{' '}
                   <span className={r.tipo === 'entrada' ? 'text-green-600' : 'text-red-600'}>
                     {r.tipo === 'entrada' ? '+' : '-'} {formatarMoeda(Number(r.valor))}
                   </span>
@@ -188,17 +182,9 @@ export const RecorrentesLista = forwardRef<
                     disabled={registrandoId === r.id}
                     title="Registrar no histórico agora"
                   >
-                    {registrandoId === r.id ? '...' : 'Lan?ar'}
+                    {registrandoId === r.id ? '...' : 'Lançar'}
                   </Button>
                 )}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => toggleAtivo(r.id, r.ativo)}
-                  title={r.ativo ? 'Desativar' : 'Ativar'}
-                >
-                  {r.ativo ? 'Pausar' : 'Ativar'}
-                </Button>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -220,10 +206,10 @@ export const RecorrentesLista = forwardRef<
               <div>
                 <h3 className="text-base font-semibold text-zinc-900">Registrar no histórico</h3>
                 <p className="text-xs text-zinc-500 mt-1 truncate">
-                  {modal.descricao} ? {modal.tipo === 'entrada' ? '+' : '-'} {formatarMoeda(Number(modal.valor))}
+                  {modal.descricao} • {modal.tipo === 'entrada' ? '+' : '-'} {formatarMoeda(Number(modal.valor))}
                 </p>
               </div>
-              <button type="button" onClick={() => !registrandoId && setModal(null)} className="text-zinc-400 hover:text-zinc-700 text-xl leading-none">?</button>
+              <button type="button" onClick={() => !registrandoId && setModal(null)} className="text-zinc-400 hover:text-zinc-700 text-xl leading-none">×</button>
             </div>
 
             {erroModal && <div className="mb-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded p-2">{erroModal}</div>}
