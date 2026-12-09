@@ -273,6 +273,7 @@ FASE 7 — Funcionalidades Pro  [CONCLUÍDA]
 [x] Gráfico unificado por categoria
 [x] KPIs de saldo por carteira
 [x] Telas Pro acessíveis para super também
+[x] **Botão "Recorrentes" no sidebar lateral (apenas Pro/Super)**  [x]
 [ ] Envio de relatório por e-mail  [ADIADO]
 
 FASE 8 — Landing Page + SEO  [EM ANDAMENTO — auditoria e completude]
@@ -464,7 +465,7 @@ ESTADO ATUAL:
   * Resend verificado + SMTP configurado
   * Deploy ativo
   * Commit + push feitos
-- Última decisão: gerar PROMPT_MESTRE.md atualizado incluindo SEO já feito
+- Última decisão: gerar PROMPT_MESTRE.md atualizado incluindo SEO já feito e sidebar recorrentes
 - Pendências conhecidas:
   * Corrigir runtime='edge' no twitter-image.tsx (URGENTE — build quebrado)
   * Auditar robots.ts, sitemap.ts e metadata do layout.tsx
@@ -472,8 +473,9 @@ ESTADO ATUAL:
   * JSON-LD
   * Search Console + Analytics + Sentry
   * Reativar Mercado Pago quando o antifraude liberar
-- Próximo passo: ler conteúdo de robots.ts, sitemap.ts e layout.tsx
-  para auditar; decidir Analytics (Plausible ou GA4)
+  * **Botão "Pausar" removido das recorrentes (bloqueio CORS Supabase)**
+  * **Novo botão "Recorrentes" no sidebar (apenas Pro/Super)**
+- Próximo passo: ler conteúdo de robots.ts, sitemap.ts e layout.tsx para auditar; decidir Analytics (Plausible ou GA4)
 
 🔹 PARTE 4 — CREDENCIAIS E ACESSOS
 
