@@ -51,5 +51,16 @@ async function RecorrentesWrapper() {
     return <p className="text-red-600">Erro: perfil sem tenant.</p>
   }
 
-  return <RecorrentesContent tenantId={profile.tenant_id} />
+  const [carteirasRes, categoriasRes] = await Promise.all([
+    supabase.from('carteiras').select('id, nome').eq('tenant_id', profile.tenant_id).order('nome'),
+    supabase.from('categorias').select('id, nome').eq('tenant_id', profile.tenant_id).order('nome'),
+  ])
+
+  return (
+    <RecorrentesContent
+      tenantId={profile.tenant_id}
+      carteiras={(carteirasRes.data ?? []) as { id: string; nome: string }[]}
+      categorias={(categoriasRes.data ?? []) as { id: string; nome: string }[]}
+    />
+  )
 }

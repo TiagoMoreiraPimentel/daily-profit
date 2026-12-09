@@ -7,6 +7,7 @@ type Item = {
   valor?: number | string
   tipo?: 'entrada' | 'saida'
   descricao?: string | null
+  categoria?: string | null
 }
 
 function isValidDateISO(v: string) {
@@ -19,7 +20,7 @@ export async function POST(request: Request) {
     const { data: { user } } = await supabase.auth.getUser()
 
     if (!user) {
-      return NextResponse.json({ error: 'Nao autenticado' }, { status: 401 })
+      return NextResponse.json({ error: 'Não autenticado' }, { status: 401 })
     }
 
     const { data: profile } = await supabase
@@ -29,17 +30,19 @@ export async function POST(request: Request) {
       .single()
 
     if (!profile?.tenant_id) {
-      return NextResponse.json({ error: 'Tenant nao encontrado' }, { status: 404 })
+      return NextResponse.json({ error: 'Tenant não encontrado' }, { status: 404 })
     }
 
     const body = await request.json().catch(() => null) as {
       carteira_id?: string | null
       natureza?: 'negocio' | 'pessoal'
+      categoria_padrao?: string | null
       transacoes?: Item[]
     } | null
 
     const carteiraId = body?.carteira_id || null
     const natureza = body?.natureza === 'pessoal' ? 'pessoal' : 'negocio'
+    const categoriaPadrao = ((body?.categoria_padrao ?? '').toString().trim().slice(0, 80) || null)
     const transacoes = Array.isArray(body?.transacoes) ? body!.transacoes! : []
 
     if (!carteiraId) {
@@ -55,14 +58,14 @@ export async function POST(request: Request) {
       .maybeSingle()
 
     if (carteiraErr || !carteira) {
-      return NextResponse.json({ error: 'Carteira invalida.' }, { status: 400 })
+      return NextResponse.json({ error: 'Carteira inválida.' }, { status: 400 })
     }
 
     if (transacoes.length === 0) {
-      return NextResponse.json({ error: 'Nenhuma transacao para importar.' }, { status: 400 })
+      return NextResponse.json({ error: 'Nenhuma transação para importar.' }, { status: 400 })
     }
     if (transacoes.length > 1000) {
-      return NextResponse.json({ error: 'Arquivo muito grande (limite de 1000 transacoes por importacao).' }, { status: 400 })
+      return NextResponse.json({ error: 'Arquivo muito grande (limite de 1000 transações por importação).' }, { status: 400 })
     }
 
     const normalizadas: Array<{
@@ -95,7 +98,7 @@ export async function POST(request: Request) {
         valor: Math.round(valorNum * 100) / 100,
         descricao,
         natureza,
-        categoria: null,
+        categoria: ((t.categoria ?? '').toString().trim().slice(0, 80) || categoriaPadrao),
         carteira_id: carteiraId,
         data,
         origem: 'ofx',
@@ -104,7 +107,7 @@ export async function POST(request: Request) {
     }
 
     if (normalizadas.length === 0) {
-      return NextResponse.json({ error: 'Nenhuma transacao valida encontrada no arquivo.' }, { status: 400 })
+      return NextResponse.json({ error: 'Nenhuma transação v?lida encontrada no arquivo.' }, { status: 400 })
     }
 
     // dedupe por external_id dentro do payload
@@ -153,13 +156,13 @@ export async function POST(request: Request) {
 
           if (retry.error) {
             console.error('Erro ao importar OFX (retry sem origem):', retry.error)
-            return NextResponse.json({ error: 'Erro ao importar transacoes.' }, { status: 500 })
+            return NextResponse.json({ error: 'Erro ao importar transações.' }, { status: 500 })
           }
 
           inseridas = retry.data?.length ?? semOrigem.length
         } else {
           console.error('Erro ao importar OFX:', insErr)
-          return NextResponse.json({ error: 'Erro ao importar transacoes.' }, { status: 500 })
+          return NextResponse.json({ error: 'Erro ao importar transações.' }, { status: 500 })
         }
       } else {
         inseridas = inserted?.length ?? paraInserir.length

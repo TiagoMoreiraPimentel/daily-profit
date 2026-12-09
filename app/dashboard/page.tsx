@@ -75,13 +75,81 @@ async function DashboardContent({
   const params = await searchParams
   const dataSelecionada = params.data || hoje
 
-  const [resumoDia, resumoMes, statusPlano, carteirasRes] = await Promise.all([
+  const [resumoDia, resumoMes, statusPlano, carteirasRes, categoriasRes, saldosRes, recorrentesRes] = await Promise.all([
     getResumoPorData(dataSelecionada),
     getResumoMes(),
     getStatusPlano(),
-    supabase.from('carteiras').select('id, nome').order('nome'),
+    supabase.from('carteiras').select('id, nome, tipo, saldo_inicial, cor').order('nome'),
+    supabase.from('categorias').select('id, nome').eq('tenant_id', profile.tenant_id).order('nome'),
+    supabase.from('transactions').select('carteira_id, tipo, valor').not('carteira_id', 'is', null),
+    supabase.from('recurring').select('id, descricao, valor, tipo, dia_do_mes, ativo, frequencia, data_inicio, total_parcelas, parcelas_pagas').eq('tenant_id', profile.tenant_id).eq('ativo', true).order('dia_do_mes'),
   ])
   const carteiras = carteirasRes.data ?? []
+  const categorias = categoriasRes.data ?? []
+  const saldosCarteiras = (carteiras ?? []).map((c: any) => {
+    const txs = (saldosRes.data ?? []).filter((t: any) => t.carteira_id === c.id)
+    const entradas = txs.filter((t: any) => t.tipo === 'entrada').reduce((acc: number, t: any) => acc + Number(t.valor), 0)
+    const saidas = txs.filter((t: any) => t.tipo === 'saida').reduce((acc: number, t: any) => acc + Number(t.valor), 0)
+    const saldo = Number(c.saldo_inicial ?? 0) + entradas - saidas
+    return { id: c.id, nome: c.nome, tipo: c.tipo, cor: c.cor, saldo }
+  })
+  const totalSaldosCarteiras = saldosCarteiras.reduce((acc: number, c: any) => acc + c.saldo, 0)
+
+  const recorrentes = recorrentesRes.data ?? []
+  const hojeDate = new Date(`${hoje}T00:00:00`)
+  const addDaysISO = (base: Date, days: number) => {
+    const d = new Date(base)
+    d.setDate(d.getDate() + days)
+    return d.toISOString().slice(0, 10)
+  }
+  const em7 = addDaysISO(hojeDate, 7)
+  const em30 = addDaysISO(hojeDate, 30)
+  const diasNoMes = (ano: number, mes1a12: number) => new Date(ano, mes1a12, 0).getDate()
+  const proxOcorrencias: Array<{ id: string; descricao: string; valor: number; tipo: 'entrada' | 'saida'; data: string; frequencia: string }> = []
+
+  for (const r of recorrentes as any[]) {
+    const freq = r.frequencia ?? 'mensal'
+    if (freq === 'unico') {
+      if (typeof r.data_inicio === 'string' && r.data_inicio >= hoje && r.data_inicio <= em30) {
+        proxOcorrencias.push({ id: r.id, descricao: r.descricao, valor: Number(r.valor), tipo: r.tipo, data: r.data_inicio, frequencia: freq })
+      }
+      continue
+    }
+    if (freq === 'parcelado') {
+      const total = Number(r.total_parcelas ?? 0)
+      const pagas = Number(r.parcelas_pagas ?? 0)
+      if (!total || pagas >= total) continue
+      const baseDate = r.data_inicio ? new Date(`${r.data_inicio}T00:00:00`) : new Date(hojeDate)
+      for (let k = pagas; k < total; k++) {
+        const dt = new Date(baseDate)
+        dt.setMonth(dt.getMonth() + (k - pagas))
+        const dia = Math.min(Number(r.dia_do_mes || dt.getDate()), diasNoMes(dt.getFullYear(), dt.getMonth() + 1))
+        dt.setDate(dia)
+        const iso = dt.toISOString().slice(0, 10)
+        if (iso < hoje) continue
+        if (iso > em30) break
+        proxOcorrencias.push({ id: `${r.id}-${k}`, descricao: `${r.descricao} (${k + 1}/${total})`, valor: Number(r.valor), tipo: r.tipo, data: iso, frequencia: freq })
+        break
+      }
+      continue
+    }
+    // mensal
+    const [ay, am] = hoje.split('-').map(Number)
+    for (let offset = 0; offset <= 2; offset++) {
+      const mesDate = new Date(ay, (am - 1) + offset, 1)
+      const ano = mesDate.getFullYear()
+      const mes = mesDate.getMonth() + 1
+      const dia = Math.min(Number(r.dia_do_mes || 1), diasNoMes(ano, mes))
+      const iso = `${ano}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`
+      if (iso < hoje || iso > em30) continue
+      proxOcorrencias.push({ id: `${r.id}-${iso}`, descricao: r.descricao, valor: Number(r.valor), tipo: r.tipo, data: iso, frequencia: 'mensal' })
+      break
+    }
+  }
+
+  proxOcorrencias.sort((a, b) => a.data.localeCompare(b.data))
+  const proximos7 = proxOcorrencias.filter((r) => r.data <= em7)
+  const proximos30 = proxOcorrencias
 
   const ehSuper = plano === 'super'
   const ehPro = plano === 'pro'
@@ -283,6 +351,81 @@ async function DashboardContent({
         </div>
       </div>
 
+      {/* PRÓXIMOS LANÇAMENTOS */}
+      <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6 mb-6">
+        <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
+          <div className="flex items-center gap-2">
+            <span className="text-lg">🗓️</span>
+            <h2 className="text-base font-semibold text-zinc-900">Próximos lançamentos</h2>
+          </div>
+          <a href="/pro/recorrentes" className="text-xs font-medium px-3 py-2 rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 hover:border-zinc-300 transition">Gerenciar</a>
+        </div>
+        {proximos30.length === 0 ? (
+          <p className="text-sm text-zinc-500">Nenhum lançamento futuro nos próximos 30 dias.</p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wide mb-2">Próximos 7 dias</p>
+              <div className="space-y-2">
+                {(proximos7.length ? proximos7 : proximos30.slice(0, 3)).map((r) => (
+                  <div key={r.id} className="flex items-center justify-between gap-3 text-sm border border-zinc-100 rounded-lg px-3 py-2 bg-zinc-50/50">
+                    <div className="min-w-0">
+                      <p className="text-zinc-800 truncate">{r.descricao}</p>
+                      <p className="text-[11px] text-zinc-500">{r.data.split('-').reverse().join('/')} • {r.frequencia}</p>
+                    </div>
+                    <p className={`font-semibold whitespace-nowrap ${r.tipo === 'entrada' ? 'text-emerald-600' : 'text-red-600'}`}>
+                      {r.tipo === 'entrada' ? '+' : '-'} {formatarMoeda(r.valor)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wide mb-2">Próximos 30 dias</p>
+              <div className="space-y-2">
+                {proximos30.slice(0, 5).map((r) => (
+                  <div key={r.id} className="flex items-center justify-between gap-3 text-sm border border-zinc-100 rounded-lg px-3 py-2">
+                    <div className="min-w-0">
+                      <p className="text-zinc-800 truncate">{r.descricao}</p>
+                      <p className="text-[11px] text-zinc-500">{r.data.split('-').reverse().join('/')}</p>
+                    </div>
+                    <p className={`font-semibold whitespace-nowrap ${r.tipo === 'entrada' ? 'text-emerald-600' : 'text-red-600'}`}>
+                      {r.tipo === 'entrada' ? '+' : '-'} {formatarMoeda(r.valor)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* CARTEIRAS */}
+      {saldosCarteiras.length > 0 && (
+        <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6 mb-6">
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <div className="flex items-center gap-2">
+              <span className="text-lg">💳</span>
+              <h2 className="text-base font-semibold text-zinc-900">Saldos por carteira</h2>
+            </div>
+            <p className={`text-sm font-semibold ${totalSaldosCarteiras >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+              Total: {formatarMoeda(totalSaldosCarteiras)}
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {saldosCarteiras.map((c) => (
+              <div key={c.id} className="rounded-lg border border-zinc-200 p-3 bg-zinc-50/50">
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <p className="text-sm font-medium text-zinc-800 truncate">{c.nome}</p>
+                  <span className="text-[10px] uppercase tracking-wide text-zinc-400">{c.tipo}</span>
+                </div>
+                <p className={`text-lg font-bold ${c.saldo >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>{formatarMoeda(c.saldo)}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* HISTÓRICO */}
       <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6">
         <div className="flex items-center gap-2 mb-5">
@@ -292,7 +435,10 @@ async function DashboardContent({
           </h2>
         </div>
         <div className="mb-4 flex justify-end">
-          <ImportarOfx carteiras={(carteiras ?? []).map((c) => ({ id: c.id, nome: c.nome }))} />
+          <ImportarOfx
+            carteiras={(carteiras ?? []).map((c) => ({ id: c.id, nome: c.nome }))}
+            categorias={(categorias ?? []).map((c) => ({ id: c.id, nome: c.nome }))}
+          />
         </div>
         <TransacaoList data={dataSelecionada} tenantId={profile.tenant_id} />
       </div>

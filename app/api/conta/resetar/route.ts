@@ -3,20 +3,20 @@ import { createClient } from '@/lib/supabase-server'
 
 const CATEGORIAS_PADRAO = [
   { nome: 'Vendas', tipo: 'entrada', natureza: 'negocio' },
-  { nome: 'Servi?os', tipo: 'entrada', natureza: 'negocio' },
+  { nome: 'Serviços', tipo: 'entrada', natureza: 'negocio' },
   { nome: 'Outras entradas', tipo: 'entrada', natureza: 'negocio' },
   { nome: 'Materiais/Insumos', tipo: 'saida', natureza: 'negocio' },
   { nome: 'Aluguel', tipo: 'saida', natureza: 'negocio' },
   { nome: 'Contas/Internet', tipo: 'saida', natureza: 'negocio' },
   { nome: 'Impostos/Taxas', tipo: 'saida', natureza: 'negocio' },
   { nome: 'Marketing', tipo: 'saida', natureza: 'negocio' },
-  { nome: 'Outras sa?das', tipo: 'saida', natureza: 'negocio' },
-  { nome: 'Sal?rio/Renda extra', tipo: 'entrada', natureza: 'pessoal' },
+  { nome: 'Outras saídas', tipo: 'saida', natureza: 'negocio' },
+  { nome: 'Salário/Renda extra', tipo: 'entrada', natureza: 'pessoal' },
   { nome: 'Outras entradas pessoais', tipo: 'entrada', natureza: 'pessoal' },
-  { nome: 'Alimenta??o', tipo: 'saida', natureza: 'pessoal' },
+  { nome: 'Alimentação', tipo: 'saida', natureza: 'pessoal' },
   { nome: 'Transporte', tipo: 'saida', natureza: 'pessoal' },
   { nome: 'Moradia', tipo: 'saida', natureza: 'pessoal' },
-  { nome: 'Sa?de/Lazer', tipo: 'saida', natureza: 'pessoal' },
+  { nome: 'Saúde/Lazer', tipo: 'saida', natureza: 'pessoal' },
 ] as const
 
 export async function POST(request: Request) {
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     const { data: { user } } = await supabase.auth.getUser()
 
     if (!user) {
-      return NextResponse.json({ error: 'N?o autenticado' }, { status: 401 })
+      return NextResponse.json({ error: 'Não autenticado' }, { status: 401 })
     }
 
     const body = await request.json().catch(() => null)
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
 
     if (confirmacao !== 'RESETAR') {
       return NextResponse.json(
-        { error: 'Confirma??o inv?lida. Digite RESETAR para continuar.' },
+        { error: 'Confirmação inválida. Digite RESETAR para continuar.' },
         { status: 400 }
       )
     }
@@ -45,7 +45,7 @@ export async function POST(request: Request) {
       .single()
 
     if (!profile?.tenant_id) {
-      return NextResponse.json({ error: 'Tenant n?o encontrado' }, { status: 404 })
+      return NextResponse.json({ error: 'Tenant não encontrado' }, { status: 404 })
     }
 
     const tenantId = profile.tenant_id
@@ -56,8 +56,8 @@ export async function POST(request: Request) {
       .delete()
       .eq('tenant_id', tenantId)
     if (txError) {
-      console.error('Erro ao resetar transa??es:', txError)
-      return NextResponse.json({ error: 'Erro ao apagar transa??es' }, { status: 500 })
+      console.error('Erro ao resetar transações:', txError)
+      return NextResponse.json({ error: 'Erro ao apagar transações' }, { status: 500 })
     }
 
     const { error: recError } = await supabase

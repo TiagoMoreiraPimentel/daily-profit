@@ -1,9 +1,10 @@
-﻿export type OfxTransacao = {
+export type OfxTransacao = {
   external_id: string | null
   data: string // YYYY-MM-DD
   valor: number
   tipo: 'entrada' | 'saida'
   descricao: string
+  categoria?: string | null
 }
 
 function parseOfxDate(raw: string | undefined): string | null {
@@ -31,6 +32,9 @@ function parseOfxAmount(raw: string | undefined): number | null {
   } else if (hasComma) {
     s = s.replace(',', '.')
   }
+  // remove qualquer caractere não numérico além de sinal e ponto
+  s = s.replace(/[^0-9.\-+]/g, '')
+  if (!s || s === '-' || s === '+') return null
   const n = Number(s)
   if (!Number.isFinite(n) || n === 0) return null
   return Math.round(n * 100) / 100
@@ -49,11 +53,21 @@ function stripTags(text: string): string {
 }
 
 function getTag(block: string, tag: string): string | undefined {
-  const re = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)(?=<[A-Z0-9.]+[^>]*>|$)`, 'i')
+  // XML: <TAG>value</TAG>  | SGML: <TAG>value (até próxima tag/linha)
+  const re = new RegExp(`<${tag}[^>]*>\\s*([^<\\r\\n]*)`, 'i')
   const m = block.match(re)
-  if (!m) return undefined
-  const value = stripTags(m[1]).trim()
-  return value || undefined
+  if (m && m[1] !== undefined) {
+    const value = stripTags(m[1]).trim()
+    if (value) return value
+  }
+  // valor na linha seguinte (raro)
+  const re2 = new RegExp(`<${tag}[^>]*>\\s*\\r?\\n\\s*([^<\\r\\n]+)`, 'i')
+  const m2 = block.match(re2)
+  if (m2 && m2[1] !== undefined) {
+    const value = stripTags(m2[1]).trim()
+    if (value) return value
+  }
+  return undefined
 }
 
 function hashFallback(parts: string[]): string {
@@ -66,33 +80,142 @@ function hashFallback(parts: string[]): string {
   return `ofx_${(h >>> 0).toString(16)}`
 }
 
+function decodeOfxText(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer)
+
+  // UTF-16 BOM
+  if (bytes.length >= 2) {
+    if (bytes[0] === 0xff && bytes[1] === 0xfe) {
+      return new TextDecoder('utf-16le').decode(bytes)
+    }
+    if (bytes[0] === 0xfe && bytes[1] === 0xff) {
+      try { return new TextDecoder('utf-16be').decode(bytes) } catch { return new TextDecoder('utf-16le').decode(bytes) }
+    }
+  }
+
+  // Se declarar charset 1252/latin1, prefere windows-1252
+  const headAscii = new TextDecoder('utf-8', { fatal: false }).decode(bytes.slice(0, 500)).toLowerCase()
+  const declares1252 = /charset\s*=\s*(1252|windows-1252|iso-8859-1|latin1|iso8859-1)/i.test(headAscii)
+
+  const utf8 = new TextDecoder('utf-8', { fatal: false }).decode(bytes)
+  if (declares1252) {
+    try { return new TextDecoder('windows-1252').decode(bytes) } catch { return utf8 }
+  }
+  // Heurística: se houver caracteres quebrados/mojibake, tenta windows-1252
+  const replacementCount = (utf8.match(/\uFFFD/g) || []).length
+  const mojibakeCount = (utf8.match(/[\u00C3\u00C2]/g) || []).length
+  if (replacementCount > 0 || mojibakeCount > 2) {
+    try {
+      const w = new TextDecoder('windows-1252').decode(bytes)
+      const wBad = (w.match(/\uFFFD/g) || []).length
+      if (wBad <= replacementCount) return w
+    } catch {}
+  }
+  return utf8
+}
+
+export async function readOfxFile(file: File): Promise<string> {
+  const buf = await file.arrayBuffer()
+  return decodeOfxText(buf)
+}
+
+function parseBlock(block: string): OfxTransacao | null {
+  const dtPosted = getTag(block, 'DTPOSTED')
+  const trnAmt = getTag(block, 'TRNAMT')
+  const fitId = getTag(block, 'FITID')
+  const name = getTag(block, 'NAME')
+  const memo = getTag(block, 'MEMO')
+  const checkNum = getTag(block, 'CHECKNUM')
+  const refNum = getTag(block, 'REFNUM')
+
+  const data = parseOfxDate(dtPosted)
+  const valorNum = parseOfxAmount(trnAmt)
+  if (!data || valorNum === null) return null
+
+  const tipo: 'entrada' | 'saida' = valorNum < 0 ? 'saida' : 'entrada'
+  const valor = Math.abs(valorNum)
+  const descricaoBase = (memo || name || checkNum || refNum || 'Transação importada (OFX)').trim()
+  const descricao = (descricaoBase || 'Transação importada (OFX)').slice(0, 200)
+
+  const fit = (fitId || checkNum || refNum || '').trim()
+  const external_id = fit
+    ? `ofx_${fit.slice(0, 120)}`
+    : hashFallback([data, String(valorNum), descricao, tipo])
+
+  return { external_id, data, valor, tipo, descricao, categoria: null }
+}
+
 export function parseOfx(content: string): OfxTransacao[] {
-  const normalized = content.replace(/\r\n/g, '\n')
-  const blocks = normalized.match(/<STMTTRN>[\s\S]*?(?=<STMTTRN>|<\/STMTTRN>|<\/BANKTRANLIST>|$)/gi) ?? []
+  const normalized = content.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
+
+  // Divide por abertura de STMTTRN (mais tolerante que regex de bloco completo)
+  const parts = normalized.split(/<STMTTRN\b[^>]*>/i)
+  const blocks = parts.slice(1).map((p) => p.split(/<\/STMTTRN>|<\/BANKTRANLIST>|<\/CCSTMTRS>|<\/STMTRS>/i)[0])
 
   const result: OfxTransacao[] = []
 
-  for (const rawBlock of blocks) {
-    const block = rawBlock.replace(/<\/STMTTRN>/i, '')
-    const dtPosted = getTag(block, 'DTPOSTED')
-    const trnAmt = getTag(block, 'TRNAMT')
-    const fitId = getTag(block, 'FITID')
-    const name = getTag(block, 'NAME')
-    const memo = getTag(block, 'MEMO')
+  for (const block of blocks) {
+    const item = parseBlock(block)
+    if (item) result.push(item)
+  }
 
-    const data = parseOfxDate(dtPosted)
-    const valorNum = parseOfxAmount(trnAmt)
-    if (!data || valorNum === null) continue
+  // fallback 1: alguns OFX usam formato diferente; tenta capturar pares DTPOSTED/TRNAMT soltos
+  if (result.length === 0) {
+    const re = /<DTPOSTED[^>]*>\s*([^<\r\n]+)[\s\S]*?<TRNAMT[^>]*>\s*([^<\r\n]+)/gi
+    let m: RegExpExecArray | null
+    while ((m = re.exec(normalized))) {
+      const data = parseOfxDate(m[1])
+      const valorNum = parseOfxAmount(m[2])
+      if (!data || valorNum === null) continue
+      const tipo: 'entrada' | 'saida' = valorNum < 0 ? 'saida' : 'entrada'
+      const valor = Math.abs(valorNum)
+      const descricao = 'Transação importada (OFX)'
+      result.push({
+        external_id: hashFallback([data, String(valorNum), String(result.length), descricao]),
+        data,
+        valor,
+        tipo,
+        descricao,
+        categoria: null,
+      })
+    }
+  }
 
-    const tipo: 'entrada' | 'saida' = valorNum < 0 ? 'saida' : 'entrada'
-    const valor = Math.abs(valorNum)
-    const descricao = (memo || name || 'Transacao importada (OFX)').slice(0, 200)
-
-    const external_id = fitId
-      ? `ofx_${fitId.slice(0, 120)}`
-      : hashFallback([data, String(valorNum), descricao, tipo])
-
-    result.push({ external_id, data, valor, tipo, descricao })
+  // fallback 2: parser linha a linha (SGML sem blocos claros)
+  if (result.length === 0) {
+    const lines = normalized.split('\n')
+    let current: Record<string, string> = {}
+    const flush = () => {
+      if (current.DTPOSTED && current.TRNAMT) {
+        const fake = Object.entries(current).map(([k, v]) => `<${k}>${v}`).join('\n')
+        const item = parseBlock(fake)
+        if (item) result.push(item)
+      }
+      current = {}
+    }
+    for (const line of lines) {
+      const tagMatch = line.match(/<([A-Z0-9.]+)[^>]*>\s*(.*)$/i)
+      if (!tagMatch) continue
+      const tag = tagMatch[1].toUpperCase()
+      const value = tagMatch[2].replace(/<[^>]*>/g, '').trim()
+      if (tag === 'STMTTRN') {
+        if (Object.keys(current).length) flush()
+        current = {}
+        continue
+      }
+      if (tag === '/STMTTRN') {
+        flush()
+        continue
+      }
+      if (['DTPOSTED', 'TRNAMT', 'FITID', 'NAME', 'MEMO', 'CHECKNUM', 'REFNUM'].includes(tag)) {
+        if (tag === 'DTPOSTED' && current.DTPOSTED && current.TRNAMT) {
+          // novo lançamento sem fechar o anterior
+          flush()
+        }
+        current[tag] = value
+      }
+    }
+    flush()
   }
 
   const seen = new Set<string>()

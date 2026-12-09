@@ -1,12 +1,13 @@
-﻿'use client'
+'use client'
 
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { parseOfx, type OfxTransacao } from '@/lib/ofx'
+import { readOfxFile, parseOfx, type OfxTransacao } from '@/lib/ofx'
 
 type Carteira = { id: string; nome: string }
+type Categoria = { id: string; nome: string }
 
 function formatarMoeda(v: number) {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v)
@@ -17,7 +18,7 @@ function formatarDataBR(iso: string) {
   return `${d}/${m}/${y}`
 }
 
-export function ImportarOfx({ carteiras }: { carteiras: Carteira[] }) {
+export function ImportarOfx({ carteiras, categorias }: { carteiras: Carteira[]; categorias: Categoria[] }) {
   const router = useRouter()
   const [aberto, setAberto] = useState(false)
   const [arquivoNome, setArquivoNome] = useState('')
@@ -25,6 +26,7 @@ export function ImportarOfx({ carteiras }: { carteiras: Carteira[] }) {
   const [erro, setErro] = useState<string | null>(null)
   const [carteiraId, setCarteiraId] = useState('')
   const [natureza, setNatureza] = useState<'negocio' | 'pessoal'>('negocio')
+  const [categoriaPadrao, setCategoriaPadrao] = useState('')
   const [loading, setLoading] = useState(false)
   const [resultado, setResultado] = useState<{ inseridas: number; duplicadas: number; ignoradas: number; periodo_importado?: { inicio: string; fim: string } | null } | null>(null)
 
@@ -49,10 +51,10 @@ export function ImportarOfx({ carteiras }: { carteiras: Carteira[] }) {
     setArquivoNome(file?.name ?? '')
     if (!file) return
     try {
-      const text = await file.text()
+      const text = await readOfxFile(file)
       const parsed = parseOfx(text)
       if (parsed.length === 0) {
-        setErro('Não encontrei transações nesse OFX. Verifique se o arquivo é válido.')
+        setErro('Não encontrei transações nesse OFX. Verifique se o arquivo é um extrato OFX válido (não OFC/CSV/PDF).')
         return
       }
       setItens(parsed)
@@ -69,10 +71,11 @@ export function ImportarOfx({ carteiras }: { carteiras: Carteira[] }) {
     setErro(null)
     setResultado(null)
     try {
+      const payload = itens.map((i) => ({ ...i, categoria: i.categoria ?? (categoriaPadrao || null) }))
       const res = await fetch('/api/transactions/importar-ofx', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ carteira_id: carteiraId, natureza, transacoes: itens }),
+        body: JSON.stringify({ carteira_id: carteiraId, natureza, categoria_padrao: categoriaPadrao || null, transacoes: payload }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
@@ -103,6 +106,11 @@ export function ImportarOfx({ carteiras }: { carteiras: Carteira[] }) {
     setArquivoNome('')
   }
 
+  function irParaData(data: string) {
+    setAberto(false)
+    router.push(`/dashboard?data=${data}`)
+  }
+
   return (
     <>
       <Button type="button" variant="outline" size="sm" onClick={() => setAberto(true)}>
@@ -111,11 +119,11 @@ export function ImportarOfx({ carteiras }: { carteiras: Carteira[] }) {
 
       {aberto && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={fechar}>
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto shadow-2xl" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white rounded-2xl max-w-3xl w-full p-6 max-h-[90vh] overflow-y-auto shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
                 <h2 className="text-xl font-bold text-zinc-900 tracking-tight">Importar extrato OFX</h2>
-                <p className="text-xs text-zinc-500 mt-1">Selecione o arquivo do banco, confira a prévia e importe para uma carteira.</p>
+                <p className="text-xs text-zinc-500 mt-1">Selecione o arquivo do banco, confira a prévia, ajuste categoria e importe para uma carteira.</p>
               </div>
               <button type="button" onClick={fechar} disabled={loading} className="text-zinc-400 hover:text-zinc-900 text-2xl leading-none w-8 h-8 flex items-center justify-center rounded-lg hover:bg-zinc-100 transition">×</button>
             </div>
@@ -126,10 +134,18 @@ export function ImportarOfx({ carteiras }: { carteiras: Carteira[] }) {
                 <p>
                   Importação concluída: <strong>{resultado.inseridas}</strong> inserida(s), <strong>{resultado.duplicadas}</strong> duplicada(s) ignorada(s){resultado.ignoradas ? <>, <strong>{resultado.ignoradas}</strong> inválida(s)</> : null}.
                 </p>
-                {resultado.inseridas > 0 && resultado.periodo_importado && (
-                  <p className="mt-1 text-xs text-emerald-700">
-                    Período importado: {formatarDataBR(resultado.periodo_importado.inicio)} até {formatarDataBR(resultado.periodo_importado.fim)}. Se não aparecer no dashboard, navegue até uma dessas datas.
-                  </p>
+                {resultado.periodo_importado && (
+                  <div className="mt-2 flex items-center gap-2 flex-wrap">
+                    <p className="text-xs text-emerald-700">
+                      Período: {formatarDataBR(resultado.periodo_importado.inicio)} até {formatarDataBR(resultado.periodo_importado.fim)}.
+                    </p>
+                    {resultado.inseridas > 0 && (
+                      <>
+                        <Button type="button" size="sm" variant="outline" onClick={() => irParaData(resultado.periodo_importado!.inicio)}>Ir para início</Button>
+                        <Button type="button" size="sm" variant="outline" onClick={() => irParaData(resultado.periodo_importado!.fim)}>Ir para fim</Button>
+                      </>
+                    )}
+                  </div>
                 )}
                 {resultado.inseridas === 0 && resultado.duplicadas > 0 && (
                   <p className="mt-1 text-xs text-emerald-700">
@@ -145,7 +161,7 @@ export function ImportarOfx({ carteiras }: { carteiras: Carteira[] }) {
                 <input
                   id="arquivo-ofx"
                   type="file"
-                  accept=".ofx,.OFX,application/x-ofx,application/ofx,text/plain"
+                  accept=".ofx,.OFX,.qfx,.QFX,application/x-ofx,application/ofx,text/plain"
                   onChange={(e) => onFile(e.target.files?.[0] ?? null)}
                   disabled={loading}
                   className="block w-full text-sm text-zinc-700 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-zinc-100 file:text-zinc-700 hover:file:bg-zinc-200"
@@ -169,13 +185,29 @@ export function ImportarOfx({ carteiras }: { carteiras: Carteira[] }) {
               </div>
             </div>
 
-            <div className="space-y-2 mb-4">
-              <Label>Natureza dos lançamentos</Label>
-              <div className="grid grid-cols-2 gap-2 p-1 bg-zinc-100 rounded-xl max-w-xs">
-                <button type="button" onClick={() => setNatureza('negocio')} className={`py-2 px-3 rounded-lg text-sm font-semibold transition-all ${natureza === 'negocio' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600 hover:text-zinc-900'}`}>💼 Negócio</button>
-                <button type="button" onClick={() => setNatureza('pessoal')} className={`py-2 px-3 rounded-lg text-sm font-semibold transition-all ${natureza === 'pessoal' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600 hover:text-zinc-900'}`}>👤 Pessoal</button>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+              <div className="space-y-2">
+                <Label>Natureza dos lançamentos</Label>
+                <div className="grid grid-cols-2 gap-2 p-1 bg-zinc-100 rounded-xl max-w-xs">
+                  <button type="button" onClick={() => setNatureza('negocio')} className={`py-2 px-3 rounded-lg text-sm font-semibold transition-all ${natureza === 'negocio' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600 hover:text-zinc-900'}`}>💼 Negócio</button>
+                  <button type="button" onClick={() => setNatureza('pessoal')} className={`py-2 px-3 rounded-lg text-sm font-semibold transition-all ${natureza === 'pessoal' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600 hover:text-zinc-900'}`}>🏠 Pessoal</button>
+                </div>
               </div>
-              <p className="text-xs text-zinc-500">Você pode editar categoria/natureza depois, lançamento por lançamento.</p>
+
+              <div className="space-y-2">
+                <Label htmlFor="categoria-padrao-ofx">Categoria padrão (opcional)</Label>
+                <select
+                  id="categoria-padrao-ofx"
+                  value={categoriaPadrao}
+                  onChange={(e) => setCategoriaPadrao(e.target.value)}
+                  disabled={loading}
+                  className="flex h-11 w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                >
+                  <option value="">Sem categoria</option>
+                  {categorias.map((c) => <option key={c.id} value={c.nome}>{c.nome}</option>)}
+                </select>
+                <p className="text-xs text-zinc-500">Você pode ajustar categoria por lançamento na prévia.</p>
+              </div>
             </div>
 
             {itens.length > 0 && (
@@ -184,16 +216,17 @@ export function ImportarOfx({ carteiras }: { carteiras: Carteira[] }) {
                   <p className="text-sm font-medium text-zinc-900">Prévia ({itens.length} transações)</p>
                   <p className="text-xs text-zinc-500">
                     <span className="text-emerald-600 font-medium">+{formatarMoeda(resumo.entradas)}</span>
-                    {' • '}
+                    {' · '}
                     <span className="text-red-600 font-medium">-{formatarMoeda(resumo.saidas)}</span>
                   </p>
                 </div>
-                <div className="border border-zinc-200 rounded-lg overflow-hidden max-h-64 overflow-y-auto">
+                <div className="border border-zinc-200 rounded-lg overflow-hidden max-h-72 overflow-y-auto">
                   <table className="w-full text-sm">
                     <thead className="bg-zinc-50 sticky top-0">
                       <tr className="text-left text-xs text-zinc-500">
                         <th className="px-3 py-2">Data</th>
                         <th className="px-3 py-2">Descrição</th>
+                        <th className="px-3 py-2">Categoria</th>
                         <th className="px-3 py-2 text-right">Valor</th>
                       </tr>
                     </thead>
@@ -201,7 +234,29 @@ export function ImportarOfx({ carteiras }: { carteiras: Carteira[] }) {
                       {itens.slice(0, 200).map((t, i) => (
                         <tr key={`${t.external_id ?? 'semid'}-${i}`}>
                           <td className="px-3 py-2 whitespace-nowrap text-zinc-600">{formatarDataBR(t.data)}</td>
-                          <td className="px-3 py-2 text-zinc-800 truncate max-w-[280px]" title={t.descricao}>{t.descricao}</td>
+                          <td className="px-3 py-2 text-zinc-800 min-w-[180px]">
+                            <input
+                              value={t.descricao}
+                              onChange={(e) => {
+                                const v = e.target.value
+                                setItens((prev) => prev.map((p, idx) => idx === i ? { ...p, descricao: v } : p))
+                              }}
+                              className="w-full bg-transparent border-b border-transparent hover:border-zinc-300 focus:border-emerald-500 focus:outline-none text-sm py-0.5"
+                            />
+                          </td>
+                          <td className="px-3 py-2 min-w-[150px]">
+                            <select
+                              value={t.categoria ?? categoriaPadrao ?? ''}
+                              onChange={(e) => {
+                                const v = e.target.value
+                                setItens((prev) => prev.map((p, idx) => idx === i ? { ...p, categoria: v || null } : p))
+                              }}
+                              className="w-full h-8 rounded border border-zinc-200 bg-white px-2 text-xs"
+                            >
+                              <option value="">Sem categoria</option>
+                              {categorias.map((c) => <option key={c.id} value={c.nome}>{c.nome}</option>)}
+                            </select>
+                          </td>
                           <td className={`px-3 py-2 text-right whitespace-nowrap font-medium ${t.tipo === 'entrada' ? 'text-emerald-600' : 'text-red-600'}`}>
                             {t.tipo === 'entrada' ? '+' : '-'} {formatarMoeda(t.valor)}
                           </td>
@@ -210,7 +265,7 @@ export function ImportarOfx({ carteiras }: { carteiras: Carteira[] }) {
                     </tbody>
                   </table>
                 </div>
-                {itens.length > 200 && <p className="text-xs text-zinc-500 mt-2">Mostrando 200 de {itens.length} na prévia. Todas serão importadas.</p>}
+                {itens.length > 200 && <p className="text-xs text-zinc-500 mt-2">Mostrando 200 de {itens.length} na prévia (edição/categoria nesta lista). Todas serão importadas.</p>}
               </div>
             )}
 
