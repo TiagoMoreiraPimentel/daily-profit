@@ -49,7 +49,7 @@ export function GraficoEvolucao({ dados }: { dados: DadoMes[] }) {
           <span className="text-zinc-600">Saídas</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded-sm bg-zinc-900" />
+          <div className="w-3 h-3 rounded-sm bg-blue-500" />
           <span className="text-zinc-600">Lucro</span>
         </div>
       </div>
@@ -79,7 +79,7 @@ export function GraficoEvolucao({ dados }: { dados: DadoMes[] }) {
                 {/* Lucro */}
                 <div
                   className={`w-3 rounded-t ${
-                    d.lucro >= 0 ? 'bg-zinc-900' : 'bg-orange-500'
+                    d.lucro >= 0 ? 'bg-blue-500' : 'bg-orange-500'
                   }`}
                   style={{ height: `${alturaLucro}%`, minHeight: '2px' }}
                   title={`Lucro: ${formatarMoeda(d.lucro)}`}
@@ -99,10 +99,10 @@ export function GraficoEvolucao({ dados }: { dados: DadoMes[] }) {
         ))}
       </div>
 
-      {/* Valores do último mês */}
+      {/* Valores do mês mais recente */}
       <div className="mt-6 pt-4 border-t border-zinc-100">
         <p className="text-xs text-zinc-500 uppercase tracking-wide mb-3">
-          Último mês
+          Mês mais recente
         </p>
         <div className="grid grid-cols-3 gap-3">
           <div>

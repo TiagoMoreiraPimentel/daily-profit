@@ -56,12 +56,15 @@ export function SidebarNav({
   const SidebarDesktop = (
     <aside className="hidden md:flex md:flex-col md:w-56 md:shrink-0 md:h-screen md:sticky md:top-0 bg-white border-r border-zinc-200/80">
       {/* Logo */}
-      <div className="px-5 py-6 border-b border-zinc-100">
+      <div className="px-5 py-5 border-b border-zinc-100">
         <Link
           href="/dashboard"
-          className="text-lg font-bold text-zinc-900 tracking-tight"
+          className="flex items-center gap-2.5 text-lg font-bold text-zinc-900 tracking-tight"
         >
-          Daily Profit
+          <span className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-sm shadow-sm shadow-emerald-600/30">
+            D
+          </span>
+          <span>Daily Profit</span>
         </Link>
       </div>
 
@@ -73,7 +76,7 @@ export function SidebarNav({
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${ativo ? 'bg-emerald-50 text-emerald-700' : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900'}`}
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${ativo ? 'bg-emerald-50 text-emerald-700' : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900'}`}
             >
               <span className="text-base">{item.icon}</span>
               <span>{item.label}</span>
@@ -87,7 +90,7 @@ export function SidebarNav({
         <button
           onClick={handleLogout}
           disabled={loading}
-          className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm font-medium text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 transition-colors disabled:opacity-50"
+          className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm font-medium text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 transition-colors disabled:opacity-50"
         >
           <span className="text-base">🚪</span>
           <span>{loading ? 'Saindo...' : 'Sair'}</span>
@@ -108,7 +111,7 @@ export function SidebarNav({
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center gap-1 px-3 py-1.5 rounded-lg transition-colors ${ativo ? 'text-emerald-600' : 'text-zinc-500'}`}
+              className={`flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl transition-colors ${ativo ? 'text-emerald-600' : 'text-zinc-500'}`}
             >
               <span className="text-xl">{item.icon}</span>
               <span className="text-[10px] font-medium">{item.label}</span>
@@ -149,7 +152,7 @@ export function SidebarNav({
                 key={item.href}
                 href={item.href}
                 onClick={() => setMenuAberto(false)}
-                className={`flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-medium transition-colors ${ativo ? 'bg-emerald-50 text-emerald-700' : 'text-zinc-700 hover:bg-zinc-50'}`}
+                className={`flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition-colors ${ativo ? 'bg-emerald-50 text-emerald-700' : 'text-zinc-700 hover:bg-zinc-50'}`}
               >
                 <span className="text-base">{item.icon}</span>
                 <span>{item.label}</span>
@@ -160,7 +163,7 @@ export function SidebarNav({
           <button
             onClick={handleLogout}
             disabled={loading}
-            className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors"
+            className="flex items-center gap-3 w-full px-3 py-3 rounded-xl text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors"
           >
             <span className="text-base">🚪</span>
             <span>{loading ? 'Saindo...' : 'Sair'}</span>

@@ -67,3 +67,185 @@ textarea::placeholder {
 ::-webkit-scrollbar-thumb:hover {
   background: #a1a1aa;
 }
+
+/* =====================================================
+   DARK MODE — tema escuro ativado com class="dark" no <html>
+   ===================================================== */
+
+html.dark {
+  color-scheme: dark;
+
+  /* Neutros escuros */
+  --bg-base: #0f0f11;
+  --bg-card: #18181b;
+  --border-subtle: #3f3f46;
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+}
+
+.dark body {
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+}
+
+/* ---- Backgrounds ---- */
+.dark .bg-white { background-color: var(--bg-card); }
+.dark .bg-zinc-50 { background-color: var(--bg-card); }
+.dark .bg-zinc-50\/50 { background-color: rgba(24, 24, 27, 0.5); }
+.dark .bg-zinc-100 { background-color: #27272a; }
+.dark .bg-zinc-200 { background-color: #3f3f46; }
+.dark .bg-zinc-800\/60 { background-color: rgba(39, 39, 42, 0.6); }
+
+/* Acentos suaves */
+.dark .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.12); }
+.dark .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.18); }
+.dark .bg-emerald-500\/20 { background-color: rgba(16, 185, 129, 0.2); }
+.dark .bg-red-50 { background-color: rgba(239, 68, 68, 0.12); }
+.dark .bg-amber-50 { background-color: rgba(245, 158, 11, 0.12); }
+.dark .bg-green-50 { background-color: rgba(34, 197, 94, 0.12); }
+.dark .bg-purple-50 { background-color: rgba(168, 85, 247, 0.12); }
+.dark .bg-blue-100 { background-color: rgba(59, 130, 246, 0.18); }
+.dark .bg-violet-100 { background-color: rgba(139, 92, 246, 0.18); }
+.dark .bg-white\/95 { background-color: rgba(24, 24, 27, 0.95); }
+
+/* ---- Text colors ---- */
+.dark .text-zinc-200 { color: #d4d4d8; }
+.dark .text-zinc-300 { color: #a1a1aa; }
+.dark .text-zinc-400 { color: #71717a; }
+.dark .text-zinc-500 { color: #a1a1aa; }
+.dark .text-zinc-600 { color: #a1a1aa; }
+.dark .text-zinc-700 { color: #d4d4d8; }
+.dark .text-zinc-800 { color: #e4e4e7; }
+.dark .text-zinc-900 { color: #f4f4f5; }
+
+.dark .text-emerald-300 { color: #6ee7b7; }
+.dark .text-emerald-400 { color: #34d399; }
+.dark .text-emerald-600 { color: #34d399; }
+.dark .text-emerald-700 { color: #10b981; }
+.dark .text-emerald-800 { color: #6ee7b7; }
+.dark .text-red-600 { color: #f87171; }
+.dark .text-red-700 { color: #f87171; }
+.dark .text-amber-600 { color: #fbbf24; }
+.dark .text-amber-700 { color: #fbbf24; }
+.dark .text-amber-800 { color: #fcd34d; }
+.dark .text-amber-900 { color: #fde68a; }
+.dark .text-blue-700 { color: #93c5fd; }
+.dark .text-green-600 { color: #4ade80; }
+.dark .text-green-700 { color: #4ade80; }
+.dark .text-green-900 { color: #86efac; }
+.dark .text-purple-700 { color: #c4b5fd; }
+.dark .text-purple-900 { color: #d8b4fe; }
+.dark .text-violet-700 { color: #c4b5fd; }
+
+/* ---- Borders ---- */
+.dark .border-zinc-100 { border-color: #27272a; }
+.dark .border-zinc-200 { border-color: #3f3f46; }
+.dark .border-zinc-200\/80 { border-color: rgba(63, 63, 70, 0.8); }
+.dark .border-zinc-300 { border-color: #52525b; }
+.dark .border-zinc-700 { border-color: #52525b; }
+.dark .border-amber-200 { border-color: rgba(245, 158, 11, 0.4); }
+.dark .border-emerald-200 { border-color: rgba(16, 185, 129, 0.4); }
+.dark .border-emerald-500 { border-color: #10b981; }
+.dark .border-purple-200 { border-color: rgba(168, 85, 247, 0.4); }
+.dark .border-red-200 { border-color: rgba(239, 68, 68, 0.4); }
+.dark .border-green-200 { border-color: rgba(34, 197, 94, 0.4); }
+.dark .divide-zinc-100 > :not([hidden]) ~ :not([hidden]) { border-color: #27272a; }
+.dark .file\:bg-zinc-100::file-selector-button { background-color: #27272a; }
+.dark .file\:text-zinc-700::file-selector-button { color: #d4d4d8; }
+
+/* ---- Inputs (overrides !important da base) ---- */
+.dark input,
+.dark select,
+.dark textarea {
+  color: #f4f4f5 !important;
+  background-color: #27272a !important;
+}
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #71717a !important;
+  opacity: 1;
+}
+
+/* ---- Hover states ---- */
+.dark .hover\:bg-zinc-50:hover { background-color: #27272a; }
+.dark .hover\:bg-zinc-50\/50:hover { background-color: rgba(39, 39, 42, 0.5); }
+.dark .hover\:bg-zinc-100:hover { background-color: #3f3f46; }
+.dark .hover\:bg-zinc-200:hover { background-color: #3f3f46; }
+.dark .hover\:text-zinc-700:hover { color: #f4f4f5; }
+.dark .hover\:text-zinc-900:hover { color: #f4f4f5; }
+.dark .hover\:text-emerald-300:hover { color: #6ee7b7; }
+.dark .hover\:text-emerald-900:hover { color: #6ee7b7; }
+.dark .hover\:text-blue-600:hover { color: #93c5fd; }
+.dark .hover\:text-red-600:hover { color: #f87171; }
+.dark .hover\:border-zinc-300:hover { border-color: #52525b; }
+.dark .hover\:file\:bg-zinc-200::file-selector-button:hover { background-color: #3f3f46; }
+.dark .hover\:shadow-md:hover { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); }
+
+/* ---- Focus states ---- */
+.dark .focus\:border-emerald-500:focus { border-color: #10b981; }
+.dark .focus\:border-transparent:focus { border-color: transparent; }
+
+/* ---- Sidebar + responsive (md) ---- */
+@media (min-width: 768px) {
+  .dark .md\:bg-white { background-color: var(--bg-card); }
+  .dark .md\:border-zinc-200\/80 { border-color: rgba(63, 63, 70, 0.8); }
+}
+
+/* ---- Scrollbars ---- */
+.dark ::-webkit-scrollbar-thumb { background: #3f3f46; }
+.dark ::-webkit-scrollbar-thumb:hover { background: #52525b; }
+
+/* ---- Misc ---- */
+.dark .prose-zinc { color: var(--text-primary); }
+.dark .shadow-sm { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.4); }
+
+/* =====================================================
+   POLISH — elegante & moderno
+   ===================================================== */
+
+/* Tipografia base */
+body {
+  letter-spacing: -0.005em;
+  line-height: 1.55;
+}
+h1, h2, h3, h4 {
+  letter-spacing: -0.02em;
+}
+
+/* Seleção com cor da marca */
+::selection {
+  background-color: rgba(16, 185, 129, 0.22);
+}
+
+/* Sem highlight por toque */
+button, a, input, select, textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Cards: padrão compartilhado mais elegante (mesma markup, só estilo) */
+.bg-white.rounded-xl.border.border-zinc-200\/80.shadow-sm {
+  border-radius: 1rem;
+}
+
+html:not(.dark) .bg-white.rounded-xl.border.border-zinc-200\/80.shadow-sm {
+  border-color: rgba(228, 228, 231, 0.85);
+  box-shadow:
+    0 1px 2px rgba(24, 24, 27, 0.04),
+    0 2px 8px rgba(24, 24, 27, 0.05);
+}
+html:not(.dark) .bg-white.rounded-xl.border.border-zinc-200\/80.shadow-sm.hover\:shadow-md:hover {
+  box-shadow:
+    0 4px 12px rgba(24, 24, 27, 0.08),
+    0 2px 4px rgba(24, 24, 27, 0.06);
+}
+
+.dark .bg-white.rounded-xl.border.border-zinc-200\/80.shadow-sm {
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.4),
+    0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+/* Scrollbar mais fina */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+html { scrollbar-width: thin; }

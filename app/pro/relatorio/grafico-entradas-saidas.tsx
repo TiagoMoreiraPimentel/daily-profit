@@ -19,7 +19,7 @@ export function GraficoEntradasSaidas({
   if (total === 0) {
     return (
       <p className="text-sm text-zinc-500 text-center py-8">
-        Nenhuma movimentação registrada neste mês.
+        Nenhuma movimentação registrada neste período.
       </p>
     )
   }

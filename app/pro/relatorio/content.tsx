@@ -3,8 +3,9 @@ import { ExportarCSV } from './exportar-csv'
 import { GraficoEvolucao } from './grafico'
 import { GraficoEntradasSaidas } from './grafico-entradas-saidas'
 import { SaldosCarteiras } from './saldos-carteiras'
-import { WhatsAppButton } from '@/components/whatsapp-button'
+import { PeriodFilter } from './period-filter'
 import { AppFooter } from '@/components/app-footer'
+import { hojeBR, labelPeriodo, listarMeses } from '@/lib/periodo'
 
 function formatarMoeda(valor: number) {
   return new Intl.NumberFormat('pt-BR', {
@@ -13,7 +14,7 @@ function formatarMoeda(valor: number) {
   }).format(valor)
 }
 
-async function buscarRelatorio() {
+async function buscarRelatorio(dataInicio: string, dataFim: string) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return null
@@ -30,37 +31,25 @@ async function buscarRelatorio() {
     (profile.tenants as { nome_negocio?: string } | null)?.nome_negocio ??
     'Meu Negócio'
 
-  const hoje = new Date()
-  const inicio = new Date(hoje.getFullYear(), hoje.getMonth(), 1)
-  const fim = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0)
-  const dataInicio = inicio.toISOString().split('T')[0]
-  const dataFim = fim.toISOString().split('T')[0]
-
+  // Transações no período selecionado
   const { data: transacoes } = await supabase
     .from('transactions')
-    .select('tipo, valor, natureza, categoria')
+    .select('tipo, valor, natureza, categoria, data')
     .gte('data', dataInicio)
     .lte('data', dataFim)
 
-  const seisMesesAtras = new Date(hoje.getFullYear(), hoje.getMonth() - 5, 1)
-  const dataInicio6Meses = seisMesesAtras.toISOString().split('T')[0]
+  const periodo = transacoes ?? []
 
-  const { data: transacoes6Meses } = await supabase
-    .from('transactions')
-    .select('tipo, valor, natureza, data')
-    .gte('data', dataInicio6Meses)
-    .eq('natureza', 'negocio')
-
+  // ---- Evolução por mês (negócio) dentro do período ----
+  const meses = listarMeses(dataInicio, dataFim)
   const porMes: Record<string, { entradas: number; saidas: number }> = {}
+  meses.forEach((m) => {
+    porMes[m] = { entradas: 0, saidas: 0 }
+  })
 
-  for (let i = 0; i < 6; i++) {
-    const d = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1)
-    const chave = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-    porMes[chave] = { entradas: 0, saidas: 0 }
-  }
-
-  transacoes6Meses?.forEach((t) => {
-    const chave = t.data.substring(0, 7)
+  periodo.forEach((t) => {
+    if (t.natureza !== 'negocio') return
+    const chave = (t.data || '').substring(0, 7)
     if (!porMes[chave]) return
     if (t.tipo === 'entrada') porMes[chave].entradas += Number(t.valor)
     else porMes[chave].saidas += Number(t.valor)
@@ -75,8 +64,8 @@ async function buscarRelatorio() {
       lucro: v.entradas - v.saidas,
     }))
 
-  const negocio = transacoes?.filter((t) => t.natureza === 'negocio') ?? []
-  const pessoal = transacoes?.filter((t) => t.natureza === 'pessoal') ?? []
+  const negocio = periodo.filter((t) => t.natureza === 'negocio')
+  const pessoal = periodo.filter((t) => t.natureza === 'pessoal')
 
   const entrouNegocio = negocio
     .filter((t) => t.tipo === 'entrada')
@@ -117,17 +106,21 @@ async function buscarRelatorio() {
   }
 }
 
-export async function RelatorioContent() {
-  const dados = await buscarRelatorio()
+export async function RelatorioContent({
+  dataInicio,
+  dataFim,
+}: {
+  dataInicio: string // YYYY-MM-DD
+  dataFim: string // YYYY-MM-DD
+}) {
+  const dados = await buscarRelatorio(dataInicio, dataFim)
 
   if (!dados) {
     return <p className="text-red-600">Erro ao carregar relatório.</p>
   }
 
-  const mesAtual = new Date().toLocaleDateString('pt-BR', {
-    month: 'long',
-    year: 'numeric',
-  })
+  const periodoLabel = labelPeriodo(dataInicio, dataFim)
+  const hoje = hojeBR()
 
   const categoriasOrdenadas = Object.entries(dados.porCategoria)
     .map(([nome, valores]) => ({
@@ -147,23 +140,26 @@ export async function RelatorioContent() {
     <div className="max-w-4xl mx-auto p-4 md:p-8 pb-24 md:pb-8">
       <div className="flex justify-between items-start mb-8 flex-wrap gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 mb-2">Relatório Mensal</h1>
-          <p className="text-zinc-500 text-sm capitalize">{mesAtual}</p>
+          <h1 className="text-2xl font-bold text-zinc-900 mb-2">Relatório por período</h1>
+          <p className="text-zinc-500 text-sm">{periodoLabel}</p>
         </div>
         <ExportarCSV
           dados={dados}
-          mes={mesAtual}
+          mes={periodoLabel}
           nomeNegocio={dados.nomeNegocio}
         />
       </div>
 
-      {/* Saldos por carteira */}
+      {/* Filtro de período (não afeta saldos atuais por carteira) */}
+      <PeriodFilter inicio={dataInicio} fim={dataFim} hoje={hoje} />
+
+      {/* Saldos por carteira (valor atual, sem filtro de período) */}
       <SaldosCarteiras />
 
       {/* Gráfico de entradas vs. saídas */}
       <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6 mb-8">
         <p className="text-xs text-zinc-500 uppercase tracking-wide mb-6">
-          🥧 Entradas e saídas do mês
+          🥧 Entradas e saídas do período
         </p>
         <GraficoEntradasSaidas
           entradas={dados.negocio.entrou}
@@ -206,7 +202,7 @@ export async function RelatorioContent() {
 
       <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6 mb-8">
         <p className="text-xs text-zinc-500 uppercase tracking-wide mb-4">
-          📈 Evolução dos últimos 6 meses
+          📈 Evolução do período
         </p>
         <GraficoEvolucao dados={dados.dadosGrafico} />
       </div>
@@ -218,7 +214,7 @@ export async function RelatorioContent() {
 
         {categoriasOrdenadas.length === 0 ? (
           <p className="text-sm text-zinc-500 text-center py-6">
-            Nenhuma transação de negócio registrada neste mês.
+            Nenhuma transação de negócio registrada neste período.
           </p>
         ) : (
           <div className="space-y-4">

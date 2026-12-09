@@ -501,3 +501,14 @@ Guardar tudo em gerenciador de senhas (Bitwarden, 1Password, etc.).
 - Atualizar checklist e ESTADO ATUAL a cada tarefa concluída
 - Se o chat resetar, colar novamente e dizer:
   "Continue de onde paramos. Estamos na Fase X. Próximo passo: Y."
+
+## Ajuste recente — Filtro por período no Relatório (Pro/Super)
+
+- Relatório /pro/relatorio: filtro por período (Este mês, Mês passado, Últimos 3 meses, Últimos 6 meses, Este ano, Personalizado com inicio/fim)
+- Query params: ?inicio=YYYY-MM-DD&fim=YYYY-MM-DD; sanitização + fallback para mês atual
+- Indicadores periodizados: Entradas e saídas, Lucro do negócio, Pessoal líquido, Sobrou de verdade, Por categoria (negócio), Evolução mensal dentro do período, Exportar CSV
+- Saldos por carteira (SaldosCarteiras): NÃO filtrado; mostra valor atual
+- Lib nova: lib/periodo.ts (helpers puros + sanitizePeriodo + presets)
+- Componente novo: app/pro/relatorio/period-filter.tsx
+- Relatório Mensal -> título 'Relatório por período'; textos 'mês' ajustados para 'período'; gráfico 'Evolução dos últimos 6 meses' -> 'Evolução do período'
+- Build npm run build: passa

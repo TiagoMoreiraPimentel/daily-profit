@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { ThemeToggle } from '@/components/theme-toggle'
 
 type Categoria = {
   id: string
@@ -43,7 +44,7 @@ const TIPOS_NEGOCIO = [
 ]
 
 export function ConfiguracoesContent() {
-  const [aba, setAba] = useState<'perfil' | 'categorias' | 'carteiras'>('perfil')
+  const [aba, setAba] = useState<'perfil' | 'categorias' | 'carteiras' | 'aparencia'>('perfil')
 
   return (
     <div className="max-w-4xl mx-auto p-4 md:p-8 pb-24 md:pb-8">
@@ -86,11 +87,39 @@ export function ConfiguracoesContent() {
         >
           💳 Carteiras
         </button>
+        <button
+          onClick={() => setAba('aparencia')}
+          className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 whitespace-nowrap ${
+            aba === 'aparencia'
+              ? 'border-emerald-600 text-emerald-700'
+              : 'border-transparent text-zinc-500 hover:text-zinc-900'
+          }`}
+        >
+          🎨 Aparência
+        </button>
       </div>
 
       {aba === 'perfil' && <PerfilPanel />}
       {aba === 'categorias' && <CategoriasPanel />}
       {aba === 'carteiras' && <CarteirasPanel />}
+      {aba === 'aparencia' && <AparenciaPanel />}
+    </div>
+  )
+}
+
+// =====================================================
+// APARÊNCIA
+// =====================================================
+function AparenciaPanel() {
+  return (
+    <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6 max-w-2xl">
+      <h2 className="text-lg font-semibold text-zinc-900 mb-1">
+        Aparência
+      </h2>
+      <p className="text-sm text-zinc-500 mb-6">
+        Escolha entre tema claro ou escuro para todo o aplicativo.
+      </p>
+      <ThemeToggle />
     </div>
   )
 }

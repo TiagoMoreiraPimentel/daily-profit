@@ -4,9 +4,12 @@ import { connection } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
 import { getStatusPlano } from '@/lib/plano'
 import { ProBloqueio } from '@/components/pro-bloqueio'
+import { sanitizePeriodo } from '@/lib/periodo'
 import { RelatorioContent } from './content'
 
-export default function RelatorioPage() {
+type SearchParams = Promise<{ inicio?: string; fim?: string }>
+
+export default function RelatorioPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <Suspense
       fallback={
@@ -15,12 +18,12 @@ export default function RelatorioPage() {
         </div>
       }
     >
-      <RelatorioWrapper />
+      <RelatorioWrapper searchParams={searchParams} />
     </Suspense>
   )
 }
 
-async function RelatorioWrapper() {
+async function RelatorioWrapper({ searchParams }: { searchParams: SearchParams }) {
   await connection()
 
   const supabase = await createClient()
@@ -41,5 +44,8 @@ async function RelatorioWrapper() {
     )
   }
 
-  return <RelatorioContent />
+  const params = (await searchParams) ?? {}
+  const { dataInicio, dataFim } = sanitizePeriodo(params.inicio, params.fim)
+
+  return <RelatorioContent dataInicio={dataInicio} dataFim={dataFim} />
 }

@@ -126,7 +126,7 @@ export function ExportarCSV({
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `daily-profit-${mes.replace(/\s/g, '-').toLowerCase()}.csv`
+    link.download = `daily-profit-${mes.replace(/[^\w\d-]+/g, '-').replace(/-+/g, '-').toLowerCase()}.csv`
     link.click()
     URL.revokeObjectURL(url)
   }
