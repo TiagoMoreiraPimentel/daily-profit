@@ -1,10 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase-browser'
-import { useRouter } from 'next/navigation'
 
 type NavItem = {
   href: string
@@ -29,6 +28,7 @@ export function SidebarNav({
   const itens: NavItem[] = [
     { href: '/dashboard', label: 'Início', icon: '🏠' },
     { href: '/pro/previsao', label: 'Previsão', icon: '📊' },
+    { href: '/pro/recorrentes', label: 'Recorrentes', icon: '🔄', show: !ehFree },
     { href: '/pro/relatorio', label: 'Relatório', icon: '📄' },
     { href: '/configuracoes', label: 'Configurações', icon: '⚙️' },
     { href: '/admin', label: 'Admin', icon: '🔧', show: ehSuper },
@@ -73,11 +73,7 @@ export function SidebarNav({
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                ativo
-                  ? 'bg-emerald-50 text-emerald-700'
-                  : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900'
-              }`}
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${ativo ? 'bg-emerald-50 text-emerald-700' : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900'}`}
             >
               <span className="text-base">{item.icon}</span>
               <span>{item.label}</span>
@@ -112,9 +108,7 @@ export function SidebarNav({
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center gap-1 px-3 py-1.5 rounded-lg transition-colors ${
-                ativo ? 'text-emerald-600' : 'text-zinc-500'
-              }`}
+              className={`flex flex-col items-center gap-1 px-3 py-1.5 rounded-lg transition-colors ${ativo ? 'text-emerald-600' : 'text-zinc-500'}`}
             >
               <span className="text-xl">{item.icon}</span>
               <span className="text-[10px] font-medium">{item.label}</span>
@@ -144,10 +138,7 @@ export function SidebarNav({
       className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end md:hidden"
       onClick={() => setMenuAberto(false)}
     >
-      <div
-        className="w-full bg-white rounded-t-2xl p-4 pb-8"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="w-full bg-white rounded-t-2xl p-4 pb-8" onClick={(e) => e.stopPropagation()}>
         <div className="w-12 h-1.5 bg-zinc-200 rounded-full mx-auto mb-4" />
 
         <div className="space-y-1">
@@ -158,11 +149,7 @@ export function SidebarNav({
                 key={item.href}
                 href={item.href}
                 onClick={() => setMenuAberto(false)}
-                className={`flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-medium transition-colors ${
-                  ativo
-                    ? 'bg-emerald-50 text-emerald-700'
-                    : 'text-zinc-700 hover:bg-zinc-50'
-                }`}
+                className={`flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-medium transition-colors ${ativo ? 'bg-emerald-50 text-emerald-700' : 'text-zinc-700 hover:bg-zinc-50'}`}
               >
                 <span className="text-base">{item.icon}</span>
                 <span>{item.label}</span>
