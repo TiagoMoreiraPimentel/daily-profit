@@ -98,6 +98,7 @@ export async function TransacaoList({
                       natureza: t.natureza,
                       categoria: t.categoria,
                       carteira_id: t.carteira_id,
+                      data: t.data,
                     }}
                   />
                 </li>
@@ -150,6 +151,7 @@ export async function TransacaoList({
                       natureza: t.natureza,
                       categoria: t.categoria,
                       carteira_id: t.carteira_id,
+                      data: t.data,
                     }}
                   />
                 </li>

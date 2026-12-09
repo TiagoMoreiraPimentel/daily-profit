@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase-server'
+import { getInicioMesBR } from '@/lib/date'
 
 export async function getStatusPlano() {
   const supabase = await createClient()
@@ -27,9 +28,7 @@ export async function getStatusPlano() {
     }
   }
 
-  const primeiroDiaMes = new Date()
-  primeiroDiaMes.setDate(1)
-  const dataInicio = primeiroDiaMes.toISOString().split('T')[0]
+  const dataInicio = getInicioMesBR()
 
   const { count } = await supabase
     .from('transactions')

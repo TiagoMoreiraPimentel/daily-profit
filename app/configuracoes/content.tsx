@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -98,6 +99,7 @@ export function ConfiguracoesContent() {
 // PERFIL
 // =====================================================
 function PerfilPanel() {
+  const router = useRouter()
   const [nomeNegocio, setNomeNegocio] = useState('')
   const [tipo, setTipo] = useState('autonomo')
   const [email, setEmail] = useState('')
@@ -105,6 +107,9 @@ function PerfilPanel() {
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [sucesso, setSucesso] = useState<string | null>(null)
+  const [confirmacaoReset, setConfirmacaoReset] = useState('')
+  const [resetando, setResetando] = useState(false)
+  const [erroReset, setErroReset] = useState<string | null>(null)
 
   const carregar = useCallback(async () => {
     setLoading(true)
@@ -238,6 +243,73 @@ function PerfilPanel() {
           {salvando ? 'Salvando...' : 'Salvar alterações'}
         </Button>
       </form>
+
+      <div className="mt-8 border-t border-red-200 pt-6">
+        <h3 className="text-base font-semibold text-red-700">Zona de perigo</h3>
+        <p className="text-sm text-zinc-600 mt-1">
+          Redefinir o aplicativo apaga os dados deste usuário (transações, contas recorrentes, carteiras e categorias)
+          para você começar do zero. Sua conta, login e plano serão mantidos.
+        </p>
+
+        {erroReset && (
+          <div className="bg-red-50 border border-red-200 text-red-700 text-sm p-3 rounded-lg mt-4">
+            {erroReset}
+          </div>
+        )}
+
+        <div className="mt-4 space-y-2">
+          <Label htmlFor="confirmacaoReset">
+            Digite <span className="font-semibold text-red-700">RESETAR</span> para confirmar
+          </Label>
+          <Input
+            id="confirmacaoReset"
+            value={confirmacaoReset}
+            onChange={(e) => setConfirmacaoReset(e.target.value)}
+            placeholder="RESETAR"
+            disabled={resetando}
+          />
+        </div>
+
+        <Button
+          type="button"
+          variant="danger"
+          className="w-full mt-4"
+          disabled={resetando || confirmacaoReset !== 'RESETAR'}
+          onClick={async () => {
+            const ok = confirm(
+              'Tem certeza? Isso vai apagar transações, carteiras, categorias e contas recorrentes deste usuário. Essa ação não pode ser desfeita.'
+            )
+            if (!ok) return
+
+            setErroReset(null)
+            setResetando(true)
+            try {
+              const res = await fetch('/api/conta/resetar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ confirmacao: confirmacaoReset }),
+              })
+              const data = await res.json().catch(() => ({}))
+              if (!res.ok) {
+                setErroReset(data.error || 'Erro ao redefinir dados')
+                return
+              }
+
+              setConfirmacaoReset('')
+              setSucesso('Aplicativo redefinido com sucesso. Categorias padrão foram recriadas.')
+              setTimeout(() => {
+                window.location.href = '/configuracoes'
+              }, 800)
+            } catch {
+              setErroReset('Erro de conexão. Tente novamente.')
+            } finally {
+              setResetando(false)
+            }
+          }}
+        >
+          {resetando ? 'Redefinindo...' : 'Redefinir aplicativo (apagar meus dados)'}
+        </Button>
+      </div>
     </div>
   )
 }
@@ -469,6 +541,7 @@ function CarteirasPanel() {
   const [tipo, setTipo] = useState<'banco' | 'digital' | 'dinheiro' | 'outro'>('banco')
   const [saldoInicial, setSaldoInicial] = useState('')
   const [cor, setCor] = useState('#10b981')
+  const [naturezaSaldoInicial, setNaturezaSaldoInicial] = useState<'negocio' | 'pessoal'>('negocio')
 
   const carregar = useCallback(async () => {
     setLoading(true)
@@ -496,6 +569,10 @@ function CarteirasPanel() {
     }
 
     const saldoNum = parseFloat(saldoInicial.replace(',', '.')) || 0
+    if (saldoNum < 0) {
+      setErro('Saldo inicial inválido.')
+      return
+    }
 
     setSalvando(true)
     try {
@@ -607,6 +684,40 @@ function CarteirasPanel() {
               Quanto tem na conta agora (não é obrigatório — pode ser 0)
             </p>
           </div>
+
+          {(parseFloat(saldoInicial.replace(',', '.')) || 0) > 0 && (
+            <div className="space-y-2">
+              <Label>Natureza do saldo inicial</Label>
+              <div className="grid grid-cols-2 gap-2 p-1 bg-zinc-100 rounded-xl">
+                <button
+                  type="button"
+                  onClick={() => setNaturezaSaldoInicial('negocio')}
+                  className={`py-2 px-3 rounded-lg text-sm font-semibold transition-all ${
+                    naturezaSaldoInicial === 'negocio'
+                      ? 'bg-white text-zinc-900 shadow-sm'
+                      : 'text-zinc-600 hover:text-zinc-900'
+                  }`}
+                >
+                  💼 Negócio
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNaturezaSaldoInicial('pessoal')}
+                  className={`py-2 px-3 rounded-lg text-sm font-semibold transition-all ${
+                    naturezaSaldoInicial === 'pessoal'
+                      ? 'bg-white text-zinc-900 shadow-sm'
+                      : 'text-zinc-600 hover:text-zinc-900'
+                  }`}
+                >
+                  🏠 Pessoal
+                </button>
+              </div>
+              <p className="text-xs text-zinc-500">
+                O saldo inicial será lançado como transação no histórico de hoje.
+                Para entrar na previsão/relatório do negócio, use "Negócio".
+              </p>
+            </div>
+          )}
 
           <div className="space-y-2">
             <Label htmlFor="cor">Cor (opcional)</Label>

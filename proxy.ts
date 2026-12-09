@@ -36,7 +36,8 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith('/esqueci-senha') ||
     pathname.startsWith('/atualizar-senha') ||
     pathname.startsWith('/termos') ||
-    pathname.startsWith('/privacidade')
+    pathname.startsWith('/privacidade') ||
+    pathname.startsWith('/divulgar')
 
   const isAuthPage =
     pathname.startsWith('/login') ||

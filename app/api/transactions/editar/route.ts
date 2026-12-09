@@ -10,28 +10,66 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Não autenticado' }, { status: 401 })
     }
 
-    const { id, tipo, valor, descricao, natureza, categoria, carteira_id } =
-      await request.json()
-
-    if (!id || !tipo || !valor) {
-      return NextResponse.json({ error: 'Dados obrigatórios' }, { status: 400 })
+    const body = await request.json().catch(() => null)
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ error: 'Payload inválido' }, { status: 400 })
     }
 
-    const { error } = await supabase
+    const { id, tipo, valor, descricao, natureza, categoria, carteira_id } = body as {
+      id?: unknown
+      tipo?: unknown
+      valor?: unknown
+      descricao?: unknown
+      natureza?: unknown
+      categoria?: unknown
+      carteira_id?: unknown
+    }
+
+    if (typeof id !== 'string' || !id.trim()) {
+      return NextResponse.json({ error: 'ID da transação é obrigatório' }, { status: 400 })
+    }
+
+    if (tipo !== 'entrada' && tipo !== 'saida') {
+      return NextResponse.json({ error: 'Tipo inválido' }, { status: 400 })
+    }
+
+    if (natureza !== 'negocio' && natureza !== 'pessoal') {
+      return NextResponse.json({ error: 'Natureza inválida' }, { status: 400 })
+    }
+
+    const valorNumerico = typeof valor === 'number' ? valor : Number(valor)
+    if (!Number.isFinite(valorNumerico) || valorNumerico <= 0) {
+      return NextResponse.json({ error: 'Valor inválido' }, { status: 400 })
+    }
+
+    const descricaoFinal =
+      typeof descricao === 'string' && descricao.trim() ? descricao.trim() : null
+    const categoriaFinal =
+      typeof categoria === 'string' && categoria.trim() ? categoria.trim() : null
+    const carteiraIdFinal =
+      typeof carteira_id === 'string' && carteira_id.trim() ? carteira_id.trim() : null
+
+    const { data, error } = await supabase
       .from('transactions')
       .update({
         tipo,
-        valor: Number(valor),
-        descricao: descricao?.trim() || null,
+        valor: valorNumerico,
+        descricao: descricaoFinal,
         natureza,
-        categoria: categoria || null,
-        carteira_id: carteira_id || null,
+        categoria: categoriaFinal,
+        carteira_id: carteiraIdFinal,
       })
       .eq('id', id)
+      .select('id')
+      .maybeSingle()
 
     if (error) {
       console.error('Erro ao editar transação:', error)
       return NextResponse.json({ error: 'Erro ao editar' }, { status: 500 })
+    }
+
+    if (!data) {
+      return NextResponse.json({ error: 'Transação não encontrada' }, { status: 404 })
     }
 
     return NextResponse.json({ ok: true })

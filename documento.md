@@ -86,7 +86,7 @@ DECISÕES TRAVADAS:
   → Alertas visuais: amarelo (≤3 dias), vermelho (vencido)
   → Expiração automática: verificada quando o usuário abre o dashboard
   → Cron REMOVIDO (decisão: sem cron por enquanto)
-- Edição de perfil do negócio [NOVO]
+- Edição de perfil do negócio
   → Aba "Perfil" em /configuracoes
   → Permite alterar nome do negócio + tipo
   → Email não editável (só via suporte)
@@ -110,6 +110,12 @@ DECISÕES TRAVADAS:
 - Landing page: seção de carteiras adicionada
 - Telas /login, /cadastro, /admin: redesign aplicado
 - Página /divulgar: banner para WhatsApp (Status/Stories 9:16)
+- Next.js 16 com cacheComponents: true
+  → runtime='edge' é INCOMPATÍVEL
+  → Metadata routes (opengraph-image, twitter-image, icon, apple-icon)
+    devem usar runtime padrão (Node.js)
+  → NUNCA declarar runtime='edge' nesses arquivos
+  → Edge Runtime está oficialmente deprecated no Next.js 16.4+
 
 FUNCIONALIDADES CORE:
 - F1: Registrar transação em 5 segundos                          [x] FEITO
@@ -128,6 +134,9 @@ FUNCIONALIDADES CORE:
 - F14: Redesign com sidebar + bottom nav                         [x] FEITO
 - F15: Banner para divulgação no WhatsApp (/divulgar)            [x] FEITO
 - F16: Edição do perfil do negócio                               [x] FEITO
+- F17: SEO técnico (robots, sitemap, OG, twitter-image)          [x] FEITO
+- F18: Páginas SEO de conteúdo (MEI, lucro do dia, calculadora)  [ ] PENDENTE
+- F19: JSON-LD (SoftwareApplication + FAQPage)                   [ ] PENDENTE
 
 REGRAS DE NEGÓCIO:
 - Limite do Free aplicado no BACKEND, não no frontend
@@ -266,14 +275,27 @@ FASE 7 — Funcionalidades Pro  [CONCLUÍDA]
 [x] Telas Pro acessíveis para super também
 [ ] Envio de relatório por e-mail  [ADIADO]
 
-FASE 8 — Landing Page + SEO  [CONCLUÍDA — parcial]
+FASE 8 — Landing Page + SEO  [EM ANDAMENTO — auditoria e completude]
 [x] Landing page na raiz do site
 [x] Seção de carteiras na landing
 [x] Página de preços
 [x] WhatsApp flutuante na landing (canto inferior esquerdo)
-[ ] Páginas SEO: "controle financeiro para MEI"
-[ ] Google Search Console
-[ ] Analytics (Plausible ou GA4)
+[x] app/robots.ts (robots.txt dinâmico) — AUDITAR
+[x] app/sitemap.ts (sitemap.xml dinâmico) — AUDITAR
+[x] app/opengraph-image.tsx (OG image 1200x630)
+[x] app/twitter-image.tsx (Twitter Card) — COM BUG
+[x] Metadata global em app/layout.tsx — AUDITAR
+[x] Páginas públicas indexáveis (termos, privacidade, divulgar)
+[ ] Corrigir runtime='edge' em app/twitter-image.tsx
+[ ] Auditar conteúdo de robots.ts e sitemap.ts
+[ ] Auditar metadata do layout.tsx (canonical, metadataBase, OG, twitter)
+[ ] Páginas SEO de conteúdo: /controle-financeiro-para-mei
+[ ] Páginas SEO de conteúdo: /lucro-do-dia
+[ ] Páginas SEO de conteúdo: /calculadora-de-lucro
+[ ] JSON-LD (SoftwareApplication + FAQPage)
+[ ] Google Search Console (verificação via DNS TXT)
+[ ] Analytics (Plausible ou GA4) — DECISÃO PENDENTE
+[ ] Sentry free (monitoramento de erros)
 
 FASE 9 — Lançamento  [EM ANDAMENTO]
 [x] Domínio customizado na Vercel
@@ -381,13 +403,29 @@ FASE 16 — Banner de Divulgação  [CONCLUÍDA]
 [x] Legenda sugerida para envio
 [x] Visual: fundo escuro com gradient emerald
 
-FASE 17 — Edição de Perfil  [CONCLUÍDA]  [NOVA]
+FASE 17 — Edição de Perfil  [CONCLUÍDA]
 [x] Criar endpoint GET + PATCH /api/perfil
 [x] Adicionar aba "Perfil" em /configuracoes
 [x] Formulário com nome do negócio + tipo
 [x] Email desabilitado (alteração via suporte)
 [x] Ordem das abas: Perfil → Categorias → Carteiras
 [x] Atualização do nome reflete no dashboard (saudação)
+
+FASE 18 — Auditoria e Completude de SEO  [EM ANDAMENTO]  [NOVA]
+[x] Identificada estrutura atual de SEO
+[x] robots.ts, sitemap.ts, opengraph-image.tsx, twitter-image.tsx já existem
+[x] Metadata global já existe em app/layout.tsx
+[ ] Corrigir runtime='edge' em app/twitter-image.tsx (BLOQUEIA BUILD)
+[ ] Auditar conteúdo de app/robots.ts
+[ ] Auditar conteúdo de app/sitemap.ts
+[ ] Auditar metadata do app/layout.tsx
+[ ] Decidir Analytics: Plausible ou GA4
+[ ] Criar páginas SEO de conteúdo (MEI, lucro do dia, calculadora)
+[ ] Injetar JSON-LD (SoftwareApplication + FAQPage)
+[ ] Configurar Google Search Console (DNS TXT)
+[ ] Configurar Analytics
+[ ] Configurar Sentry free
+[ ] Validar Core Web Vitals no PageSpeed Insights
 
 🔹 PARTE 3 — REGRAS DE CONTINUIDADE
 
@@ -404,6 +442,8 @@ COMO VOCÊ DEVE SE COMPORTAR NESTA CONVERSA:
 9. Se eu pedir integração Mercado Pago, use /preapproval (não /preapproval_plan
    isolado) e sempre trate webhook.
 10. Se o chat resetar, eu vou colar este prompt novamente. Continue de onde paramos.
+11. Antes de sugerir código de SEO, SEMPRE verificar o que já existe
+    (robots.ts, sitemap.ts, layout.tsx) para não duplicar.
 
 FORMATO DE RESPOSTA PADRÃO:
 - Confirmação do que foi entendido (1 linha)
@@ -412,22 +452,28 @@ FORMATO DE RESPOSTA PADRÃO:
 
 ESTADO ATUAL:
 - Fase: 5 (Mercado Pago) — PAUSADA (antifraude bloqueando)
-- Fase ativa: 17 (Edição de Perfil) — CONCLUÍDA
+- Fase ativa: 18 (Auditoria e Completude de SEO) — EM ANDAMENTO
+- Bloqueio crítico: erro de build no app/twitter-image.tsx
+  (runtime='edge' incompatível com cacheComponents: true)
 - Concluído até agora:
-  * FASE 0 a 14: banco, auth, dashboard, Pro, admin, categorias,
-    WhatsApp, carteiras, vencimento
-  * FASE 15: redesign completo (todas as telas)
-  * FASE 16: banner para WhatsApp
-  * FASE 17: edição de perfil (nome do negócio + tipo)
+  * FASE 0 a 17: banco, auth, dashboard, Pro, admin, categorias,
+    WhatsApp, carteiras, vencimento, redesign, banner, perfil
+  * SEO técnico base: robots.ts, sitemap.ts, opengraph-image.tsx,
+    twitter-image.tsx, metadata global em layout.tsx
   * Domínio dailyprofit.com.br funcionando + SSL
   * Resend verificado + SMTP configurado
   * Deploy ativo
   * Commit + push feitos
-- Última decisão: edição de perfil em /configuracoes (aba Perfil)
+- Última decisão: gerar PROMPT_MESTRE.md atualizado incluindo SEO já feito
 - Pendências conhecidas:
-  * SEO (páginas, Google Search Console, Analytics)
+  * Corrigir runtime='edge' no twitter-image.tsx (URGENTE — build quebrado)
+  * Auditar robots.ts, sitemap.ts e metadata do layout.tsx
+  * Páginas SEO de conteúdo (MEI, lucro do dia, calculadora)
+  * JSON-LD
+  * Search Console + Analytics + Sentry
   * Reativar Mercado Pago quando o antifraude liberar
-- Próximo passo: A DEFINIR com o usuário
+- Próximo passo: ler conteúdo de robots.ts, sitemap.ts e layout.tsx
+  para auditar; decidir Analytics (Plausible ou GA4)
 
 🔹 PARTE 4 — CREDENCIAIS E ACESSOS
 

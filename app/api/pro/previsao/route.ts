@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
+import { getHojeBR } from '@/lib/date'
 
 export async function GET() {
   try {
@@ -21,21 +22,19 @@ export async function GET() {
     }
 
     const plano = (profile.tenants as { plano?: string } | null)?.plano ?? 'free'
-    if (plano !== 'pro') {
+    if (plano !== 'pro' && plano !== 'super') {
       return NextResponse.json({ error: 'Recurso exclusivo do plano Pro' }, { status: 403 })
     }
 
-    const hoje = new Date()
-    const anoAtual = hoje.getFullYear()
-    const mesAtual = hoje.getMonth() // 0-11
-    const diaAtual = hoje.getDate()
-    const ultimoDiaMes = new Date(anoAtual, mesAtual + 1, 0).getDate()
+    const hojeBR = getHojeBR()
+    const [anoAtual, mesAtualNum, diaAtual] = hojeBR.split('-').map(Number)
+    const mesAtual = mesAtualNum - 1 // 0-11
+    const ultimoDiaMes = new Date(Date.UTC(anoAtual, mesAtual + 1, 0)).getUTCDate()
 
     // =============================================
     // 1. Ritmo do mês atual (extrapola o que já foi feito)
     // =============================================
-    const primeiroDiaMesAtual = new Date(anoAtual, mesAtual, 1)
-    const dataInicioAtual = primeiroDiaMesAtual.toISOString().split('T')[0]
+    const dataInicioAtual = new Date(Date.UTC(anoAtual, mesAtual, 1)).toISOString().split('T')[0]
 
     const { data: transacoesMesAtual } = await supabase
       .from('transactions')
@@ -59,10 +58,8 @@ export async function GET() {
     // =============================================
     // 2. Média dos últimos 3 meses fechados
     // =============================================
-    const tresMesesAtras = new Date(anoAtual, mesAtual - 3, 1)
-    const dataInicio3Meses = tresMesesAtras.toISOString().split('T')[0]
-    const ultimoDiaMesAnterior = new Date(anoAtual, mesAtual, 0)
-    const dataFim3Meses = ultimoDiaMesAnterior.toISOString().split('T')[0]
+    const dataInicio3Meses = new Date(Date.UTC(anoAtual, mesAtual - 3, 1)).toISOString().split('T')[0]
+    const dataFim3Meses = new Date(Date.UTC(anoAtual, mesAtual, 0)).toISOString().split('T')[0]
 
     const { data: transacoes3Meses } = await supabase
       .from('transactions')

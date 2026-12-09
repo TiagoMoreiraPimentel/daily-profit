@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter, useSearchParams } from 'next/navigation'
+import { getHojeBR } from '@/lib/date'
 
 function formatarDataBR(dataISO: string) {
   const [ano, mes, dia] = dataISO.split('-')
@@ -8,8 +9,7 @@ function formatarDataBR(dataISO: string) {
 }
 
 function ehHoje(dataISO: string) {
-  const hoje = new Date().toISOString().split('T')[0]
-  return dataISO === hoje
+  return dataISO === getHojeBR()
 }
 
 function adicionarDias(dataISO: string, dias: number) {
@@ -22,7 +22,7 @@ export function DateNavigator() {
   const router = useRouter()
   const searchParams = useSearchParams()
 
-  const hoje = new Date().toISOString().split('T')[0]
+  const hoje = getHojeBR()
   const dataAtual = searchParams.get('data') || hoje
 
   function navegar(novaData: string) {

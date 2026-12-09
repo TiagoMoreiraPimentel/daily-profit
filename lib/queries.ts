@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase-server'
+import { getInicioMesBR } from '@/lib/date'
 
 export async function getResumoPorData(data: string) {
   const supabase = await createClient()
@@ -40,9 +41,7 @@ export async function getResumoPorData(data: string) {
 export async function getResumoMes() {
   const supabase = await createClient()
 
-  const primeiroDiaMes = new Date()
-  primeiroDiaMes.setDate(1)
-  const dataInicio = primeiroDiaMes.toISOString().split('T')[0]
+  const dataInicio = getInicioMesBR()
 
   const { data, error } = await supabase
     .from('transactions')

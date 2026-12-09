@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase-browser'
+import { getHojeBR } from '@/lib/date'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -30,8 +31,7 @@ function formatarDataBR(dataISO: string) {
 }
 
 function ehHoje(dataISO: string) {
-  const hoje = new Date().toISOString().split('T')[0]
-  return dataISO === hoje
+  return dataISO === getHojeBR()
 }
 
 export function NovaTransacaoModal({
@@ -76,13 +76,32 @@ export function NovaTransacaoModal({
       try {
         const res = await fetch(`/api/categorias?tipo=${tipo}&natureza=${natureza}`)
         const data = await res.json()
-        if (res.ok) setCategorias(data.categorias ?? [])
+        if (res.ok) {
+          const lista = (data.categorias ?? []) as {
+            id: number
+            nome: string
+            tipo: string
+            natureza_sugerida: string
+          }[]
+
+          // Em edicao, mantem a categoria atual visivel mesmo se o filtro mudou.
+          if (categoria && !lista.some((c) => c.nome === categoria)) {
+            lista.unshift({
+              id: -1,
+              nome: categoria,
+              tipo,
+              natureza_sugerida: natureza,
+            })
+          }
+
+          setCategorias(lista)
+        }
       } catch (e) {
         console.error('Erro ao carregar categorias:', e)
       }
     }
     carregarCategorias()
-  }, [tipo, natureza])
+  }, [tipo, natureza, categoria])
 
   useEffect(() => {
     async function carregarCarteiras() {

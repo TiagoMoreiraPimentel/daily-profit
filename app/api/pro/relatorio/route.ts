@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
+import { getHojeBR } from '@/lib/date'
 
 export async function GET(request: Request) {
   try {
@@ -21,7 +22,7 @@ export async function GET(request: Request) {
     }
 
     const plano = (profile.tenants as { plano?: string } | null)?.plano ?? 'free'
-    if (plano !== 'pro') {
+    if (plano !== 'pro' && plano !== 'super') {
       return NextResponse.json({ error: 'Recurso exclusivo do plano Pro' }, { status: 403 })
     }
 
@@ -32,17 +33,19 @@ export async function GET(request: Request) {
     let dataFim: string
 
     if (mes) {
-      const [ano, mesNum] = mes.split('-').map(Number)
-      const inicio = new Date(ano, mesNum - 1, 1)
-      const fim = new Date(ano, mesNum, 0)
-      dataInicio = inicio.toISOString().split('T')[0]
-      dataFim = fim.toISOString().split('T')[0]
+      const [anoStr, mesStr] = mes.split('-')
+      const ano = Number(anoStr)
+      const mesNum = Number(mesStr)
+      if (!Number.isInteger(ano) || !Number.isInteger(mesNum) || mesNum < 1 || mesNum > 12) {
+        return NextResponse.json({ error: 'Mês inválido. Use YYYY-MM.' }, { status: 400 })
+      }
+      dataInicio = new Date(Date.UTC(ano, mesNum - 1, 1)).toISOString().split('T')[0]
+      dataFim = new Date(Date.UTC(ano, mesNum, 0)).toISOString().split('T')[0]
     } else {
-      const hoje = new Date()
-      const inicio = new Date(hoje.getFullYear(), hoje.getMonth(), 1)
-      const fim = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0)
-      dataInicio = inicio.toISOString().split('T')[0]
-      dataFim = fim.toISOString().split('T')[0]
+      const hojeBR = getHojeBR()
+      const [ano, mesNum] = hojeBR.split('-').map(Number)
+      dataInicio = new Date(Date.UTC(ano, mesNum - 1, 1)).toISOString().split('T')[0]
+      dataFim = new Date(Date.UTC(ano, mesNum, 0)).toISOString().split('T')[0]
     }
 
     const { data: transacoes } = await supabase

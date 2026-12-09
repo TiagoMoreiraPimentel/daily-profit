@@ -1,6 +1,19 @@
 import { Suspense } from 'react'
 import { connection } from 'next/server'
+import type { Metadata } from 'next'
 import { LoginForm } from './form'
+
+export const metadata: Metadata = {
+  title: 'Entrar',
+  description: 'Acesse sua conta no Daily Profit.',
+  alternates: {
+    canonical: '/login',
+  },
+  robots: {
+    index: false,
+    follow: true,
+  },
+}
 
 export default function LoginPage() {
   return (

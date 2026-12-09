@@ -13,6 +13,7 @@ type Transacao = {
   natureza: 'negocio' | 'pessoal'
   categoria: string | null
   carteira_id: string | null
+  data: string
 }
 
 export function AcoesTransacao({
@@ -77,7 +78,7 @@ export function AcoesTransacao({
         <NovaTransacaoModal
           tenantId={tenantId}
           tipoInicial={transacao.tipo}
-          dataSelecionada={new Date().toISOString().split('T')[0]}
+          dataSelecionada={transacao.data}
           transacaoExistente={transacao}
           onFechar={() => setEditando(false)}
         />

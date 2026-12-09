@@ -5,6 +5,7 @@ import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase-server'
 import { getResumoPorData, getResumoMes } from '@/lib/queries'
 import { getStatusPlano } from '@/lib/plano'
+import { getHojeBR } from '@/lib/date'
 import { TransacaoList } from './transacao-list'
 import { RealtimeRefresh } from './realtime'
 import { BannerLimite } from './paywall'
@@ -48,16 +49,11 @@ async function DashboardContent({
   let plano = (profile?.tenants as { plano?: string; plano_vencimento?: string } | null)?.plano ?? 'free'
   const planoVencimento = (profile?.tenants as { plano_vencimento?: string } | null)?.plano_vencimento
 
+  const hoje = getHojeBR()
+
   // Verifica vencimento
   if (plano === 'pro' && planoVencimento) {
-    const hoje = new Date()
-    hoje.setHours(0, 0, 0, 0)
-
-    const [ano, mes, dia] = planoVencimento.split('-').map(Number)
-    const dataVenc = new Date(ano, mes - 1, dia)
-    dataVenc.setHours(0, 0, 0, 0)
-
-    if (dataVenc < hoje) {
+    if (planoVencimento < hoje) {
       try {
         const supabaseAdmin = createAdminClient(
           process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -76,7 +72,6 @@ async function DashboardContent({
   }
 
   const params = await searchParams
-  const hoje = new Date().toISOString().split('T')[0]
   const dataSelecionada = params.data || hoje
 
   const [resumoDia, resumoMes, statusPlano] = await Promise.all([

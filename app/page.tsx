@@ -1,9 +1,34 @@
 import { Suspense } from 'react'
 import { connection } from 'next/server'
 import Link from 'next/link'
+import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase-server'
 import { Button } from '@/components/ui/button'
 import { WhatsAppButton } from '@/components/whatsapp-button'
+
+export const metadata: Metadata = {
+  title: 'Daily Profit — Descubra seu lucro real por dia',
+  description:
+    'App para autônomos e MEIs verem quanto realmente lucram por dia. Registre entradas e saídas em 5 segundos. Grátis para começar.',
+  alternates: {
+    canonical: '/',
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'pt_BR',
+    url: 'https://dailyprofit.com.br',
+    siteName: 'Daily Profit',
+    title: 'Daily Profit — Descubra seu lucro real por dia',
+    description:
+      'App para autônomos e MEIs verem quanto realmente lucram por dia.',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Daily Profit — Descubra seu lucro real por dia',
+    description:
+      'App para autônomos e MEIs verem quanto realmente lucram por dia.',
+  },
+}
 
 async function HomeContent() {
   await connection()
@@ -13,8 +38,29 @@ async function HomeContent() {
 
   const logado = !!user
 
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'Daily Profit',
+    applicationCategory: 'FinanceApplication',
+    operatingSystem: 'Web',
+    description:
+      'App para autônomos e MEIs verem quanto realmente lucram por dia.',
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'BRL',
+    },
+    url: 'https://dailyprofit.com.br',
+  }
+
   return (
     <div className="min-h-screen bg-white">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+
       {/* NAVBAR */}
       <nav className="border-b border-zinc-100 sticky top-0 bg-white/95 backdrop-blur z-40">
         <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
@@ -159,7 +205,7 @@ async function HomeContent() {
         </div>
       </section>
 
-      {/* SEÇÃO NOVA — CARTEIRAS */}
+      {/* SEÇÃO CARTEIRAS */}
       <section className="bg-zinc-50 py-20">
         <div className="max-w-5xl mx-auto px-4">
           <div className="text-center mb-12">
@@ -176,7 +222,6 @@ async function HomeContent() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
-            {/* Cards exemplo */}
             <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm p-6">
               <p className="text-xs text-zinc-500 uppercase tracking-wider mb-4">
                 Suas carteiras
@@ -230,7 +275,6 @@ async function HomeContent() {
               </div>
             </div>
 
-            {/* Explicação */}
             <div>
               <ul className="space-y-5">
                 <li className="flex items-start gap-4">
@@ -403,7 +447,6 @@ async function HomeContent() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-2xl mx-auto">
-            {/* Free */}
             <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm p-6">
               <p className="text-xs text-zinc-500 uppercase tracking-wide mb-2">
                 Free
@@ -435,7 +478,6 @@ async function HomeContent() {
               </Link>
             </div>
 
-            {/* Pro */}
             <div className="bg-white rounded-2xl border-2 border-emerald-500 shadow-sm p-6 relative">
               <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-emerald-600 text-white text-xs font-medium px-3 py-1 rounded-full">
                 Recomendado
@@ -520,7 +562,6 @@ async function HomeContent() {
         </div>
       </footer>
 
-      {/* WhatsApp flutuante — landing usa local="rodape" */}
       <WhatsAppButton posicao="esquerda" tamanho="grande" local="rodape" />
     </div>
   )
