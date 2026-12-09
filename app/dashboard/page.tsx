@@ -7,6 +7,7 @@ import { getResumoPorData, getResumoMes } from '@/lib/queries'
 import { getStatusPlano } from '@/lib/plano'
 import { getHojeBR } from '@/lib/date'
 import { TransacaoList } from './transacao-list'
+import { ImportarOfx } from './importar-ofx'
 import { RealtimeRefresh } from './realtime'
 import { BannerLimite } from './paywall'
 import { AssinarButton } from './assinar-button'
@@ -74,11 +75,13 @@ async function DashboardContent({
   const params = await searchParams
   const dataSelecionada = params.data || hoje
 
-  const [resumoDia, resumoMes, statusPlano] = await Promise.all([
+  const [resumoDia, resumoMes, statusPlano, carteirasRes] = await Promise.all([
     getResumoPorData(dataSelecionada),
     getResumoMes(),
     getStatusPlano(),
+    supabase.from('carteiras').select('id, nome').order('nome'),
   ])
+  const carteiras = carteirasRes.data ?? []
 
   const ehSuper = plano === 'super'
   const ehPro = plano === 'pro'
@@ -287,6 +290,9 @@ async function DashboardContent({
           <h2 className="text-base font-semibold text-zinc-900">
             Histórico do dia
           </h2>
+        </div>
+        <div className="mb-4 flex justify-end">
+          <ImportarOfx carteiras={(carteiras ?? []).map((c) => ({ id: c.id, nome: c.nome }))} />
         </div>
         <TransacaoList data={dataSelecionada} tenantId={profile.tenant_id} />
       </div>

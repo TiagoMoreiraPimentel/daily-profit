@@ -1,6 +1,10 @@
-import { NextResponse } from 'next/server'
+﻿import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
 import { getHojeBR } from '@/lib/date'
+
+function monthDiff(anoA: number, mesA0: number, anoB: number, mesB0: number) {
+  return (anoB - anoA) * 12 + (mesB0 - mesA0)
+}
 
 export async function GET() {
   try {
@@ -30,6 +34,12 @@ export async function GET() {
     const [anoAtual, mesAtualNum, diaAtual] = hojeBR.split('-').map(Number)
     const mesAtual = mesAtualNum - 1 // 0-11
     const ultimoDiaMes = new Date(Date.UTC(anoAtual, mesAtual + 1, 0)).getUTCDate()
+
+    // Próximo mês (alvo da previsão)
+    const prox = new Date(Date.UTC(anoAtual, mesAtual + 1, 1))
+    const proxAno = prox.getUTCFullYear()
+    const proxMes = prox.getUTCMonth() // 0-11
+    const proxMesNum = proxMes + 1
 
     // =============================================
     // 1. Ritmo do mês atual (extrapola o que já foi feito)
@@ -67,7 +77,6 @@ export async function GET() {
       .gte('data', dataInicio3Meses)
       .lte('data', dataFim3Meses)
 
-    // Agrupa por mês
     const porMes: Record<string, { entradas: number; saidas: number }> = {}
 
     transacoes3Meses
@@ -92,7 +101,10 @@ export async function GET() {
         : 0
 
     // =============================================
-    // 3. Contas recorrentes cadastradas
+    // 3. Lançamentos futuros cadastrados (recurring)
+    //    - mensal: conta todo mês
+    //    - parcelado: conta apenas nos meses em que ainda há parcela
+    //    - unico: conta apenas no mês da data prevista
     // =============================================
     const { data: recorrentes } = await supabase
       .from('recurring')
@@ -100,20 +112,53 @@ export async function GET() {
       .eq('tenant_id', profile.tenant_id)
       .eq('ativo', true)
 
+    const lista = recorrentes ?? []
+
+    const contaNoProximoMes = (r: any) => {
+      const freq = r.frequencia ?? 'mensal'
+
+      if (freq === 'mensal') return true
+
+      if (freq === 'unico') {
+        if (!r.data_inicio || typeof r.data_inicio !== 'string') return false
+        const [y, m] = r.data_inicio.split('-').map(Number)
+        return y === proxAno && m === proxMesNum
+      }
+
+      if (freq === 'parcelado') {
+        const total = Number(r.total_parcelas ?? 0)
+        const pagas = Number(r.parcelas_pagas ?? 0)
+        if (!total || total <= 0) return false
+        if (pagas >= total) return false
+
+        if (r.data_inicio && typeof r.data_inicio === 'string') {
+          const [y, m] = r.data_inicio.split('-').map(Number)
+          const diff = monthDiff(y, (m - 1), proxAno, proxMes)
+          const parcelaDoMes = pagas + diff + 1 // aproximação mensal
+          return parcelaDoMes >= 1 && parcelaDoMes <= total
+        }
+
+        // Sem data de início: assume que ainda há parcelas pendentes
+        return pagas < total
+      }
+
+      return true
+    }
+
+    const recorrentesDoMes = lista.filter(contaNoProximoMes)
+
     const recorrentesEntradas =
-      recorrentes
-        ?.filter((r) => r.tipo === 'entrada')
-        .reduce((acc, r) => acc + Number(r.valor), 0) ?? 0
+      recorrentesDoMes
+        .filter((r: any) => r.tipo === 'entrada')
+        .reduce((acc: number, r: any) => acc + Number(r.valor), 0) ?? 0
     const recorrentesSaidas =
-      recorrentes
-        ?.filter((r) => r.tipo === 'saida')
-        .reduce((acc, r) => acc + Number(r.valor), 0) ?? 0
+      recorrentesDoMes
+        .filter((r: any) => r.tipo === 'saida')
+        .reduce((acc: number, r: any) => acc + Number(r.valor), 0) ?? 0
 
     // =============================================
     // 4. Previsão final = média (tendência + histórico) + recorrentes
     // =============================================
-    // Se temos 3 meses de dados, damos mais peso à média histórica
-    // Se temos poucos dados, damos mais peso ao ritmo do mês atual
     const pesoMedia = qtdMeses >= 2 ? 0.7 : 0.3
     const pesoRitmo = 1 - pesoMedia
 
@@ -123,38 +168,33 @@ export async function GET() {
       mediaSaidas * pesoMedia + ritmoSaidas * pesoRitmo + recorrentesSaidas
 
     return NextResponse.json({
-      // O que já foi realizado neste mês
       realizadoMes: {
         entradas: entradasMesAtual,
         saidas: saidasMesAtual,
         lucro: entradasMesAtual - saidasMesAtual,
       },
-      // Média histórica dos últimos 3 meses fechados
       mediaHistorica: {
         entradas: mediaEntradas,
         saidas: mediaSaidas,
         lucro: mediaEntradas - mediaSaidas,
         mesesConsiderados: qtdMeses,
       },
-      // Ritmo atual extrapolado para o mês inteiro
       ritmoAtual: {
         entradas: ritmoEntradas,
         saidas: ritmoSaidas,
         lucro: ritmoEntradas - ritmoSaidas,
       },
-      // Contas recorrentes
       recorrentes: {
         entradas: recorrentesEntradas,
         saidas: recorrentesSaidas,
-        lista: recorrentes ?? [],
+        lista: recorrentesDoMes,
+        totalCadastrados: lista.length,
       },
-      // Previsão final do próximo mês
       previsaoProximoMes: {
         entradas: previsaoEntradas,
         saidas: previsaoSaidas,
         lucro: previsaoEntradas - previsaoSaidas,
       },
-      // Metadados
       diasDecorridos: diaAtual,
       diasNoMes: ultimoDiaMes,
     })

@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -6,6 +6,9 @@ import { createClient } from '@/lib/supabase-browser'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { getHojeBR } from '@/lib/date'
+
+type Frequencia = 'mensal' | 'parcelado' | 'unico'
 
 export function RecorrentesForm({
   tenantId,
@@ -18,9 +21,12 @@ export function RecorrentesForm({
   const supabase = createClient()
 
   const [tipo, setTipo] = useState<'entrada' | 'saida'>('saida')
+  const [frequencia, setFrequencia] = useState<Frequencia>('mensal')
   const [descricao, setDescricao] = useState('')
   const [valor, setValor] = useState('')
   const [diaDoMes, setDiaDoMes] = useState('5')
+  const [dataInicio, setDataInicio] = useState(getHojeBR())
+  const [totalParcelas, setTotalParcelas] = useState('2')
   const [loading, setLoading] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [sucesso, setSucesso] = useState(false)
@@ -32,16 +38,8 @@ export function RecorrentesForm({
     setSucesso(false)
 
     const valorNumerico = parseFloat(valor.replace(',', '.'))
-
     if (isNaN(valorNumerico) || valorNumerico <= 0) {
       setErro('Digite um valor válido maior que zero.')
-      setLoading(false)
-      return
-    }
-
-    const dia = parseInt(diaDoMes)
-    if (isNaN(dia) || dia < 1 || dia > 31) {
-      setErro('O dia do mês deve ser entre 1 e 31.')
       setLoading(false)
       return
     }
@@ -52,18 +50,70 @@ export function RecorrentesForm({
       return
     }
 
-    const { error } = await supabase.from('recurring').insert({
+    const payload: Record<string, any> = {
       tenant_id: tenantId,
       tipo,
       descricao: descricao.trim(),
       valor: valorNumerico,
-      dia_do_mes: dia,
       ativo: true,
-    })
+      frequencia,
+    }
+
+    if (frequencia === 'mensal') {
+      const dia = parseInt(diaDoMes)
+      if (isNaN(dia) || dia < 1 || dia > 31) {
+        setErro('O dia do mês deve ser entre 1 e 31.')
+        setLoading(false)
+        return
+      }
+      payload.dia_do_mes = dia
+      payload.data_inicio = null
+      payload.total_parcelas = null
+      payload.parcelas_pagas = 0
+    }
+
+    if (frequencia === 'parcelado') {
+      const dia = parseInt(diaDoMes)
+      const parcelas = parseInt(totalParcelas)
+      if (isNaN(dia) || dia < 1 || dia > 31) {
+        setErro('O dia do mês deve ser entre 1 e 31.')
+        setLoading(false)
+        return
+      }
+      if (isNaN(parcelas) || parcelas < 2 || parcelas > 360) {
+        setErro('Informe a quantidade de parcelas (mínimo 2).')
+        setLoading(false)
+        return
+      }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dataInicio)) {
+        setErro('Informe a data da primeira parcela.')
+        setLoading(false)
+        return
+      }
+      payload.dia_do_mes = dia
+      payload.data_inicio = dataInicio
+      payload.total_parcelas = parcelas
+      payload.parcelas_pagas = 0
+    }
+
+    if (frequencia === 'unico') {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dataInicio)) {
+        setErro('Informe a data prevista.')
+        setLoading(false)
+        return
+      }
+      const dia = Number(dataInicio.split('-')[2])
+      payload.dia_do_mes = Number.isFinite(dia) ? dia : 1
+      payload.data_inicio = dataInicio
+      payload.total_parcelas = 1
+      payload.parcelas_pagas = 0
+    }
+
+    const { error } = await supabase.from('recurring').insert(payload)
 
     if (error) {
       console.error('Erro ao cadastrar recorrente:', error)
-      setErro('Erro ao salvar. Tente novamente.')
+      setErro('Erro ao salvar. Tente novamente. (Se o banco ainda não foi atualizado, rode o SQL de migração.)')
       setLoading(false)
       return
     }
@@ -71,16 +121,15 @@ export function RecorrentesForm({
     setDescricao('')
     setValor('')
     setDiaDoMes('5')
+    setDataInicio(getHojeBR())
+    setTotalParcelas('2')
+    setFrequencia('mensal')
     setSucesso(true)
     setLoading(false)
 
-    // Notifica a lista para recarregar
     onSucesso?.()
-
-    // Também dispara o refresh do Next.js (para outros componentes)
     router.refresh()
-
-    setTimeout(() => setSucesso(false), 2000)
+    setTimeout(() => setSucesso(false), 2500)
   }
 
   return (
@@ -95,7 +144,7 @@ export function RecorrentesForm({
               : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
           }`}
         >
-          ↑ Entrada fixa
+          ↑ Entrada
         </button>
         <button
           type="button"
@@ -106,19 +155,63 @@ export function RecorrentesForm({
               : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
           }`}
         >
-          ↓ Saída fixa
+          ↓ Saída
         </button>
+      </div>
+
+      <div className="space-y-2">
+        <Label>Tipo de lançamento</Label>
+        <div className="grid grid-cols-3 gap-2">
+          <button
+            type="button"
+            onClick={() => setFrequencia('mensal')}
+            className={`py-2 px-2 rounded-md text-sm font-medium border transition-colors ${
+              frequencia === 'mensal'
+                ? 'bg-zinc-900 text-white border-zinc-900'
+                : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'
+            }`}
+          >
+            Recorrente
+          </button>
+          <button
+            type="button"
+            onClick={() => setFrequencia('parcelado')}
+            className={`py-2 px-2 rounded-md text-sm font-medium border transition-colors ${
+              frequencia === 'parcelado'
+                ? 'bg-zinc-900 text-white border-zinc-900'
+                : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'
+            }`}
+          >
+            Parcelado
+          </button>
+          <button
+            type="button"
+            onClick={() => setFrequencia('unico')}
+            className={`py-2 px-2 rounded-md text-sm font-medium border transition-colors ${
+              frequencia === 'unico'
+                ? 'bg-zinc-900 text-white border-zinc-900'
+                : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'
+            }`}
+          >
+            Uma vez
+          </button>
+        </div>
+        <p className="text-xs text-zinc-500">
+          {frequencia === 'mensal' && 'Repete todo mês no mesmo dia.'}
+          {frequencia === 'parcelado' && 'Repete por um número de parcelas (ex.: 130 em 7x).'}
+          {frequencia === 'unico' && 'Acontece só uma vez em uma data futura.'}
+        </p>
       </div>
 
       {erro && (
         <div className="bg-red-50 border border-red-200 text-red-700 text-sm p-3 rounded">
-          ❌ {erro}
+          {erro}
         </div>
       )}
 
       {sucesso && (
         <div className="bg-green-50 border border-green-200 text-green-700 text-sm p-3 rounded">
-          ✅ Conta recorrente cadastrada!
+          Lançamento futuro cadastrado!
         </div>
       )}
 
@@ -128,15 +221,15 @@ export function RecorrentesForm({
           id="descricao"
           value={descricao}
           onChange={(e) => setDescricao(e.target.value)}
-          placeholder="Ex: Aluguel da loja"
+          placeholder={frequencia === 'parcelado' ? 'Ex: Cartão de crédito' : 'Ex: Aluguel / Recebimento'}
           required
           disabled={loading}
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className={`grid gap-3 ${frequencia === 'parcelado' ? 'grid-cols-2' : 'grid-cols-2'}`}>
         <div className="space-y-2">
-          <Label htmlFor="valor">Valor (R$)</Label>
+          <Label htmlFor="valor">{frequencia === 'parcelado' ? 'Valor da parcela (R$)' : 'Valor (R$)'}</Label>
           <Input
             id="valor"
             inputMode="decimal"
@@ -147,23 +240,67 @@ export function RecorrentesForm({
             disabled={loading}
           />
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="dia">Dia do mês</Label>
-          <Input
-            id="dia"
-            type="number"
-            min={1}
-            max={31}
-            value={diaDoMes}
-            onChange={(e) => setDiaDoMes(e.target.value)}
-            required
-            disabled={loading}
-          />
-        </div>
+
+        {frequencia !== 'unico' ? (
+          <div className="space-y-2">
+            <Label htmlFor="dia">Dia do mês</Label>
+            <Input
+              id="dia"
+              type="number"
+              min={1}
+              max={31}
+              value={diaDoMes}
+              onChange={(e) => setDiaDoMes(e.target.value)}
+              required
+              disabled={loading}
+            />
+          </div>
+        ) : (
+          <div className="space-y-2">
+            <Label htmlFor="dataInicio">Data prevista</Label>
+            <Input
+              id="dataInicio"
+              type="date"
+              value={dataInicio}
+              onChange={(e) => setDataInicio(e.target.value)}
+              required
+              disabled={loading}
+            />
+          </div>
+        )}
       </div>
 
+      {frequencia === 'parcelado' && (
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-2">
+            <Label htmlFor="totalParcelas">Qtd. de parcelas</Label>
+            <Input
+              id="totalParcelas"
+              type="number"
+              min={2}
+              max={360}
+              value={totalParcelas}
+              onChange={(e) => setTotalParcelas(e.target.value)}
+              required
+              disabled={loading}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="dataInicioParcelado">Primeira parcela</Label>
+            <Input
+              id="dataInicioParcelado"
+              type="date"
+              value={dataInicio}
+              onChange={(e) => setDataInicio(e.target.value)}
+              required
+              disabled={loading}
+            />
+          </div>
+        </div>
+      )}
+
       <Button type="submit" className="w-full" disabled={loading}>
-        {loading ? 'Salvando...' : 'Cadastrar recorrente'}
+        {loading ? 'Salvando...' : 'Cadastrar lançamento'}
       </Button>
     </form>
   )

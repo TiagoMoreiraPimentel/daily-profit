@@ -1,4 +1,4 @@
-import Link from 'next/link'
+﻿import Link from 'next/link'
 import { createClient } from '@/lib/supabase-server'
 import { WhatsAppButton } from '@/components/whatsapp-button'
 import { AppFooter } from '@/components/app-footer'
@@ -8,6 +8,10 @@ function formatarMoeda(valor: number) {
     style: 'currency',
     currency: 'BRL',
   }).format(valor)
+}
+
+function monthDiff(anoA: number, mesA0: number, anoB: number, mesB0: number) {
+  return (anoB - anoA) * 12 + (mesB0 - mesA0)
 }
 
 async function buscarPrevisao() {
@@ -28,6 +32,11 @@ async function buscarPrevisao() {
   const mesAtual = hoje.getMonth()
   const diaAtual = hoje.getDate()
   const ultimoDiaMes = new Date(anoAtual, mesAtual + 1, 0).getDate()
+
+  const prox = new Date(anoAtual, mesAtual + 1, 1)
+  const proxAno = prox.getFullYear()
+  const proxMes = prox.getMonth()
+  const proxMesNum = proxMes + 1
 
   const primeiroDiaMesAtual = new Date(anoAtual, mesAtual, 1)
   const dataInicioAtual = primeiroDiaMesAtual.toISOString().split('T')[0]
@@ -90,14 +99,42 @@ async function buscarPrevisao() {
     .eq('tenant_id', profile.tenant_id)
     .eq('ativo', true)
 
+  const lista = recorrentes ?? []
+
+  const contaNoProximoMes = (r: any) => {
+    const freq = r.frequencia ?? 'mensal'
+    if (freq === 'mensal') return true
+    if (freq === 'unico') {
+      if (!r.data_inicio || typeof r.data_inicio !== 'string') return false
+      const [y, m] = r.data_inicio.split('-').map(Number)
+      return y === proxAno && m === proxMesNum
+    }
+    if (freq === 'parcelado') {
+      const total = Number(r.total_parcelas ?? 0)
+      const pagas = Number(r.parcelas_pagas ?? 0)
+      if (!total || total <= 0) return false
+      if (pagas >= total) return false
+      if (r.data_inicio && typeof r.data_inicio === 'string') {
+        const [y, m] = r.data_inicio.split('-').map(Number)
+        const diff = monthDiff(y, (m - 1), proxAno, proxMes)
+        const parcelaDoMes = pagas + diff + 1
+        return parcelaDoMes >= 1 && parcelaDoMes <= total
+      }
+      return pagas < total
+    }
+    return true
+  }
+
+  const recorrentesDoMes = lista.filter(contaNoProximoMes)
+
   const recorrentesEntradas =
-    recorrentes
-      ?.filter((r) => r.tipo === 'entrada')
-      .reduce((acc, r) => acc + Number(r.valor), 0) ?? 0
+    recorrentesDoMes
+      .filter((r: any) => r.tipo === 'entrada')
+      .reduce((acc: number, r: any) => acc + Number(r.valor), 0) ?? 0
   const recorrentesSaidas =
-    recorrentes
-      ?.filter((r) => r.tipo === 'saida')
-      .reduce((acc, r) => acc + Number(r.valor), 0) ?? 0
+    recorrentesDoMes
+      .filter((r: any) => r.tipo === 'saida')
+      .reduce((acc: number, r: any) => acc + Number(r.valor), 0) ?? 0
 
   const pesoMedia = qtdMeses >= 2 ? 0.7 : 0.3
   const pesoRitmo = 1 - pesoMedia
@@ -127,7 +164,8 @@ async function buscarPrevisao() {
     recorrentes: {
       entradas: recorrentesEntradas,
       saidas: recorrentesSaidas,
-      lista: recorrentes ?? [],
+      lista: recorrentesDoMes,
+      totalCadastrados: lista.length,
     },
     previsaoProximoMes: {
       entradas: previsaoEntradas,
@@ -164,14 +202,14 @@ export async function PrevisaoContent() {
           href="/pro/recorrentes"
           className="text-xs font-medium px-3 py-2 rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 hover:border-zinc-300 transition"
         >
-          ⚙️ Gerenciar recorrentes
+          ⚙️ Gerenciar lançamentos futuros
         </Link>
       </div>
 
       {semDados && (
         <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6 text-sm text-amber-800">
           💡 Ainda não temos dados suficientes para uma previsão precisa. Registre
-          transações e cadastre contas recorrentes para ver resultados melhores.
+          transações e cadastre lançamentos futuros para ver resultados melhores.
         </div>
       )}
 
@@ -213,7 +251,7 @@ export async function PrevisaoContent() {
         <div className="space-y-6">
           <div>
             <p className="text-sm font-medium text-zinc-900 mb-2">
-              🚀 Ritmo do mês atual
+              📊 Ritmo do mês atual
             </p>
             <p className="text-xs text-zinc-500 mb-3">
               Você está no dia {dados.diasDecorridos} de {dados.diasNoMes}. Se
@@ -247,7 +285,7 @@ export async function PrevisaoContent() {
 
           <div>
             <p className="text-sm font-medium text-zinc-900 mb-2">
-              📊 Média dos últimos 3 meses
+              📚 Média dos últimos 3 meses
             </p>
             <p className="text-xs text-zinc-500 mb-3">
               {dados.mediaHistorica.mesesConsiderados > 0
@@ -282,24 +320,24 @@ export async function PrevisaoContent() {
 
           <div>
             <p className="text-sm font-medium text-zinc-900 mb-2">
-              🔁 Contas recorrentes
+              🔁 Lançamentos futuros (próximo mês)
             </p>
             <p className="text-xs text-zinc-500 mb-3">
-              {dados.recorrentes.lista.length > 0
-                ? `${dados.recorrentes.lista.length} conta(s) cadastrada(s).`
-                : 'Nenhuma conta recorrente cadastrada ainda.'}
+              {dados.recorrentes.totalCadastrados > 0
+                ? `${dados.recorrentes.lista.length} lançamento(s) entram no próximo mês (${dados.recorrentes.totalCadastrados} cadastrado(s) no total).`
+                : 'Nenhum lançamento futuro cadastrado ainda.'}
             </p>
             <div className="grid grid-cols-2 gap-3">
               <div className="bg-zinc-50 rounded-lg p-3">
-                <p className="text-xs text-zinc-500">Entradas fixas</p>
+                <p className="text-xs text-zinc-500">Entradas previstas</p>
                 <p className="text-sm font-semibold text-emerald-600 mt-1">
                   +{formatarMoeda(dados.recorrentes.entradas)}
                 </p>
               </div>
               <div className="bg-zinc-50 rounded-lg p-3">
-                <p className="text-xs text-zinc-500">Saídas fixas</p>
+                <p className="text-xs text-zinc-500">Saídas previstas</p>
                 <p className="text-sm font-semibold text-red-600 mt-1">
-                  −{formatarMoeda(dados.recorrentes.saidas)}
+                  -{formatarMoeda(dados.recorrentes.saidas)}
                 </p>
               </div>
             </div>
@@ -338,7 +376,7 @@ export async function PrevisaoContent() {
       </div>
 
       <AppFooter />
-
+      <WhatsAppButton />
     </div>
   )
 }
