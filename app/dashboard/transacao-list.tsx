@@ -54,7 +54,7 @@ export async function TransacaoList({
       {negocio.length > 0 && (
         <div>
           <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-3">
-            💼 Negócio ({negocio.length})
+            {`💼 Negócio (${negocio.length})`}
           </p>
           <ul className="divide-y divide-zinc-100">
             {negocio.map((t) => {
@@ -111,7 +111,7 @@ export async function TransacaoList({
       {pessoal.length > 0 && (
         <div>
           <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-3">
-            🏠 Pessoal ({pessoal.length})
+            {`🏠 Pessoal (${pessoal.length})`}
           </p>
           <ul className="divide-y divide-zinc-100">
             {pessoal.map((t) => {

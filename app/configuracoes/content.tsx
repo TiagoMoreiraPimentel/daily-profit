@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ThemeToggle } from '@/components/theme-toggle'
+import { LanguageToggle } from '@/components/language-toggle'
 
 type Categoria = {
   id: string
@@ -117,9 +118,16 @@ function AparenciaPanel() {
         Aparência
       </h2>
       <p className="text-sm text-zinc-500 mb-6">
-        Escolha entre tema claro ou escuro para todo o aplicativo.
+        Escolha tema claro/escuro e idioma para todo o aplicativo.
       </p>
-      <ThemeToggle />
+      <div className="flex flex-col gap-6 md:flex-row md:items-start">
+        <div className="flex-1">
+          <ThemeToggle />
+        </div>
+        <div className="flex-1">
+          <LanguageToggle />
+        </div>
+      </div>
     </div>
   )
 }

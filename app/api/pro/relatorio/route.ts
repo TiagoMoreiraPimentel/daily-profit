@@ -1,8 +1,11 @@
-import { NextResponse } from 'next/server'
+import { NextResponse, connection } from 'next/server'
+
 import { createClient } from '@/lib/supabase-server'
 import { getHojeBR } from '@/lib/date'
+import { getStatusPlano } from '@/lib/plano'
 
 export async function GET(request: Request) {
+  await connection()
   try {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
@@ -21,9 +24,12 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Tenant não encontrado' }, { status: 404 })
     }
 
-    const plano = (profile.tenants as { plano?: string } | null)?.plano ?? 'free'
-    if (plano !== 'pro' && plano !== 'super') {
-      return NextResponse.json({ error: 'Recurso exclusivo do plano Pro' }, { status: 403 })
+    const access = await getStatusPlano()
+    if (!access?.acesso_ativo || (access.plano !== 'pro' && access.plano !== 'super')) {
+      return NextResponse.json(
+        { error: 'Seu período grátis de 7 dias terminou. Assine para continuar; sem assinatura ativa, o acesso fica desativado automaticamente.' },
+        { status: 403 }
+      )
     }
 
     const { searchParams } = new URL(request.url)

@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { createClient } from '@/lib/supabase-browser'
 import { NovaTransacaoModal } from './nova-transacao-modal'
 
 type Transacao = {
@@ -24,7 +23,6 @@ export function AcoesTransacao({
   tenantId: string
 }) {
   const router = useRouter()
-  const supabase = createClient()
   const [editando, setEditando] = useState(false)
   const [excluindo, setExcluindo] = useState(false)
 
@@ -35,13 +33,21 @@ export function AcoesTransacao({
     if (!confirmar) return
 
     setExcluindo(true)
-    const { error } = await supabase
-      .from('transactions')
-      .delete()
-      .eq('id', transacao.id)
-
-    if (error) {
-      console.error('Erro ao excluir:', error)
+    try {
+      const res = await fetch('/api/transactions/excluir', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: transacao.id }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        console.error('Erro ao excluir:', data)
+        alert(data.error || 'Erro ao excluir. Tente novamente.')
+        setExcluindo(false)
+        return
+      }
+    } catch (e) {
+      console.error('Erro ao excluir:', e)
       alert('Erro ao excluir. Tente novamente.')
       setExcluindo(false)
       return

@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { createClient } from '@/lib/supabase-browser'
 import { getHojeBR } from '@/lib/date'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -48,7 +47,6 @@ export function NovaTransacaoModal({
   onFechar: () => void
 }) {
   const router = useRouter()
-  const supabase = createClient()
 
   const modoEdicao = !!transacaoExistente
 
@@ -164,20 +162,31 @@ export function NovaTransacaoModal({
         return
       }
     } else {
-      const { error } = await supabase.from('transactions').insert({
-        tenant_id: tenantId,
-        tipo,
-        valor: valorNumerico,
-        descricao: descricao.trim() || null,
-        natureza,
-        categoria: categoria || null,
-        carteira_id: carteiraId || null,
-        data: dataSelecionada,
-      })
+      try {
+        const res = await fetch('/api/transactions/criar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tipo,
+            valor: valorNumerico,
+            descricao,
+            natureza,
+            categoria: categoria || null,
+            carteira_id: carteiraId || null,
+            data: dataSelecionada,
+          }),
+        })
 
-      if (error) {
-        console.error('Erro ao inserir transação:', error)
-        setErro('Erro ao salvar. Tente novamente.')
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}))
+          console.error('Erro ao inserir transação:', data)
+          setErro(data.error || 'Erro ao salvar. Tente novamente.')
+          setLoading(false)
+          return
+        }
+      } catch (e) {
+        console.error('Erro ao inserir transação:', e)
+        setErro('Erro de conexão. Tente novamente.')
         setLoading(false)
         return
       }

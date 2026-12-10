@@ -89,7 +89,7 @@ export default function DivulgarPage() {
                   <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xs shrink-0">
                     ✓
                   </span>
-                  <span className="text-zinc-200">Grátis para começar</span>
+                  <span className="text-zinc-200">7 dias grátis com todas as funções</span>
                 </li>
                 <li className="flex items-center gap-3">
                   <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xs shrink-0">

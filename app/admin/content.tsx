@@ -198,7 +198,7 @@ export function AdminContent({
             </p>
           </div>
           <div className="text-right">
-            <p className="text-xs text-zinc-500">Free</p>
+            <p className="text-xs text-zinc-500">Sem assinatura</p>
             <p className="text-2xl font-bold text-zinc-500 tracking-tight">
               {totalFree}
             </p>
@@ -259,7 +259,7 @@ export function AdminContent({
                         <span
                           className={`text-xs font-medium px-2 py-1 rounded-full ${corDoPlano(t.plano)}`}
                         >
-                          {t.plano === 'super' ? '⭐ Super' : t.plano === 'pro' ? 'Pro' : 'Free'}
+                          {t.plano === 'super' ? '⭐ Super' : t.plano === 'pro' ? 'Pro' : 'Sem assinatura'}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-xs whitespace-nowrap">
@@ -336,7 +336,7 @@ export function AdminContent({
                             disabled={loading === t.id}
                             className="text-xs px-2 py-1 rounded-lg border border-zinc-300 bg-white text-zinc-900 cursor-pointer"
                           >
-                            <option value="free">Free</option>
+                            <option value="free">Sem assinatura</option>
                             <option value="pro">Pro</option>
                             <option value="super">Super</option>
                           </select>
@@ -362,7 +362,7 @@ export function AdminContent({
       <div className="mt-4 text-xs text-zinc-500">
         💡 Clique no ✏️ ao lado do vencimento para definir/alterar. O vencimento é
         calculado como <strong>1 mês após a data de início</strong> escolhida.
-        Quando vencer, o plano volta para <strong>Free</strong> automaticamente.
+        Quando vencer, o plano volta para <strong>Sem assinatura</strong> automaticamente.
       </div>
     </div>
   )

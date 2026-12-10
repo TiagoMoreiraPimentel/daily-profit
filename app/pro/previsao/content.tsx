@@ -254,8 +254,7 @@ export async function PrevisaoContent() {
               📊 Ritmo do mês atual
             </p>
             <p className="text-xs text-zinc-500 mb-3">
-              Você está no dia {dados.diasDecorridos} de {dados.diasNoMes}. Se
-              mantiver esse ritmo, o mês fechará em:
+              {`Você está no dia ${dados.diasDecorridos} de ${dados.diasNoMes}. Se mantiver esse ritmo, o mês fechará em:`}
             </p>
             <div className="grid grid-cols-3 gap-3">
               <div className="bg-zinc-50 rounded-lg p-3">

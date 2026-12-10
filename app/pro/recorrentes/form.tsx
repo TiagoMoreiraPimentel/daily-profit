@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { createClient } from '@/lib/supabase-browser'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -18,7 +17,6 @@ export function RecorrentesForm({
   onSucesso?: () => void
 }) {
   const router = useRouter()
-  const supabase = createClient()
 
   const [tipo, setTipo] = useState<'entrada' | 'saida'>('saida')
   const [frequencia, setFrequencia] = useState<Frequencia>('mensal')
@@ -51,7 +49,6 @@ export function RecorrentesForm({
     }
 
     const payload: Record<string, any> = {
-      tenant_id: tenantId,
       tipo,
       descricao: descricao.trim(),
       valor: valorNumerico,
@@ -109,11 +106,16 @@ export function RecorrentesForm({
       payload.parcelas_pagas = 0
     }
 
-    const { error } = await supabase.from('recurring').insert(payload)
+    const res = await fetch('/api/pro/recorrentes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+    const data = await res.json().catch(() => ({}))
 
-    if (error) {
-      console.error('Erro ao cadastrar recorrente:', error)
-      setErro('Erro ao salvar. Tente novamente. (Se o banco ainda não foi atualizado, rode o SQL de migração.)')
+    if (!res.ok) {
+      console.error('Erro ao cadastrar recorrente:', data)
+      setErro(data.error || 'Erro ao salvar. Tente novamente. (Se o banco ainda não foi atualizado, rode o SQL de migração.)')
       setLoading(false)
       return
     }

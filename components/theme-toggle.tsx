@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { usePathname } from 'next/navigation'
 
 type Theme = 'light' | 'dark'
 
@@ -12,8 +13,10 @@ function applyTheme(theme: Theme) {
   localStorage.setItem('theme', theme)
 }
 
-export function ThemeToggle() {
+export function ThemeToggle({ compact = false }: { compact?: boolean }) {
   const [theme, setTheme] = useState<Theme>('light')
+  const pathname = usePathname()
+  const forceEnglish = pathname === '/'
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -28,6 +31,37 @@ export function ThemeToggle() {
   const choose = (t: Theme) => {
     setTheme(t)
     applyTheme(t)
+  }
+
+  if (compact) {
+    return (
+      <button
+        type="button"
+        onClick={() => choose(theme === 'light' ? 'dark' : 'light')}
+        aria-pressed={theme === 'dark'}
+        aria-label={
+          theme === 'light'
+            ? forceEnglish
+              ? 'Switch to dark theme'
+              : 'Mudar para tema escuro'
+            : forceEnglish
+              ? 'Switch to light theme'
+              : 'Mudar para tema claro'
+        }
+        title={
+          theme === 'light'
+            ? forceEnglish
+              ? 'Dark theme'
+              : 'Tema escuro'
+            : forceEnglish
+              ? 'Light theme'
+              : 'Tema claro'
+        }
+        className="h-9 w-9 shrink-0 rounded-lg border border-zinc-300/90 bg-white text-sm shadow-sm transition-all hover:bg-zinc-50 hover:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+      >
+        <span aria-hidden="true">{theme === 'light' ? '☀' : '🌙'}</span>
+      </button>
+    )
   }
 
   return (

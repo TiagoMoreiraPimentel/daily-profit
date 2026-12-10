@@ -1,7 +1,6 @@
 import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
-import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase-server'
 import { getResumoPorData, getResumoMes } from '@/lib/queries'
 import { getStatusPlano } from '@/lib/plano'
@@ -9,8 +8,8 @@ import { getHojeBR } from '@/lib/date'
 import { TransacaoList } from './transacao-list'
 import { ImportarOfx } from './importar-ofx'
 import { RealtimeRefresh } from './realtime'
-import { BannerLimite } from './paywall'
 import { AssinarButton } from './assinar-button'
+import { ProBloqueio } from '@/components/pro-bloqueio'
 import { DateNavigator } from './date-navigator'
 import { BotoesTransacao } from './botoes-transacao'
 import { AssinaturaInfo } from './assinatura-info'
@@ -47,38 +46,36 @@ async function DashboardContent({
   }
 
   const nomeNegocio = (profile?.tenants as { nome_negocio?: string } | null)?.nome_negocio
-  let plano = (profile?.tenants as { plano?: string; plano_vencimento?: string } | null)?.plano ?? 'free'
-  const planoVencimento = (profile?.tenants as { plano_vencimento?: string } | null)?.plano_vencimento
 
   const hoje = getHojeBR()
-
-  // Verifica vencimento
-  if (plano === 'pro' && planoVencimento) {
-    if (planoVencimento < hoje) {
-      try {
-        const supabaseAdmin = createAdminClient(
-          process.env.NEXT_PUBLIC_SUPABASE_URL!,
-          process.env.SUPABASE_SERVICE_ROLE_KEY!,
-          { auth: { autoRefreshToken: false, persistSession: false } }
-        )
-        await supabaseAdmin
-          .from('tenants')
-          .update({ plano: 'free', plano_vencimento: null })
-          .eq('id', profile.tenant_id)
-        plano = 'free'
-      } catch (e) {
-        console.error('Erro ao expirar plano:', e)
-      }
-    }
-  }
-
   const params = await searchParams
   const dataSelecionada = params.data || hoje
 
-  const [resumoDia, resumoMes, statusPlano, carteirasRes, categoriasRes, saldosRes, recorrentesRes] = await Promise.all([
+  // =========================
+  // 7 dias grátis + assinatura obrigatória
+  // =========================
+  const accessStatus = await getStatusPlano()
+  if (!accessStatus?.acesso_ativo) {
+    return (
+      <div className="min-h-screen bg-zinc-50 p-4 md:p-8">
+        <ProBloqueio
+          titulo="Seu período grátis de 7 dias terminou"
+          descricao="Assine para continuar. Sem assinatura ativa, o acesso fica desativado automaticamente."
+        />
+      </div>
+    )
+  }
+
+  const plano =
+    accessStatus.plano === 'super'
+      ? 'super'
+      : accessStatus.plano === 'pro'
+      ? 'pro'
+      : 'free'
+
+  const [resumoDia, resumoMes, carteirasRes, categoriasRes, saldosRes, recorrentesRes] = await Promise.all([
     getResumoPorData(dataSelecionada),
     getResumoMes(),
-    getStatusPlano(),
     supabase.from('carteiras').select('id, nome, tipo, saldo_inicial, cor').order('nome'),
     supabase.from('categorias').select('id, nome').eq('tenant_id', profile.tenant_id).order('nome'),
     supabase.from('transactions').select('carteira_id, tipo, valor').not('carteira_id', 'is', null),
@@ -153,21 +150,11 @@ async function DashboardContent({
 
   const ehSuper = plano === 'super'
   const ehPro = plano === 'pro'
-  const ehFree = plano === 'free'
+  const ehFree = !accessStatus.acesso_ativo
 
   return (
     <div className="max-w-5xl mx-auto p-4 md:p-8 pb-32">
       <RealtimeRefresh tenantId={profile.tenant_id} />
-
-      {ehFree &&
-        statusPlano?.plano === 'free' &&
-        statusPlano.percentual >= 80 &&
-        statusPlano.limite && (
-          <BannerLimite
-            transacoesMes={statusPlano.transacoesMes}
-            limite={statusPlano.limite}
-          />
-        )}
 
       <AssinaturaInfo />
 
@@ -186,7 +173,7 @@ async function DashboardContent({
                 : 'bg-zinc-100 text-zinc-600'
             }`}
           >
-            {ehSuper ? '⭐ Super' : ehPro ? '⭐ Pro' : 'Free'}
+            {ehSuper ? '⭐ Super' : ehPro ? '⭐ Pro' : 'Acesso pendente'}
           </span>
           {ehFree && <AssinarButton />}
         </div>
@@ -309,7 +296,7 @@ async function DashboardContent({
       </div>
 
       <p className="text-xs text-zinc-500 mb-8">
-        O que é marcado como <strong>pessoal</strong> não entra no lucro do negócio.
+        O que é marcado como pessoal não entra no lucro do negócio.
       </p>
 
       {/* RESUMO DO MÊS */}

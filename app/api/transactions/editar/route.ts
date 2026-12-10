@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
+import { getStatusPlano } from '@/lib/plano'
 
 export async function POST(request: Request) {
   try {
@@ -8,6 +9,14 @@ export async function POST(request: Request) {
 
     if (!user) {
       return NextResponse.json({ error: 'Não autenticado' }, { status: 401 })
+    }
+
+    const access = await getStatusPlano()
+    if (!access?.acesso_ativo) {
+      return NextResponse.json(
+        { error: 'Seu período grátis de 7 dias terminou. Assine para continuar; sem assinatura ativa, o acesso fica desativado automaticamente.' },
+        { status: 403 }
+      )
     }
 
     const body = await request.json().catch(() => null)

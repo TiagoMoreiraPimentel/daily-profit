@@ -512,3 +512,20 @@ Guardar tudo em gerenciador de senhas (Bitwarden, 1Password, etc.).
 - Componente novo: app/pro/relatorio/period-filter.tsx
 - Relatório Mensal -> título 'Relatório por período'; textos 'mês' ajustados para 'período'; gráfico 'Evolução dos últimos 6 meses' -> 'Evolução do período'
 - Build npm run build: passa
+
+
+## Ajuste recente — i18n PT-BR / EN
+
+- Idiomas: **Português (pt-BR)** + **English (en)**; Espanhol (es) previsto para depois
+- Localização: **Configurações → Aparência → Idioma** (components/language-toggle.tsx); tema permanece na mesma aba
+- Persistência: localStorage + cookie daily-profit-locale; setLocale() atualiza document.documentElement.lang, re-aplica traduções e router.refresh()
+- Núcleo: lib/i18n.tsx (LanguageProvider, useLanguage, useT, translateString, formatMoney, formatDate, formatDateOnly, DOM translation engine, confirm/prompt/alert, document.title); lib/i18n-pure.ts; lib/i18n-server.ts
+- Dicionários: messages/pt-BR.json, messages/en.json; chave original em pt-BR, tradução en; 1100+ entradas; dynamic rules (Olá, Suas carteiras (n), Mostrando x de y, R$, dd/mm/aaaa, meses, etc.)
+- Cobertura: sidebar, dashboard, transações, OFX, recorrentes, previsão, relatório, configurações, admin, login/cadastro, landing, legal, CSV, gráficos, empty/error/success, placeholder, title, aria-label, alt, label, option, button, confirm, prompt, alert, CSV, metadata, document.title
+- BRL + America/Sao_Paulo + YYYY-MM-DD + valores numéricos preservados. Formatação EN en-US apenas exibição (R$1,234.56 vs R$ 1.234,56; MM/DD/YYYY vs DD/MM/YYYY); não converte BRL para USD/EUR, não muda timezone/country, não FX
+- CSV ExportarCSV: headers/sections, Período, Emitido em, Sem categoria, Entradas, Saídas, Total, Lucro, etc. conforme idioma; formatMoney(locale); BOM; arquivo .csv; delimitador ;
+- Build npm run build: passa (avisos pré-existentes de cookies() no pré-render); JSON validado sem duplicadas; testes translateString, formatMoney, formatDateOnly, R$, %, Período, Mostrando, Prévia, Suas carteiras, jan/fev, Mês, CSV, patterns dinâmicos
+- Fase futura: ES; Fase 2 region/country/currency/timezone; Fase 3 multi-currency + FX + timezone + payment + legal; EN não implica USD, ES não implica país/moeda únicos; não traduzir conteúdo criado pelo usuário nem enums salvos
+- Build final limpo: npm run build passa sem EPERM, Another next build process, nem cookies() prerender warnings; rotas API carteiras/saldos, pro/previsao, pro/relatorio usam await connection() + cacheComponents.
+
+- Ajustes Landing + acesso 7 dias (2026-12-09): modelo anexado adaptado; menu mobile; idioma+tema; B2B+B2C; testimonials placeholders não marcados como fictícios no rendered (substituir por reais com autorização); recursos OFX etc; pricing mudado de Free limitado + Pro opcional para 7 dias full + Pro obrigatório após + disabled automático; app-level checks + API checks.

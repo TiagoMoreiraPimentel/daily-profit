@@ -92,7 +92,11 @@ export const RecorrentesLista = forwardRef<
 
   async function remover(id: string) {
     if (!confirm('Remover este lançamento?')) return
-    await supabase.from('recurring').delete().eq('id', id)
+    await fetch('/api/pro/recorrentes', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id }),
+    })
     carregar()
     router.refresh()
   }

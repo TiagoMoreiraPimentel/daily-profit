@@ -28,7 +28,7 @@ export function RecorrentesContent({
     <div className="max-w-4xl mx-auto p-4 md:p-8 pb-24 md:pb-8">
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-zinc-900 mb-2">
-          Lan?amentos futuros
+          Lançamentos futuros
         </h1>
         <p className="text-zinc-500 text-sm">
           Cadastre entradas/saídas futuras: recorrentes (todo mês), parceladas (ex.: 7x) ou Únicas (uma data).

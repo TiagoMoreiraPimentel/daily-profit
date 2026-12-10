@@ -42,9 +42,9 @@ export default function TermosPage() {
               1. Sobre o Daily Profit
             </h2>
             <p className="text-sm">
-              O Daily Profit é uma ferramenta para autônomos e pequenos negócios
-              registrarem entradas e saídas e acompanharem o lucro diário. O
-              serviço é oferecido nos planos Free e Pro.
+              O Daily Profit é uma ferramenta para pessoas físicas e empresas, B2B e B2C,
+              autônomos, MEIs e pequenos negócios registrarem entradas e saídas e acompanharem
+              o lucro diário. O serviço usa período grátis inicial + assinatura Pro.
             </p>
           </section>
 
@@ -64,8 +64,12 @@ export default function TermosPage() {
               3. Conta e pagamento
             </h2>
             <p className="text-sm">
-              A assinatura do plano Pro é cobrada mensalmente via Mercado Pago.
-              O cancelamento pode ser feito a qualquer momento.
+              Ao criar conta, o usuário tem 7 dias grátis com todas as funcionalidades liberadas
+              sem restrições. Após esse período, a assinatura do plano Pro é obrigatória para manter
+              acesso; sem assinatura ativa, acesso perdido/fica desativado automaticamente.
+              O valor do plano Pro é R$ 19,90 por mês. Cobrança recorrente pode usar Mercado Pago,
+              quando configurado; cancelamento pode ser solicitado a qualquer momento, mas acesso
+              depende de assinatura ativa após os 7 dias.
             </p>
           </section>
 

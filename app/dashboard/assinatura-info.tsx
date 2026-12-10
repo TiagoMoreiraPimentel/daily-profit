@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase-server'
+import { getStatusPlano } from '@/lib/plano'
 
 function formatarData(dataISO: string | null) {
   if (!dataISO) return null
@@ -33,8 +34,24 @@ export async function AssinaturaInfo() {
     )
   }
 
-  // Free não vê nada
-  if (plano === 'free') return null
+  const status = await getStatusPlano()
+
+  // =========================
+  // 7 dias grátis - todas funcionalidades
+  // =========================
+  if (status?.trial_active) {
+    const dias = status.trial_days_remaining
+    return (
+      <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4 mb-6">
+        <p className="text-sm font-medium text-emerald-900">
+          ⏳ Período grátis ativo
+        </p>
+        <p className="text-xs text-emerald-700 mt-1">
+          {dias} dia{dias === 1 ? '' : 's'} restante{dias === 1 ? '' : 's'}. Todas as funcionalidades liberadas por 7 dias. Depois, assinatura obrigatória.
+        </p>
+      </div>
+    )
+  }
 
   // Pro: verificar assinatura
   const { data: assinatura } = await supabase
@@ -63,15 +80,19 @@ export async function AssinaturaInfo() {
   }
 
   // Pro sem assinatura (liberado manualmente)
-  return (
-    <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
-      <p className="text-sm font-medium text-green-900">
-        ⭐ Plano Pro ativo
-      </p>
-      <p className="text-xs text-green-700 mt-1">
-        Aproveite todos os recursos do Pro.
-        {ultimo && ` Último pagamento: ${ultimo}.`}
-      </p>
-    </div>
-  )
+  if (status?.subscribed || plano === 'pro') {
+    return (
+      <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
+        <p className="text-sm font-medium text-green-900">
+          ⭐ Plano Pro ativo
+        </p>
+        <p className="text-xs text-green-700 mt-1">
+          Aproveite todos os recursos do Pro.
+          {ultimo && ` Último pagamento: ${ultimo}.`}
+        </p>
+      </div>
+    )
+  }
+
+  return null
 }

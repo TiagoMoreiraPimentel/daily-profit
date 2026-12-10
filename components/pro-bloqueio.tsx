@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import { AssinarButton } from '@/app/dashboard/assinar-button'
 
 export function ProBloqueio({ titulo, descricao }: { titulo: string; descricao: string }) {
   return (
@@ -9,11 +10,19 @@ export function ProBloqueio({ titulo, descricao }: { titulo: string; descricao: 
       <div className="text-5xl mb-4">🔒</div>
       <h2 className="text-xl font-bold text-zinc-900 mb-2">{titulo}</h2>
       <p className="text-sm text-zinc-600 mb-6">{descricao}</p>
-      <Link href="/dashboard">
-        <Button className="w-full">Voltar ao dashboard</Button>
-      </Link>
+
+      <div className="space-y-3">
+        <AssinarButton />
+        <Link href="/dashboard">
+          <Button variant="outline" className="w-full">
+            Voltar ao dashboard
+          </Button>
+        </Link>
+      </div>
+
       <p className="text-xs text-zinc-500 mt-4">
-        Esta funcionalidade faz parte do plano <strong>Pro</strong> (R$ 19,90/mês).
+        <strong>7 dias grátis</strong> com todas as funcionalidades. Depois, assinatura obrigatória. Pro{' '}
+        <strong>R$ 19,90/mês</strong>; sem assinatura ativa, acesso desativado automaticamente.
       </p>
     </div>
   )

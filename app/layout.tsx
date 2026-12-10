@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import './globals.css'
+import { LanguageProvider } from '@/lib/i18n'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -15,8 +16,12 @@ export const metadata: Metadata = {
     template: '%s | Daily Profit',
   },
   description:
-    'App para autônomos e MEIs verem quanto realmente lucram por dia. Registre entradas e saídas em 5 segundos. Grátis para começar.',
+    'Sistema para pessoas físicas e empresas, B2B e B2C, autônomos, MEIs e pequenos negócios. Registre entradas e saídas em 5 segundos. 7 dias grátis; após, assinatura obrigatória.',
   keywords: [
+    'pessoa física',
+    'pequenas empresas',
+    'B2B',
+    'B2C',
     'controle financeiro autônomo',
     'app lucro diário',
     'controle financeiro MEI',
@@ -34,13 +39,13 @@ export const metadata: Metadata = {
     siteName: 'Daily Profit',
     title: 'Daily Profit — Descubra seu lucro real por dia',
     description:
-      'App para autônomos e MEIs verem quanto realmente lucram por dia. Registre entradas e saídas em 5 segundos. Grátis para começar.',
+      'Pessoas físicas e empresas, B2B + B2C. Veja quanto sobrou de verdade. 7 dias grátis.',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Daily Profit — Descubra seu lucro real por dia',
     description:
-      'App para autônomos e MEIs verem quanto realmente lucram por dia. Registre entradas e saídas em 5 segundos. Grátis para começar.',
+      'Pessoas físicas e empresas, B2B + B2C. Veja quanto sobrou de verdade. 7 dias grátis.',
   },
   robots: {
     index: true,
@@ -70,7 +75,7 @@ export default function RootLayout({
         suppressHydrationWarning
         className="min-h-screen font-sans bg-zinc-50 text-zinc-900"
       >
-        {children}
+        <LanguageProvider>{children}</LanguageProvider>
       </body>
     </html>
   )

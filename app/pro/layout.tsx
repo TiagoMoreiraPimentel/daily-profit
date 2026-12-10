@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
+import { getStatusPlano } from '@/lib/plano'
 import { SidebarNav } from '@/components/sidebar-nav'
 
 export default function ProLayout({
@@ -30,10 +31,11 @@ async function LayoutContent({ children }: { children: React.ReactNode }) {
     .single()
 
   const plano = (profile?.tenants as { plano?: string } | null)?.plano ?? 'free'
+  const accessStatus = await getStatusPlano()
 
   return (
     <div className="min-h-screen bg-zinc-50 flex">
-      <SidebarNav ehSuper={plano === 'super'} ehFree={plano === 'free'} />
+      <SidebarNav ehSuper={plano === 'super'} ehFree={!accessStatus?.acesso_ativo} />
       <main className="flex-1 min-w-0 pb-24 md:pb-0">
         {children}
       </main>

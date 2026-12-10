@@ -1,19 +1,17 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
-
-function formatarMoeda(valor: number) {
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-  }).format(valor)
-}
+import { formatMoney, translateString, useLanguage, type Locale } from '@/lib/i18n'
 
 function escaparCampo(valor: string) {
   if (valor.includes(';') || valor.includes('\n') || valor.includes('"')) {
     return `"${valor.replace(/"/g, '""')}"`
   }
   return valor
+}
+
+function formatarMoeda(valor: number, locale: Locale = 'pt-BR') {
+  return formatMoney(valor, locale)
 }
 
 export function ExportarCSV({
@@ -25,48 +23,53 @@ export function ExportarCSV({
   mes: string
   nomeNegocio?: string
 }) {
+  const { locale } = useLanguage()
+  const tr = (s: string) => translateString(s, locale)
+
   function exportar() {
     const linhas: string[] = []
 
     // Cabeçalho
-    linhas.push(escaparCampo('Relatório Daily Profit'))
+    linhas.push(escaparCampo(tr('Relatório Daily Profit')))
     linhas.push(
-      `${escaparCampo('Negócio')};${escaparCampo(nomeNegocio || 'Meu Negócio')}`
+      `${escaparCampo(tr('Negócio'))};${escaparCampo(nomeNegocio || tr('Meu Negócio'))}`
     )
-    linhas.push(`${escaparCampo('Período')};${escaparCampo(mes)}`)
+    linhas.push(`${escaparCampo(tr('Período'))};${escaparCampo(translateString(mes, locale))}`)
     linhas.push(
-      `${escaparCampo('Emitido em')};${escaparCampo(
-        new Date().toLocaleString('pt-BR')
+      `${escaparCampo(tr('Emitido em'))};${escaparCampo(
+        new Date().toLocaleString(locale === 'en' ? 'en-US' : 'pt-BR', {
+          timeZone: 'America/Sao_Paulo',
+        })
       )}`
     )
     linhas.push('')
 
     // Resumo
-    linhas.push('RESUMO')
-    linhas.push('Indicador;Valor')
-    linhas.push(`Lucro do negócio;${escaparCampo(formatarMoeda(dados.negocio.lucro))}`)
-    linhas.push(`Pessoal líquido;${escaparCampo(formatarMoeda(dados.pessoal.liquido))}`)
-    linhas.push(`Sobrou de verdade;${escaparCampo(formatarMoeda(dados.sobrouDeVerdade))}`)
+    linhas.push(tr('RESUMO'))
+    linhas.push(`${tr('Indicador')};${tr('Valor')}`)
+    linhas.push(`${tr('Lucro do negócio')};${escaparCampo(formatarMoeda(dados.negocio.lucro, locale))}`)
+    linhas.push(`${tr('Pessoal líquido')};${escaparCampo(formatarMoeda(dados.pessoal.liquido, locale))}`)
+    linhas.push(`${tr('Sobrou de verdade')};${escaparCampo(formatarMoeda(dados.sobrouDeVerdade, locale))}`)
     linhas.push('')
 
     // Movimentações do negócio
-    linhas.push('MOVIMENTAÇÕES DO NEGÓCIO')
-    linhas.push('Indicador;Valor')
-    linhas.push(`Entradas;${escaparCampo(formatarMoeda(dados.negocio.entrou))}`)
-    linhas.push(`Saídas;${escaparCampo(formatarMoeda(dados.negocio.saiu))}`)
+    linhas.push(tr('MOVIMENTAÇÕES DO NEGÓCIO'))
+    linhas.push(`${tr('Indicador')};${tr('Valor')}`)
+    linhas.push(`${tr('Entradas')};${escaparCampo(formatarMoeda(dados.negocio.entrou, locale))}`)
+    linhas.push(`${tr('Saídas')};${escaparCampo(formatarMoeda(dados.negocio.saiu, locale))}`)
     linhas.push('')
 
     // Movimentações pessoais
-    linhas.push('MOVIMENTAÇÕES PESSOAIS')
-    linhas.push('Indicador;Valor')
-    linhas.push(`Entradas;${escaparCampo(formatarMoeda(dados.pessoal.entrou))}`)
-    linhas.push(`Saídas;${escaparCampo(formatarMoeda(dados.pessoal.saiu))}`)
+    linhas.push(tr('MOVIMENTAÇÕES PESSOAIS'))
+    linhas.push(`${tr('Indicador')};${tr('Valor')}`)
+    linhas.push(`${tr('Entradas')};${escaparCampo(formatarMoeda(dados.pessoal.entrou, locale))}`)
+    linhas.push(`${tr('Saídas')};${escaparCampo(formatarMoeda(dados.pessoal.saiu, locale))}`)
     linhas.push('')
 
     // Categorias — separadas por entrada e saída
     const todasCategorias = Object.entries(dados.porCategoria).map(
       ([nome, valores]: [string, any]) => ({
-        nome,
+        nome: nome === 'Sem categoria' ? tr('Sem categoria') : nome,
         entrada: valores.entrada,
         saida: valores.saida,
         saldo: valores.entrada - valores.saida,
@@ -83,16 +86,16 @@ export function ExportarCSV({
 
     // Seção de entradas por categoria
     if (entradas.length > 0) {
-      linhas.push('ENTRADAS POR CATEGORIA')
-      linhas.push('Categoria;Valor')
+      linhas.push(tr('ENTRADAS POR CATEGORIA'))
+      linhas.push(`${tr('Categoria')};${tr('Valor')}`)
       entradas.forEach((c) => {
         linhas.push(
-          [escaparCampo(c.nome), escaparCampo(formatarMoeda(c.entrada))].join(';')
+          [escaparCampo(c.nome), escaparCampo(formatarMoeda(c.entrada, locale))].join(';')
         )
       })
       linhas.push(
-        `Total;${escaparCampo(
-          formatarMoeda(entradas.reduce((acc, c) => acc + c.entrada, 0))
+        `${tr('Total')};${escaparCampo(
+          formatarMoeda(entradas.reduce((acc, c) => acc + c.entrada, 0), locale)
         )}`
       )
       linhas.push('')
@@ -100,26 +103,26 @@ export function ExportarCSV({
 
     // Seção de saídas por categoria
     if (saidas.length > 0) {
-      linhas.push('SAÍDAS POR CATEGORIA')
-      linhas.push('Categoria;Valor')
+      linhas.push(tr('SAÍDAS POR CATEGORIA'))
+      linhas.push(`${tr('Categoria')};${tr('Valor')}`)
       saidas.forEach((c) => {
         linhas.push(
-          [escaparCampo(c.nome), escaparCampo(`-${formatarMoeda(c.saida)}`)].join(';')
+          [escaparCampo(c.nome), escaparCampo(`-${formatarMoeda(c.saida, locale)}`)].join(';')
         )
       })
       linhas.push(
-        `Total;${escaparCampo(
-          `-${formatarMoeda(saidas.reduce((acc, c) => acc + c.saida, 0))}`
+        `${tr('Total')};${escaparCampo(
+          `-${formatarMoeda(saidas.reduce((acc, c) => acc + c.saida, 0), locale)}`
         )}`
       )
       linhas.push('')
     }
 
     // Rodapé
-    linhas.push('Gerado por Daily Profit — dailyprofit.com.br')
+    linhas.push(tr('Gerado por Daily Profit — dailyprofit.com.br'))
 
     // BOM UTF-8
-    const BOM = '\uFEFF'
+    const BOM = String.fromCharCode(0xFEFF)
     const csv = BOM + linhas.join('\n')
 
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
