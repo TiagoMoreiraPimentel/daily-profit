@@ -4,7 +4,8 @@ import { connection } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
 import { getStatusPlano } from '@/lib/plano'
 import { ProBloqueio } from '@/components/pro-bloqueio'
-import { sanitizePeriodo } from '@/lib/periodo'
+import { hojeBR, sanitizePeriodo } from '@/lib/periodo'
+import { getLocalidade } from '@/lib/i18n-server'
 import { RelatorioContent } from './content'
 
 type SearchParams = Promise<{ inicio?: string; fim?: string }>
@@ -45,7 +46,8 @@ async function RelatorioWrapper({ searchParams }: { searchParams: SearchParams }
   }
 
   const params = (await searchParams) ?? {}
-  const { dataInicio, dataFim } = sanitizePeriodo(params.inicio, params.fim)
+  const localidade = await getLocalidade()
+  const { dataInicio, dataFim } = sanitizePeriodo(params.inicio, params.fim, hojeBR(localidade))
 
   return <RelatorioContent dataInicio={dataInicio} dataFim={dataFim} />
 }

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { formatDateOnlyLocalidade, type Localidade } from '@/lib/localidade'
 
 type Tenant = {
   id: string
@@ -11,6 +12,7 @@ type Tenant = {
   criado_em: string
   plano_vencimento: string | null
   dono: { nome: string; email: string }
+  localidade: 'BR' | 'EUA'
   totalTransacoes: number
   assinatura: {
     status: string
@@ -19,10 +21,9 @@ type Tenant = {
   } | null
 }
 
-function formatarData(dataISO: string | null) {
+function formatarData(dataISO: string | null, localidade: Localidade = 'BR') {
   if (!dataISO) return '—'
-  const [ano, mes, dia] = dataISO.split('-')
-  return `${dia}/${mes}/${ano}`
+  return formatDateOnlyLocalidade(dataISO.slice(0, 10), localidade)
 }
 
 function corDoPlano(plano: string) {
@@ -154,6 +155,8 @@ export function AdminContent({
         const data = await res.json()
         alert(data.error || 'Erro ao excluir')
       } else {
+        const data = await res.json().catch(() => ({}))
+        if (data.warning) alert(data.warning)
         router.refresh()
       }
     } finally {
@@ -165,7 +168,8 @@ export function AdminContent({
     const termo = filtro.toLowerCase()
     return (
       t.nome_negocio?.toLowerCase().includes(termo) ||
-      t.dono.email?.toLowerCase().includes(termo)
+      t.dono.email?.toLowerCase().includes(termo) ||
+      t.localidade.toLowerCase().includes(termo)
     )
   })
 
@@ -225,6 +229,7 @@ export function AdminContent({
               <tr>
                 <th className="text-left px-4 py-3 font-medium text-zinc-700">Negócio</th>
                 <th className="text-left px-4 py-3 font-medium text-zinc-700">Dono</th>
+                <th className="text-left px-4 py-3 font-medium text-zinc-700">Localidade</th>
                 <th className="text-left px-4 py-3 font-medium text-zinc-700">Plano</th>
                 <th className="text-left px-4 py-3 font-medium text-zinc-700">Vencimento</th>
                 <th className="text-left px-4 py-3 font-medium text-zinc-700">Status</th>
@@ -236,7 +241,7 @@ export function AdminContent({
             <tbody className="divide-y divide-zinc-100">
               {filtrados.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="text-center py-8 text-zinc-500">
+                  <td colSpan={9} className="text-center py-8 text-zinc-500">
                     Nenhum tenant encontrado.
                   </td>
                 </tr>
@@ -254,6 +259,11 @@ export function AdminContent({
                       <td className="px-4 py-3">
                         <p className="text-zinc-900">{t.dono.nome || '—'}</p>
                         <p className="text-xs text-zinc-500">{t.dono.email || '—'}</p>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="text-xs font-medium whitespace-nowrap">
+                          {t.localidade === 'EUA' ? '🇺🇸 EUA' : '🇧🇷 BR'}
+                        </span>
                       </td>
                       <td className="px-4 py-3">
                         <span
@@ -293,7 +303,7 @@ export function AdminContent({
                           <div className="flex items-center gap-2">
                             <div>
                               <p className="text-zinc-700">
-                                {formatarData(t.plano_vencimento)}
+                                {formatarData(t.plano_vencimento, t.localidade)}
                               </p>
                               <p className={`text-xs ${sit.cor}`}>{sit.label}</p>
                             </div>
@@ -325,7 +335,7 @@ export function AdminContent({
                         </span>
                       </td>
                       <td className="px-4 py-3 text-zinc-700 text-xs whitespace-nowrap">
-                        {formatarData(t.assinatura?.ultimo_pagamento ?? null)}
+                        {formatarData(t.assinatura?.ultimo_pagamento ?? null, t.localidade)}
                       </td>
                       <td className="px-4 py-3 text-zinc-700">{t.totalTransacoes}</td>
                       <td className="px-4 py-3">

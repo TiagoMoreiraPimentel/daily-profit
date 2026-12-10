@@ -30,12 +30,12 @@ export function AtualizarSenhaForm() {
     setErro(null)
 
     if (senha.length < 6) {
-      setErro('A senha precisa ter pelo menos 6 caracteres.')
+      setErro('Password must be at least 6 characters.')
       return
     }
 
     if (senha !== confirmar) {
-      setErro('As senhas não coincidem.')
+      setErro('Passwords do not match.')
       return
     }
 
@@ -44,7 +44,7 @@ export function AtualizarSenhaForm() {
     const { error } = await supabase.auth.updateUser({ password: senha })
 
     if (error) {
-      setErro('Link inválido ou expirado. Solicite um novo link de recuperação.')
+      setErro('Invalid or expired link. Please request a new recovery link.')
       setLoading(false)
       return
     }
@@ -61,8 +61,8 @@ export function AtualizarSenhaForm() {
     <div className="min-h-screen flex items-center justify-center bg-zinc-50 p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>Definir nova senha</CardTitle>
-          <CardDescription>Escolha uma nova senha para sua conta</CardDescription>
+          <CardTitle>Set a new password</CardTitle>
+          <CardDescription>Choose a new password for your account</CardDescription>
         </CardHeader>
 
         <form onSubmit={handleAtualizar}>
@@ -75,25 +75,25 @@ export function AtualizarSenhaForm() {
 
             {sucesso && (
               <div className="bg-green-50 border border-green-200 text-green-700 text-sm p-3 rounded">
-                ✅ Senha atualizada! Redirecionando para o login...
+                ✅ Password updated! Redirecting to sign in...
               </div>
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="senha">Nova senha</Label>
+              <Label htmlFor="senha">New password</Label>
               <Input
                 id="senha"
                 type="password"
                 value={senha}
                 onChange={(e) => setSenha(e.target.value)}
-                placeholder="Mínimo 6 caracteres"
+                placeholder="At least 6 characters"
                 required
                 disabled={loading || sucesso}
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="confirmar">Confirmar nova senha</Label>
+              <Label htmlFor="confirmar">Confirm new password</Label>
               <Input
                 id="confirmar"
                 type="password"
@@ -107,7 +107,7 @@ export function AtualizarSenhaForm() {
 
           <CardFooter>
             <Button type="submit" className="w-full" disabled={loading || sucesso}>
-              {loading ? 'Atualizando...' : 'Atualizar senha'}
+              {loading ? 'Updating...' : 'Update password'}
             </Button>
           </CardFooter>
         </form>

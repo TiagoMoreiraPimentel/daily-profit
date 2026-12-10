@@ -4,7 +4,7 @@ import { EsqueciSenhaForm } from './form'
 
 export default function EsqueciSenhaPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-zinc-50 p-4"><p className="text-sm text-zinc-500">Carregando...</p></div>}>
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-zinc-50 p-4"><p className="text-sm text-zinc-500">Loading...</p></div>}>
       <EsqueciSenhaContent />
     </Suspense>
   )

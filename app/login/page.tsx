@@ -4,8 +4,8 @@ import type { Metadata } from 'next'
 import { LoginForm } from './form'
 
 export const metadata: Metadata = {
-  title: 'Entrar',
-  description: 'Acesse sua conta no Daily Profit.',
+  title: 'Sign in',
+  description: 'Access your Daily Profit account.',
   alternates: {
     canonical: '/login',
   },

@@ -5,7 +5,10 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { getHojeBR } from '@/lib/date'
+import { DateField } from '@/components/date-field'
+import { getHojeLocalidade } from '@/lib/date'
+import { useLanguage } from '@/lib/i18n'
+import { parseOfxAmountEUA } from '@/lib/ofx'
 
 type Frequencia = 'mensal' | 'parcelado' | 'unico'
 
@@ -17,13 +20,15 @@ export function RecorrentesForm({
   onSucesso?: () => void
 }) {
   const router = useRouter()
+  const { localidade } = useLanguage()
+  const currencySymbol = localidade === 'EUA' ? '$' : 'R$'
 
   const [tipo, setTipo] = useState<'entrada' | 'saida'>('saida')
   const [frequencia, setFrequencia] = useState<Frequencia>('mensal')
   const [descricao, setDescricao] = useState('')
   const [valor, setValor] = useState('')
   const [diaDoMes, setDiaDoMes] = useState('5')
-  const [dataInicio, setDataInicio] = useState(getHojeBR())
+  const [dataInicio, setDataInicio] = useState(getHojeLocalidade(localidade))
   const [totalParcelas, setTotalParcelas] = useState('2')
   const [loading, setLoading] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -35,7 +40,10 @@ export function RecorrentesForm({
     setErro(null)
     setSucesso(false)
 
-    const valorNumerico = parseFloat(valor.replace(',', '.'))
+    const valorNumerico =
+      localidade === 'EUA'
+        ? (parseOfxAmountEUA(valor) ?? Number.NaN)
+        : parseFloat(valor.replace(',', '.'))
     if (isNaN(valorNumerico) || valorNumerico <= 0) {
       setErro('Digite um valor válido maior que zero.')
       setLoading(false)
@@ -123,7 +131,7 @@ export function RecorrentesForm({
     setDescricao('')
     setValor('')
     setDiaDoMes('5')
-    setDataInicio(getHojeBR())
+    setDataInicio(getHojeLocalidade(localidade))
     setTotalParcelas('2')
     setFrequencia('mensal')
     setSucesso(true)
@@ -231,13 +239,15 @@ export function RecorrentesForm({
 
       <div className={`grid gap-3 ${frequencia === 'parcelado' ? 'grid-cols-2' : 'grid-cols-2'}`}>
         <div className="space-y-2">
-          <Label htmlFor="valor">{frequencia === 'parcelado' ? 'Valor da parcela (R$)' : 'Valor (R$)'}</Label>
+          <Label htmlFor="valor">
+            {frequencia === 'parcelado' ? 'Valor da parcela' : 'Valor'} ({currencySymbol})
+          </Label>
           <Input
             id="valor"
             inputMode="decimal"
             value={valor}
             onChange={(e) => setValor(e.target.value)}
-            placeholder="0,00"
+            placeholder={localidade === 'EUA' ? '0.00' : '0,00'}
             required
             disabled={loading}
           />
@@ -260,12 +270,10 @@ export function RecorrentesForm({
         ) : (
           <div className="space-y-2">
             <Label htmlFor="dataInicio">Data prevista</Label>
-            <Input
+            <DateField
               id="dataInicio"
-              type="date"
               value={dataInicio}
-              onChange={(e) => setDataInicio(e.target.value)}
-              required
+              onChange={setDataInicio}
               disabled={loading}
             />
           </div>
@@ -289,12 +297,10 @@ export function RecorrentesForm({
           </div>
           <div className="space-y-2">
             <Label htmlFor="dataInicioParcelado">Primeira parcela</Label>
-            <Input
+            <DateField
               id="dataInicioParcelado"
-              type="date"
               value={dataInicio}
-              onChange={(e) => setDataInicio(e.target.value)}
-              required
+              onChange={setDataInicio}
               disabled={loading}
             />
           </div>

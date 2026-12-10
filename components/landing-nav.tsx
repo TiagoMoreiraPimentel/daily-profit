@@ -1,15 +1,39 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ThemeToggle } from '@/components/theme-toggle'
 
 export function LandingNav({ logado }: { logado: boolean }) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const navRef = useRef<HTMLElement | null>(null)
   const close = () => setMenuOpen(false)
 
+  useEffect(() => {
+    if (!menuOpen) return
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    const onPointerDown = (event: PointerEvent) => {
+      if (!navRef.current?.contains(event.target as Node)) setMenuOpen(false)
+    }
+    const onResize = () => {
+      if (window.innerWidth > 760) setMenuOpen(false)
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    document.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('resize', onResize)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('resize', onResize)
+    }
+  }, [menuOpen])
+
   return (
-    <nav aria-label="Sections" className={menuOpen ? 'menu-aberto' : undefined}>
+    <nav ref={navRef} aria-label="Sections" className={menuOpen ? 'menu-aberto' : undefined}>
       <div className="nav-content" id="landing-mobile-menu">
         <Link className="link" href="#como-funciona" onClick={close}>
           How it works
@@ -25,11 +49,11 @@ export function LandingNav({ logado }: { logado: boolean }) {
         </Link>
 
         {logado ? (
-          <Link className="link" href="/dashboard" onClick={close}>
+          <Link className="link link-auth" href="/dashboard" onClick={close}>
             Dashboard
           </Link>
         ) : (
-          <Link className="link" href="/login" onClick={close}>
+          <Link className="link link-auth" href="/login" onClick={close}>
             Sign in
           </Link>
         )}

@@ -1,23 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
-
-const CATEGORIAS_PADRAO = [
-  { nome: 'Vendas', tipo: 'entrada', natureza: 'negocio' },
-  { nome: 'Serviços', tipo: 'entrada', natureza: 'negocio' },
-  { nome: 'Outras entradas', tipo: 'entrada', natureza: 'negocio' },
-  { nome: 'Materiais/Insumos', tipo: 'saida', natureza: 'negocio' },
-  { nome: 'Aluguel', tipo: 'saida', natureza: 'negocio' },
-  { nome: 'Contas/Internet', tipo: 'saida', natureza: 'negocio' },
-  { nome: 'Impostos/Taxas', tipo: 'saida', natureza: 'negocio' },
-  { nome: 'Marketing', tipo: 'saida', natureza: 'negocio' },
-  { nome: 'Outras saídas', tipo: 'saida', natureza: 'negocio' },
-  { nome: 'Salário/Renda extra', tipo: 'entrada', natureza: 'pessoal' },
-  { nome: 'Outras entradas pessoais', tipo: 'entrada', natureza: 'pessoal' },
-  { nome: 'Alimentação', tipo: 'saida', natureza: 'pessoal' },
-  { nome: 'Transporte', tipo: 'saida', natureza: 'pessoal' },
-  { nome: 'Moradia', tipo: 'saida', natureza: 'pessoal' },
-  { nome: 'Saúde/Lazer', tipo: 'saida', natureza: 'pessoal' },
-] as const
+import { seedCategoriasPadrao, type CategoriaPadrao } from '@/lib/categorias-localidade'
+import { normalizeLocalidade } from '@/lib/localidade'
 
 export async function POST(request: Request) {
   try {
@@ -49,6 +33,21 @@ export async function POST(request: Request) {
     }
 
     const tenantId = profile.tenant_id
+
+    // Lê as categorias padrão (tabela do banco) antes de apagar qualquer coisa:
+    // se a leitura falhar, nenhum dado é perdido.
+    let categoriasSeed: CategoriaPadrao[]
+    try {
+      categoriasSeed = await seedCategoriasPadrao(
+        supabase,
+        normalizeLocalidade(user.user_metadata?.localidade)
+      )
+    } catch {
+      return NextResponse.json(
+        { error: 'Não foi possível carregar as categorias padrão. Nada foi apagado.' },
+        { status: 500 }
+      )
+    }
 
     // Ordem importa por causa de FKs (transactions -> carteiras/categorias)
     const { error: txError } = await supabase
@@ -87,7 +86,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Erro ao apagar categorias' }, { status: 500 })
     }
 
-    const categoriasSeed = CATEGORIAS_PADRAO.map((c) => ({
+    const categoriasParaInserir = categoriasSeed.map((c) => ({
       tenant_id: tenantId,
       nome: c.nome,
       tipo: c.tipo,
@@ -96,12 +95,12 @@ export async function POST(request: Request) {
 
     const { error: seedError } = await supabase
       .from('categorias')
-      .insert(categoriasSeed)
+      .insert(categoriasParaInserir)
 
     if (seedError) {
-      console.error('Erro ao recriar categorias padr?o:', seedError)
+      console.error('Erro ao recriar categorias padrão:', seedError)
       return NextResponse.json(
-        { error: 'Dados apagados, mas houve erro ao recriar categorias padr?o' },
+        { error: 'Dados apagados, mas houve erro ao recriar categorias padrão' },
         { status: 500 }
       )
     }

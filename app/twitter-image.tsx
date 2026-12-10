@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og'
 
-export const alt = 'Daily Profit — Descubra seu lucro real por dia'
+export const alt = 'Daily Profit — See what really made money'
 export const size = {
   width: 1200,
   height: 630,
@@ -36,8 +36,8 @@ export default async function Image() {
             letterSpacing: '-0.03em',
           }}
         >
-          <span>Você sabe quanto</span>
-          <span>lucrou hoje?</span>
+          <span>Do you know how much</span>
+          <span>you made today?</span>
         </div>
         <div
           style={{
@@ -48,7 +48,7 @@ export default async function Image() {
             textAlign: 'center',
           }}
         >
-          Descubra seu lucro real, dia a dia.
+          See what really made money, day by day.
         </div>
         <div
           style={{
@@ -59,7 +59,7 @@ export default async function Image() {
             fontWeight: 600,
           }}
         >
-          dailyprofit.com.br
+          Daily Profit
         </div>
       </div>
     ),

@@ -1,11 +1,6 @@
 import { createClient } from '@/lib/supabase-server'
-
-function formatarMoeda(valor: number) {
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-  }).format(valor)
-}
+import { formatMoneyLocalidade } from '@/lib/localidade'
+import { getLocale, getLocalidade } from '@/lib/i18n-server'
 
 async function buscarSaldos() {
   const supabase = await createClient()
@@ -65,7 +60,8 @@ function iconeTipo(tipo: string) {
 }
 
 export async function SaldosCarteiras() {
-  const dados = await buscarSaldos()
+  const [dados, localidade, appLocale] = await Promise.all([buscarSaldos(), getLocalidade(), getLocale()])
+  const formatarMoeda = (valor: number) => formatMoneyLocalidade(valor, localidade, appLocale)
   if (!dados) return null
 
   return (

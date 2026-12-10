@@ -3,8 +3,9 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { DateField } from '@/components/date-field'
+import { useLanguage } from '@/lib/i18n'
 import {
   type PresetPeriodo,
   derivePreset,
@@ -32,6 +33,7 @@ export function PeriodFilter({
   hoje: string // YYYY-MM-DD (hoje no fuso BR)
 }) {
   const router = useRouter()
+  const { localidade } = useLanguage()
   const [preset, setPreset] = useState<PresetPeriodo>(() => derivePreset(inicio, fim, hoje))
   const [customInicio, setCustomInicio] = useState(inicio)
   const [customFim, setCustomFim] = useState(fim)
@@ -72,7 +74,7 @@ export function PeriodFilter({
     navigate(customInicio, customFim)
   }
 
-  const periodoAplicado = labelPeriodo(inicio, fim)
+  const periodoAplicado = labelPeriodo(inicio, fim, localidade)
 
   return (
     <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-4 mb-8">
@@ -97,22 +99,22 @@ export function PeriodFilter({
           <>
             <div className="space-y-1.5 w-full md:w-44">
               <Label htmlFor="inicio">Início</Label>
-              <Input
+              <DateField
                 id="inicio"
-                type="date"
                 value={customInicio}
                 max={customFim}
-                onChange={(e) => setCustomInicio(e.target.value)}
+                onChange={setCustomInicio}
+                className="w-full"
               />
             </div>
             <div className="space-y-1.5 w-full md:w-44">
               <Label htmlFor="fim">Fim</Label>
-              <Input
+              <DateField
                 id="fim"
-                type="date"
                 value={customFim}
                 min={customInicio}
-                onChange={(e) => setCustomFim(e.target.value)}
+                onChange={setCustomFim}
+                className="w-full"
               />
             </div>
             <Button type="button" variant="brand" onClick={applyCustom} className="w-full md:w-auto">

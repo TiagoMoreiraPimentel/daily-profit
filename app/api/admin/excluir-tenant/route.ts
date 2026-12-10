@@ -53,16 +53,25 @@ export async function POST(request: Request) {
     }
 
     // 3. Apaga os usuários do auth.users
+    const falhasAuth: string[] = []
     if (usuarios && usuarios.length > 0) {
       for (const u of usuarios) {
         const { error: authError } = await supabaseAdmin.auth.admin.deleteUser(u.id)
         if (authError) {
           console.error(`Erro ao apagar auth.users ${u.email}:`, authError)
-          // Continua mesmo se um falhar
+          falhasAuth.push(u.email ?? u.id)
         } else {
           console.log(`✅ auth.users apagado: ${u.email}`)
         }
       }
+    }
+
+    if (falhasAuth.length > 0) {
+      console.warn(`⚠️ Tenant ${tenantId} excluído, mas logins não removidos:`, falhasAuth)
+      return NextResponse.json({
+        ok: true,
+        warning: `Os dados do tenant foram apagados, mas não foi possível remover o login de: ${falhasAuth.join(', ')}. Remova manualmente em Authentication → Users.`,
+      })
     }
 
     console.log(`✅ Tenant ${tenantId} excluído completamente`)

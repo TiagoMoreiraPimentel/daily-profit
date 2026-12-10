@@ -1,17 +1,13 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
-import { formatMoney, translateString, useLanguage, type Locale } from '@/lib/i18n'
+import { formatMoneyLocalidade, translateString, useLanguage, type Locale } from '@/lib/i18n'
 
 function escaparCampo(valor: string) {
   if (valor.includes(';') || valor.includes('\n') || valor.includes('"')) {
     return `"${valor.replace(/"/g, '""')}"`
   }
   return valor
-}
-
-function formatarMoeda(valor: number, locale: Locale = 'pt-BR') {
-  return formatMoney(valor, locale)
 }
 
 export function ExportarCSV({
@@ -23,8 +19,10 @@ export function ExportarCSV({
   mes: string
   nomeNegocio?: string
 }) {
-  const { locale } = useLanguage()
+  const { locale, localidade } = useLanguage()
   const tr = (s: string) => translateString(s, locale)
+  const formatarMoeda = (valor: number, appLocale: Locale = locale) =>
+    formatMoneyLocalidade(valor, localidade, appLocale)
 
   function exportar() {
     const linhas: string[] = []
@@ -37,8 +35,8 @@ export function ExportarCSV({
     linhas.push(`${escaparCampo(tr('Período'))};${escaparCampo(translateString(mes, locale))}`)
     linhas.push(
       `${escaparCampo(tr('Emitido em'))};${escaparCampo(
-        new Date().toLocaleString(locale === 'en' ? 'en-US' : 'pt-BR', {
-          timeZone: 'America/Sao_Paulo',
+        new Date().toLocaleString(localidade === 'EUA' ? 'en-US' : locale === 'en' ? 'en-US' : 'pt-BR', {
+          timeZone: localidade === 'EUA' ? 'America/New_York' : 'America/Sao_Paulo',
         })
       )}`
     )

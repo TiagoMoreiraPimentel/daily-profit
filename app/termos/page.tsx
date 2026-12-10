@@ -25,7 +25,7 @@ export default function TermosPage() {
       <div className="max-w-3xl mx-auto px-4 py-16">
         <h1 className="text-3xl font-bold text-zinc-900 mb-2">Termos de Uso</h1>
         <p className="text-sm text-zinc-500 mb-8">
-          Última atualização: 09/10/2026
+          Última atualização: 10/12/2026
         </p>
 
         <div className="prose prose-zinc max-w-none space-y-6 text-zinc-700">
@@ -67,9 +67,9 @@ export default function TermosPage() {
               Ao criar conta, o usuário tem 7 dias grátis com todas as funcionalidades liberadas
               sem restrições. Após esse período, a assinatura do plano Pro é obrigatória para manter
               acesso; sem assinatura ativa, acesso perdido/fica desativado automaticamente.
-              O valor do plano Pro é R$ 19,90 por mês. Cobrança recorrente pode usar Mercado Pago,
-              quando configurado; cancelamento pode ser solicitado a qualquer momento, mas acesso
-              depende de assinatura ativa após os 7 dias.
+              A contratação e o pagamento do plano Pro são combinados pelo WhatsApp. Após a confirmação do
+              pagamento, o acesso é liberado manualmente. O cancelamento pode ser solicitado a qualquer momento,
+              mas o acesso depende de assinatura ativa após os 7 dias.
             </p>
           </section>
 

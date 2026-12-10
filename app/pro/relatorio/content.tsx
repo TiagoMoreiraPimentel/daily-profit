@@ -6,13 +6,8 @@ import { SaldosCarteiras } from './saldos-carteiras'
 import { PeriodFilter } from './period-filter'
 import { AppFooter } from '@/components/app-footer'
 import { hojeBR, labelPeriodo, listarMeses } from '@/lib/periodo'
-
-function formatarMoeda(valor: number) {
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-  }).format(valor)
-}
+import { formatMoneyLocalidade } from '@/lib/localidade'
+import { getLocale, getLocalidade } from '@/lib/i18n-server'
 
 async function buscarRelatorio(dataInicio: string, dataFim: string) {
   const supabase = await createClient()
@@ -113,14 +108,19 @@ export async function RelatorioContent({
   dataInicio: string // YYYY-MM-DD
   dataFim: string // YYYY-MM-DD
 }) {
-  const dados = await buscarRelatorio(dataInicio, dataFim)
+  const [dados, localidade, appLocale] = await Promise.all([
+    buscarRelatorio(dataInicio, dataFim),
+    getLocalidade(),
+    getLocale(),
+  ])
+  const formatarMoeda = (valor: number) => formatMoneyLocalidade(valor, localidade, appLocale)
 
   if (!dados) {
     return <p className="text-red-600">Erro ao carregar relatório.</p>
   }
 
-  const periodoLabel = labelPeriodo(dataInicio, dataFim)
-  const hoje = hojeBR()
+  const periodoLabel = labelPeriodo(dataInicio, dataFim, localidade)
+  const hoje = hojeBR(localidade)
 
   const categoriasOrdenadas = Object.entries(dados.porCategoria)
     .map(([nome, valores]) => ({

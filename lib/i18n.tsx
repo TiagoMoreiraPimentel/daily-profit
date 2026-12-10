@@ -3,6 +3,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import enMessages from '../messages/en.json'
+import {
+  DEFAULT_LOCALIDADE,
+  normalizeLocalidade,
+  type Localidade,
+} from './localidade'
 
 export type Locale = 'pt-BR' | 'en'
 export const LOCALES: Locale[] = ['pt-BR', 'en']
@@ -94,14 +99,14 @@ const MONTH_REPLACEMENTS: Array<[RegExp, string]> = [
   [/\bdezembro\b/gi, 'December'],
   [/\bjan\.?\b/gi, 'Jan'],
   [/\bfev\.?\b/gi, 'Feb'],
-  [/\bmar\.\b/gi, 'Mar'],
+  [/\bmar\.(?=\s|$)/gi, 'Mar'],
   [/\babr\.?\b/gi, 'Apr'],
   [/\bmai\.?\b/gi, 'May'],
   [/\bjun\.?\b/gi, 'Jun'],
   [/\bjul\.?\b/gi, 'Jul'],
-  [/\bago\.\b/gi, 'Aug'],
-  [/\bset\.\b/gi, 'Sep'],
-  [/\bout\.\b/gi, 'Oct'],
+  [/\bago\.(?=\s|$)/gi, 'Aug'],
+  [/\bset\.(?=\s|$)/gi, 'Sep'],
+  [/\bout\.(?=\s|$)/gi, 'Oct'],
   [/\bnov\.?\b/gi, 'Nov'],
   [/\bdez\.?\b/gi, 'Dec'],
 ]
@@ -178,25 +183,15 @@ export function formatMoney(value: number, locale: Locale = DEFAULT_LOCALE): str
   }).format(safe)
 }
 
-export function formatDate(
-  value: string | Date,
-  locale: Locale = DEFAULT_LOCALE,
-  options: Intl.DateTimeFormatOptions = {}
-): string {
-  const date = typeof value === 'string' ? new Date(value) : value
-  if (isNaN(date.getTime())) return typeof value === 'string' ? value : ''
-  return new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : 'pt-BR', {
-    timeZone: 'America/Sao_Paulo',
-    ...options,
-  }).format(date)
-}
-
-/** Aceita data `YYYY-MM-DD` local (não converter fuso) */
-export function formatDateOnly(value: string, locale: Locale = DEFAULT_LOCALE): string {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return value
-  const [y, m, d] = value.split('-')
-  return locale === 'en' ? `${m}/${d}/${y}` : `${d}/${m}/${y}`
-}
+export {
+  formatDate,
+  formatDateOnly,
+  formatDateOnlyEUA,
+  formatDateOnlyLocalidade,
+  formatDateUS,
+  formatMoneyLocalidade,
+  formatMoneyUSD,
+} from './localidade'
 
 // =====================================================
 // Provider
@@ -205,12 +200,16 @@ export function formatDateOnly(value: string, locale: Locale = DEFAULT_LOCALE): 
 type LanguageContextValue = {
   locale: Locale
   setLocale: (locale: Locale) => void
+  localidade: Localidade
+  setLocalidade: (localidade: Localidade) => void
   t: (key: string, params?: Record<string, string | number>) => string
 }
 
 const LanguageContext = createContext<LanguageContextValue>({
   locale: DEFAULT_LOCALE,
   setLocale: () => {},
+  localidade: DEFAULT_LOCALIDADE,
+  setLocalidade: () => {},
   t: (key) => key,
 })
 
@@ -231,26 +230,76 @@ export function LanguageProvider({
 }) {
   const router = useRouter()
   const pathname = usePathname()
-  const isLanding = pathname === '/'
+  const isEnglishOnly =
+    pathname === '/' ||
+    pathname === '/login' ||
+    pathname === '/cadastro' ||
+    pathname === '/esqueci-senha' ||
+    pathname === '/atualizar-senha'
   const [locale, setLocaleState] = useState<Locale>(initialLocale)
-  const activeLocale: Locale = isLanding ? 'en' : locale
+  const [localidade, setLocalidadeState] = useState<Localidade>(DEFAULT_LOCALIDADE)
+  const activeLocale: Locale = isEnglishOnly ? 'en' : locale
 
   useEffect(() => {
-    // Sincroniza preferência salva localmente (fallback quando cookie não veio no SSR)
+    // Preferência salva no navegador (evita piscar português enquanto o perfil carrega).
     try {
       const stored = localStorage.getItem(LOCALE_STORAGE_KEY)
-      if (stored) {
-        const storedLocale = normalizeLocale(stored)
-        if (storedLocale !== locale && storedLocale === 'en') {
-          setLocaleState(storedLocale)
-          document.documentElement.lang = isLanding ? 'en' : storedLocale
-          applyTranslations(isLanding ? 'en' : storedLocale)
-        }
+      const cookieMatch = document.cookie.match(/(?:^|;\s*)daily-profit-locale=(en|pt-BR)\b/)
+      const preferred =
+        stored === 'en' || stored === 'pt-BR'
+          ? stored
+          : cookieMatch?.[1] === 'en' || cookieMatch?.[1] === 'pt-BR'
+            ? cookieMatch[1]
+            : null
+
+      if (preferred) {
+        setLocaleState(preferred)
       }
     } catch {
       // noop
     }
-  }, [locale, isLanding])
+  }, [])
+
+  const precisaPerfil =
+    pathname === '/dashboard' ||
+    pathname.startsWith('/dashboard/') ||
+    pathname === '/pro' ||
+    pathname.startsWith('/pro/') ||
+    pathname === '/configuracoes' ||
+    pathname.startsWith('/configuracoes/') ||
+    pathname === '/admin' ||
+    pathname.startsWith('/admin/')
+
+  useEffect(() => {
+    if (!precisaPerfil) return
+    let cancelled = false
+
+    async function syncLocalidade() {
+      try {
+        const res = await fetch('/api/perfil', { credentials: 'same-origin' })
+        if (!res.ok) return
+        const data = (await res.json()) as { localidade?: unknown; idioma?: unknown }
+        if (cancelled) return
+
+        const novaLocalidade = normalizeLocalidade(data.localidade)
+        setLocalidadeState(novaLocalidade)
+
+        // Idioma salvo no perfil manda; senão, a localidade define o idioma inicial.
+        if (data.idioma === 'en' || data.idioma === 'pt-BR') {
+          setLocaleState(data.idioma)
+        } else {
+          setLocaleState(novaLocalidade === 'EUA' ? 'en' : 'pt-BR')
+        }
+      } catch {
+        // Sem perfil ainda: mantém BR até a conta carregar.
+      }
+    }
+
+    void syncLocalidade()
+    return () => {
+      cancelled = true
+    }
+  }, [precisaPerfil, pathname])
 
   // Traduz diálogos nativos (`confirm`, `prompt`, `alert`)
   useEffect(() => {
@@ -305,7 +354,7 @@ export function LanguageProvider({
   const setLocale = useCallback(
     (next: Locale) => {
       const normalized = normalizeLocale(next)
-      const renderedLocale: Locale = isLanding ? 'en' : normalized
+      const renderedLocale: Locale = isEnglishOnly ? 'en' : normalized
       setLocaleState(normalized)
       document.documentElement.lang = renderedLocale
       try {
@@ -314,21 +363,53 @@ export function LanguageProvider({
         // noop
       }
       document.cookie = `${LOCALE_COOKIE}=${normalized}; path=/; max-age=31536000; SameSite=Lax`
+
+      if (precisaPerfil) {
+        void fetch('/api/perfil', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idioma: normalized }),
+        }).catch(() => {
+          // Preferência local continua válida mesmo se o perfil não salvar.
+        })
+      }
+
       // Re-render server components com a nova cookie
       router.refresh()
       // Reaplica no DOM após paint
       queueMicrotask(() => applyTranslations(renderedLocale))
     },
-    [router, isLanding]
+    [router, isEnglishOnly, precisaPerfil]
+  )
+
+  const setLocalidade = useCallback(
+    async (next: Localidade) => {
+      const normalized = normalizeLocalidade(next)
+      setLocalidadeState(normalized)
+      try {
+        const res = await fetch('/api/perfil', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ localidade: normalized }),
+        })
+        if (!res.ok) throw new Error('Não foi possível salvar a localidade.')
+      } catch (error) {
+        console.error('Erro ao salvar localidade:', error)
+      }
+      router.refresh()
+    },
+    [router]
   )
 
   const value = useMemo<LanguageContextValue>(() => {
     return {
       locale: activeLocale,
       setLocale,
+      localidade,
+      setLocalidade,
       t: (key, params) => interpolate(translateString(key, activeLocale), params),
     }
-  }, [activeLocale, setLocale])
+  }, [activeLocale, setLocale, localidade, setLocalidade])
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>
 }

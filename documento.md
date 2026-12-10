@@ -1,531 +1,824 @@
-📋 PROMPT MESTRE — Daily Profit SaaS
+# 📘 Daily Profit — Documento do Projeto (PROMPT MESTRE)
 
-🔹 PARTE 1 — CONTEXTO DO PROJETO
+> **Última atualização:** 10/12/2026
+> **Stack:** Next.js 16.5.1 · React 19.3 · Tailwind v4 · TypeScript 5 · Supabase
+> **Domínio:** https://dailyprofit.com.br
+> **Este arquivo é a fonte da verdade do projeto.** Leia antes de implementar.
+> **Nunca** cole chaves, senhas ou tokens aqui.
 
-Você é meu assistente técnico no desenvolvimento de um SaaS chamado "Daily Profit".
+---
 
-SOBRE O PRODUTO:
-- Nome provisório: Daily Profit
-- Domínio: dailyprofit.com.br — FUNCIONANDO (Vercel + SSL)
-- Proposta: app que mostra ao autônomo/MEI quanto ele realmente lucrou no dia,
-  separando automaticamente o que é pessoal do que é do negócio.
-- Público inicial: B2C (autônomos, MEIs, informal)
-- Público futuro: B2B (pequenos comércios, barbearias, prestadores)
-- Plataforma: web responsivo (sem app nativo)
+## Índice
 
-DECISÕES TRAVADAS:
-- Modelo de cobrança (temporário): assinatura via WhatsApp
-  → usuário clica "Assinar Pro" → abre WhatsApp com mensagem pronta
-  → você gera link de pagamento no app do Mercado Pago (Pix/cartão/boleto)
-  → cliente paga → você libera acesso manualmente pelo painel /admin
-- Modelo de cobrança (futuro): assinatura recorrente via Mercado Pago (/preapproval)
-  → código do Payment Brick mantido no /paywall.tsx (comentado) [PAUSADO]
-  → motivo da pausa: erro CC_VAL_433 bloqueando todas as tentativas
-- Multi-tenant: shared schema com tenant_id + RLS no Supabase
-- Banco + Auth + Realtime: Supabase
-- Frontend: Next.js 16 + Tailwind v4 + TypeScript
-- Hospedagem front: Vercel (free) — CONFIGURADO
-- Domínio: dailyprofit.com.br (registro.br) — funcionando
-- Email transacional: Resend — VERIFICADO + SMTP CONFIGURADO
-- Preço Pro: R$ 19,90/mês
-- Planos: free, pro, super (super = admin/dev)
-- Plano Free: 30 transações/mês + lucro do dia + separação pessoal/negócio
-- Plano Pro: ilimitado + previsão de caixa + relatório + gráfico
-- Plano Super: tudo do Pro + acesso ao painel /admin
-- Autenticação: Supabase Auth nativo
-- RLS: obrigatório em todas as tabelas com tenant_id
-- RLS de super: REMOVIDA (causava mistura de dados no dashboard)
-  → Painel admin usa service_role (ignora RLS) para ver tudo
-- tenant_id no JWT: NÃO — recurso bloqueado no plano Free
-  → usamos get_user_tenant() no RLS em vez de custom claim
-- Estrutura de pastas: sem src/, com App Router
-- Import alias: @/* (padrão do Next.js 16)
-- Middleware: renomeado para proxy.ts (Next.js 16)
-- Proxy: rotas /api/* excluídas do matcher + páginas públicas
-- Suspense obrigatório em páginas dinâmicas (Cache Components do Next.js 16)
-- Mercado Pago: Checkout Bricks (Payment Brick) no frontend
-- Mercado Pago: produção (não mais sandbox)
-- Webhook: aponta para https://dailyprofit.com.br/api/webhooks/mercadopago
-- Resend: domínio dailyprofit.com.br verificado + SMTP configurado
-- Rate limit de e-mails do Supabase: RESOLVIDO com SMTP próprio
-- FABs (Floating Action Buttons) para entrada/saída no dashboard
-  → Posição mobile: bottom-24 (acima do bottom nav)
-  → Posição desktop: bottom-6
-- Navegação por data no dashboard (setas + calendário nativo)
-- Modal de nova transação (substituiu formulário fixo)
-- UPDATE de transações via API route (para evitar CORS no PATCH)
-- Link de cobrança: REMOVIDO (exige OAuth + Split de Pagamentos)
-- Painel admin /admin: exclusivo para plano super, usa service_role
-- Excluir tenant: apaga tenant + public.users + auth.users (exclusão completa)
-- Contagem de transações: live (apagadas não são contabilizadas)
-- Landing page na raiz do domínio (/)
-- WhatsApp flutuante: 11 99223-3306 (suporte)
-  → Landing: canto inferior ESQUERDO (local="rodape")
-  → App (dashboard, previsão, relatório, configurações):
-    canto superior DIREITO (local="topo", padrão)
-  → Tamanho: w-10 h-10 mobile, w-11 h-11 desktop
-- Termos e Privacidade: páginas públicas (não exigem login)
-- Footer com links (Termos, Privacidade, Suporte) no dashboard e telas Pro
-- Categorias por tenant (cada usuário tem as próprias)
-- Tela /configuracoes: 3 abas (Perfil, Categorias, Carteiras) [ATUALIZADO]
-- CSV exportado com BOM UTF-8 + separador `;` (padrão BR)
-- Gráfico de entradas/saídas (donut) no relatório
-- Gráfico unificado por categoria (lista + barras)
-- Saudação no dashboard usa nome do negócio (não o e-mail)
-- Sistema de carteiras por tenant
-  → Tabela carteiras (nome, tipo, saldo_inicial, cor)
-  → Tipos: banco, digital, dinheiro, outro
-  → Saldo calculado dinamicamente (saldo_inicial + entradas − saídas)
-  → Select de carteira no modal de transação (opcional)
-  → Nome da carteira visível na lista de transações
-    - Em LINHA SEPARADA no mobile (para não cortar)
-  → KPIs de saldo por carteira no relatório
-- Sistema de vencimento do plano Pro
-  → Coluna plano_vencimento em tenants
-  → Painel admin define data de início; vencimento = +1 mês
-  → Alertas visuais: amarelo (≤3 dias), vermelho (vencido)
-  → Expiração automática: verificada quando o usuário abre o dashboard
-  → Cron REMOVIDO (decisão: sem cron por enquanto)
-- Edição de perfil do negócio
-  → Aba "Perfil" em /configuracoes
-  → Permite alterar nome do negócio + tipo
-  → Email não editável (só via suporte)
-  → Endpoint PATCH /api/perfil
-- DESIGN SYSTEM
-  → Paleta: emerald (marca) + zinc (neutros)
-  → Fonte: Inter (substituiu Geist)
-  → Cards: rounded-xl, shadow-sm, border-zinc-200/80
-  → Botões: variant 'brand' (emerald) + 'danger' (red)
-  → Segmented controls (tipo iOS) para tipo/natureza
-  → CSS vars em globals.css
-- NAVEGAÇÃO
-  → Desktop: sidebar fixa à esquerda (w-56)
-    - Logo, navegação, botão Sair
-    - Item ativo destacado em emerald
-  → Mobile: bottom nav fixa embaixo
-    - 4 primeiros itens + botão "Mais" (abre sheet)
-    - Sheet sobe com os itens restantes + Sair
-  → Layouts dedicados: app/dashboard/layout.tsx, app/pro/layout.tsx,
-    app/configuracoes/layout.tsx, app/admin/layout.tsx
-- Landing page: seção de carteiras adicionada
-- Telas /login, /cadastro, /admin: redesign aplicado
-- Página /divulgar: banner para WhatsApp (Status/Stories 9:16)
-- Next.js 16 com cacheComponents: true
-  → runtime='edge' é INCOMPATÍVEL
-  → Metadata routes (opengraph-image, twitter-image, icon, apple-icon)
-    devem usar runtime padrão (Node.js)
-  → NUNCA declarar runtime='edge' nesses arquivos
-  → Edge Runtime está oficialmente deprecated no Next.js 16.4+
+1. [Visão geral](#1-visão-geral)
+2. [Stack e arquitetura](#2-stack-e-arquitetura)
+3. [Estrutura de pastas](#3-estrutura-de-pastas)
+4. [Planos, trial e cobrança](#4-planos-trial-e-cobrança)
+5. [Localidade BR/EUA, idioma e formatação](#5-localidade-breua-idioma-e-formatação)
+6. [Funcionalidades](#6-funcionalidades)
+7. [Banco de dados](#7-banco-de-dados)
+8. [API (rotas internas)](#8-api-rotas-internas)
+9. [Fluxos principais](#9-fluxos-principais)
+10. [i18n — como funciona hoje](#10-i18n--como-funciona-hoje)
+11. [SEO](#11-seo)
+12. [Checklist por fases (histórico)](#12-checklist-por-fases-histórico)
+13. [Estado atual e pendências](#13-estado-atual-e-pendências)
+14. [Decisões travadas](#14-decisões-travadas)
+15. [Como rodar o projeto](#15-como-rodar-o-projeto)
+16. [Credenciais e acessos](#16-credenciais-e-acessos)
+17. [Regras de continuidade para IA](#17-regras-de-continuidade-para-ia)
+18. [Histórico resumido de mudanças](#18-histórico-resumido-de-mudanças)
 
-FUNCIONALIDADES CORE:
-- F1: Registrar transação em 5 segundos                          [x] FEITO
-- F2: Separação automática pessoal vs. negócio                   [x] FEITO
-- F3: Tela "Lucro do Dia" (entrou, saiu, lucro, lucro do mês)    [x] FEITO
-- F4: Link de cobrança integrado com Mercado Pago                [REMOVIDO]
-- F5: Previsão simples de caixa (Pro/Super)                      [x] FEITO
-- F6: Relatório mensal de lucro (Pro/Super)                      [x] FEITO
-- F7: Gráfico de evolução + categorias (Pro/Super)               [x] FEITO
-- F8: Painel admin (/admin) — exclusivo do plano super           [x] FEITO
-- F9: Landing page na raiz                                       [x] FEITO
-- F10: Categorias personalizáveis por tenant                     [x] FEITO
-- F11: Assinatura via WhatsApp (fluxo temporário)                [x] FEITO
-- F12: Sistema de carteiras (bancos/contas/dinheiro)             [x] FEITO
-- F13: Vencimento e expiração automática do Pro                  [x] FEITO
-- F14: Redesign com sidebar + bottom nav                         [x] FEITO
-- F15: Banner para divulgação no WhatsApp (/divulgar)            [x] FEITO
-- F16: Edição do perfil do negócio                               [x] FEITO
-- F17: SEO técnico (robots, sitemap, OG, twitter-image)          [x] FEITO
-- F18: Páginas SEO de conteúdo (MEI, lucro do dia, calculadora)  [ ] PENDENTE
-- F19: JSON-LD (SoftwareApplication + FAQPage)                   [ ] PENDENTE
+---
 
-REGRAS DE NEGÓCIO:
-- Limite do Free aplicado no BACKEND, não no frontend
-- Paywall em 3 momentos: suave (80%), bloqueio (100%), pós-valor (7 dias)
-- Assinatura atual: via WhatsApp + liberação manual pelo /admin
-- Sem dados sensíveis (não é saúde/financeiro regulado)
-- Painel admin só acessível para plano 'super'
-- Contagem de transações é live (reflete o estado atual do banco)
-- Telas Pro (previsão, relatório, recorrentes) acessíveis para pro E super
-- Saldo de carteira: calculado dinamicamente, nunca armazenado
-- Carteira é opcional na transação
-- Pro vence e volta para Free quando `plano_vencimento < hoje`
-- Expiração roda no dashboard (não há cron)
-- Nome do negócio é editável em /configuracoes → aba Perfil
-- Email não é editável (apenas via suporte)
+## 1. Visão geral
 
-🔹 PARTE 2 — CHECKLIST DE IMPLANTAÇÃO
+- **Produto:** SaaS que mostra ao autônomo/MEI/pequeno negócio quanto ele realmente lucrou no dia, separando automaticamente **pessoal** de **negócio**.
+- **Público:** B2C (autônomos, MEIs, informais) e B2B (pequenos comércios, barbearias, prestadores). Landing posiciona “indivíduos + empresas”.
+- **Plataforma:** web responsivo (sem app nativo).
+- **Proposta:** registrar entrada/saída em ~5 segundos e ver lucro do dia, do mês, saldos por carteira, recorrências, previsão e relatório.
+- **Modelo:** **7 dias grátis com tudo liberado**; depois, assinatura Pro obrigatória. Super = admin/dev.
+- **Cobrança:** pelo **WhatsApp** + liberação manual no `/admin`. Não há checkout automático ativo.
+- **Localidades:** **BR** (BRL, datas BR, pt-BR) e **EUA** (USD, datas US, en-US). Sem conversão de moeda (FX).
+- **Infra:** Supabase (banco + Auth), Vercel (front), Resend configurado no SMTP do Supabase.
 
-FASE 0 — Fundação (antes de codar)
-[x] Definir nome provisório: "Daily Profit"
-[x] Registrar domínio dailyprofit.com.br no registro.br (09/10/2026)
-[x] Domínio propagado e funcionando na Vercel (Valid Configuration)
-[x] SSL emitido automaticamente
-[ ] Verificar INPI (marca registrada)
-[x] Criar conta Supabase
-[x] Criar conta Mercado Pago Developers
-[x] Criar conta Vercel
-[x] Criar conta Resend
-[x] Criar repositório Git local
-[x] Criar repositório remoto (GitHub)
+---
 
-FASE 1 — Banco de Dados  [CONCLUÍDA]
-[x] Criar projeto no Supabase — região South America (São Paulo)
-[x] Rodar SQL das tabelas principais
-[x] Criar tabela categorias (por tenant) + RLS
-[x] Criar tabela carteiras (por tenant) + RLS
-[x] Adicionar coluna carteira_id em transactions
-[x] Adicionar coluna plano_vencimento em tenants
-[x] Habilitar RLS em todas as tabelas com tenant_id
-[x] Criar políticas RLS (usando get_user_tenant())
-[x] Criar função count_monthly_transactions()
-[x] Criar função get_user_tenant()
-[x] Criar função pode_inserir_transacao() (inclui super)
-[x] Criar função is_super()
-[x] Criar função expirar_planos_vencidos()
-[x] Criar view vw_lucro_diario
-[x] Criar trigger updated_at
-[x] Seed de categorias padrão (15 categorias)
-[x] Criar trigger handle_new_user (cria tenant + user + categorias)
-[x] Criar política auth_admin_read_users
-[x] Política de leitura pública para categorias_padrao
-[x] Coluna ultimo_pagamento em subscriptions
-[x] Constraint plano aceita 'super' em tenants e subscriptions
-[x] RLS de super REMOVIDA (causava mistura no dashboard)
-[PULADO] Configurar custom claim tenant_id no JWT
-[ ] Testar isolamento entre 2 tenants diferentes
+## 2. Stack e arquitetura
 
-FASE 2 — Autenticação + Onboarding  [CONCLUÍDA]
-[x] Configurar Supabase Auth (email/senha)
-[x] Tela de cadastro (/cadastro) — redesign aplicado
-[x] Tela de login (/login) — redesign aplicado
-[x] Recuperação de senha (/esqueci-senha + /atualizar-senha)
-[x] Verificação de email (DESATIVADA)
-[x] Middleware de proteção de rotas (proxy.ts)
-[x] Páginas públicas liberadas no proxy
-[x] Onboarding: criação do tenant + categorias via trigger
-[x] Redirecionar para dashboard (/dashboard)
-[x] Botão de logout (na sidebar)
-[x] Mensagens de erro/sucesso em português
-[x] Tratamento de "Email not confirmed" no login
-[x] Campos do formulário limpos após cadastro
-[x] Trigger handle_new_user recriado
-[x] Usuários órfãos corrigidos via SQL
-[x] SMTP próprio configurado (Resend) → rate limit resolvido
+| Camada | Tecnologia |
+|---|---|
+| Frontend | Next.js **16.5.1** (App Router, Turbopack), React 19.3, TypeScript |
+| Estilo | Tailwind **v4** via `@tailwindcss/turbopack`; design system próprio em `components/ui` |
+| Fonte | Inter (`next/font/google`) |
+| Banco + Auth | Supabase (Postgres + RLS + Supabase Auth) |
+| SSRs | `@supabase/ssr` no servidor; `@supabase/supabase-js` no browser |
+| E-mail | SMTP do Supabase via Resend (a dependência `resend` está instalada, mas **não é usada no código**) |
+| Hospedagem | Vercel |
+| Domínio | dailyprofit.com.br (registro.br) |
 
-FASE 3 — Funcionalidades Core  [CONCLUÍDA]
-[x] F1: Tela de registrar transação
-[x] F2: Campo natureza com separação visual
-[x] F3: Tela com cards de resumo (negócio + pessoal)
-[x] Listagem de transações do dia
-[x] Supabase Realtime na tela de lucro
-[x] Badge de plano (Free/Pro/Super)
-[x] Hora nas transações (fuso America/Sao_Paulo)
-[x] Excluir transações do dashboard
-[x] Editar transações
-[x] Modal de nova transação
-[x] Botões FAB flutuantes (mobile: acima do bottom nav)
-[x] Navegação por data
-[x] Cards sincronizados com a data selecionada
-[x] Registrar transação na data selecionada
-[x] Select de categoria no modal (opcional)
-[x] Select de carteira no modal (opcional)
-[x] Categoria e carteira aparecem na lista
-[x] Carteira em LINHA SEPARADA no mobile
-[x] Saudação usa o nome do negócio
+**Configuração do Next (`next.config.ts`):**
+- `cacheComponents: true` (Cache Components)
+- `partialPrefetching: true`
+- `experimental.agentFeedback` + `experimental.agentUpgrade: "security"`
+- Regra Turbopack para CSS com `@tailwindcss/turbopack`
 
-FASE 4 — Limites + Paywall  [CONCLUÍDA — parcial]
-[x] Aplicar limite de 30 transações/mês no backend
-[x] Banner suave ao atingir 80% do limite
-[x] Modal de bloqueio ao atingir 100%
-[x] Botão "Assinar Pro" sempre visível
-[x] Bloco AssinaturaInfo no dashboard
-[ ] Email pós-valor (7 dias de uso)  [ADIADO]
+**Convenções importantes do Next 16:**
+- Middleware foi renomeado para **`proxy.ts`** na raiz.
+- Páginas dinâmicas usam `Suspense` + `await connection()`.
+- `runtime = 'edge'` é incompatível com `cacheComponents`; metadata routes (OG/Twitter) usam runtime Node padrão.
+- O matcher do `proxy.ts` **exclui `/api`**, então cada rota de API valida autenticação/permissão por conta própria.
 
-FASE 5 — Mercado Pago  [PAUSADA — usando WhatsApp temporariamente]
-[x] Criar conta Mercado Pago Developers
-[x] Criar aplicação no painel
-[x] Configurar variáveis de ambiente
-[x] Implementar /preapproval_plan
-[x] Implementar /preapproval
-[x] Payment Brick (Checkout Bricks) no frontend
-[x] Webhook configurado (200 OK)
-[x] Tratar status: authorized, paused, cancelled, pending
-[x] Migrar para credenciais de PRODUÇÃO
-[x] Webhook salva ultimo_pagamento e proxima_cobranca
-[!] ERRO CC_VAL_433: antifraude bloqueando todas as tentativas
-[PAUSADO] Payment Brick comentado no /paywall.tsx
-[PAUSADO] Fluxo de assinatura recorrente via Mercado Pago
-[ATIVO] Fluxo de assinatura via WhatsApp + liberação manual
-[ ] Reativar Mercado Pago quando o antifraude liberar
+**Design system:**
+- Paleta: **emerald** (marca) + **zinc** (neutros); tema claro/escuro.
+- Cards `rounded-xl` + `shadow-sm` + `border-zinc-200/80`.
+- Botões com variants `brand` (emerald) e `danger` (red).
+- Segmented controls (tipo iOS) para tipo/natureza.
+- Navegação: sidebar fixa no desktop (`w-56`) e bottom nav no mobile (4 itens + sheet “Mais”).
 
-FASE 6 — Link de Cobrança (F4)  [REMOVIDA]
-[REMOVIDO] Motivo: exige OAuth + Split de Pagamentos
+---
 
-FASE 7 — Funcionalidades Pro  [CONCLUÍDA]
-[x] F5: Previsão de caixa
-[x] Tela de cadastro de contas recorrentes
-[x] Refresh automático da lista de recorrentes
-[x] F6: Relatório mensal (com exportação CSV)
-[x] CSV com BOM UTF-8 + separador `;`
-[x] CSV agrupado: Resumo, Movimentações, Por Categoria
-[x] F7: Gráfico de evolução
-[x] Gráfico de entradas/saídas (donut)
-[x] Gráfico unificado por categoria
-[x] KPIs de saldo por carteira
-[x] Telas Pro acessíveis para super também
-[x] **Botão "Recorrentes" no sidebar lateral (apenas Pro/Super)**  [x]
-[ ] Envio de relatório por e-mail  [ADIADO]
+## 3. Estrutura de pastas
 
-FASE 8 — Landing Page + SEO  [EM ANDAMENTO — auditoria e completude]
-[x] Landing page na raiz do site
-[x] Seção de carteiras na landing
-[x] Página de preços
-[x] WhatsApp flutuante na landing (canto inferior esquerdo)
-[x] app/robots.ts (robots.txt dinâmico) — AUDITAR
-[x] app/sitemap.ts (sitemap.xml dinâmico) — AUDITAR
-[x] app/opengraph-image.tsx (OG image 1200x630)
-[x] app/twitter-image.tsx (Twitter Card) — COM BUG
-[x] Metadata global em app/layout.tsx — AUDITAR
-[x] Páginas públicas indexáveis (termos, privacidade, divulgar)
-[ ] Corrigir runtime='edge' em app/twitter-image.tsx
-[ ] Auditar conteúdo de robots.ts e sitemap.ts
-[ ] Auditar metadata do layout.tsx (canonical, metadataBase, OG, twitter)
-[ ] Páginas SEO de conteúdo: /controle-financeiro-para-mei
-[ ] Páginas SEO de conteúdo: /lucro-do-dia
-[ ] Páginas SEO de conteúdo: /calculadora-de-lucro
-[ ] JSON-LD (SoftwareApplication + FAQPage)
-[ ] Google Search Console (verificação via DNS TXT)
-[ ] Analytics (Plausible ou GA4) — DECISÃO PENDENTE
-[ ] Sentry free (monitoramento de erros)
+```
+app/
+  layout.tsx                 # metadata global + LanguageProvider + Inter
+  page.tsx                   # landing (EN) + JSON-LD SoftwareApplication
+  globals.css / landing-page.css
+  dashboard/                 # lucro do dia, transações, OFX, carteiras
+  pro/
+    previsao/                # Pro/Super
+    relatorio/               # Pro/Super (filtro por período + CSV)
+    recorrentes/             # Pro/Super (mensal, parcelado, único)
+    recurrentes/             # ⚠️ pasta duplicada morta (não é roteada)
+  configuracoes/             # Perfil, Categorias, Carteiras, Aparência
+  admin/                     # painel super (service_role)
+  api/                       # rotas internas (ver seção 8)
+  login/ cadastro/ esqueci-senha/ atualizar-senha/
+  termos/ privacidade/ divulgar/
+  robots.ts sitemap.ts opengraph-image.tsx twitter-image.tsx
+lib/
+  localidade.ts              # tipos + formatadores puros (server-safe)
+  i18n.tsx                   # provider client + motor de tradução DOM
+  i18n-server.ts             # getLocale/getLocalidade no server
+  i18n-pure.ts
+  categorias-localidade.ts   # categorias padrão orientadas pelo banco
+  ofx.ts                     # parser OFX BR/EUA
+  plano.ts                   # trial, pro, super, expiração
+  precos.ts                  # PRECO_PRO_MENSAL = 19.9
+  date.ts periodo.ts queries.ts
+  admin.ts supabase-browser.ts supabase-server.ts
+components/
+  date-field.tsx             # campo de data no formato da localidade
+  sidebar-nav.tsx language-toggle.tsx theme-toggle.tsx
+  pro-bloqueio.tsx whatsapp-button.tsx app-footer.tsx
+  landing-page.tsx landing-nav.tsx
+  ui/ button.tsx card.tsx input.tsx label.tsx
+messages/
+  en.json                    # 1.444 chaves (~90 KB)
+  pt-BR.json                 # {} (PT é o texto-fonte no código)
+proxy.ts                     # proteção de rotas (Next 16 middleware)
+```
 
-FASE 9 — Lançamento  [EM ANDAMENTO]
-[x] Domínio customizado na Vercel
-[x] SSL (automático)
-[x] Termos de uso (placeholder)
-[x] Política de privacidade (placeholder)
-[x] Footer com links
-[x] Canal de suporte (WhatsApp configurado)
-[x] Página /divulgar com banner para WhatsApp
-[ ] Backup automático do Supabase
-[ ] Monitoramento de erros (Sentry free)
-[ ] Testes com 5-10 autônomos reais
+---
 
-FASE 10 — Ajustes de UX Mobile  [CONCLUÍDA]
-[x] Contraste dos botões
-[x] Contraste dos FABs
-[x] Contraste dos inputs
-[x] color-scheme: light no globals.css
-[x] FABs acima do bottom nav no mobile
-[x] Carteira em linha separada no mobile
-[x] WhatsApp reposicionado (landing: baixo esquerda; app: topo direita)
+## 4. Planos, trial e cobrança
 
-FASE 11 — Painel Admin  [CONCLUÍDA]
-[x] Adicionar plano 'super'
-[x] Criar função is_super()
-[x] RLS de super REMOVIDA
-[x] Painel admin usa service_role
-[x] Criar lib/admin.ts
-[x] Criar app/api/admin/mudar-plano/route.ts
-[x] Criar app/api/admin/excluir-tenant/route.ts
-[x] Excluir tenant apaga auth.users
-[x] Criar app/admin/page.tsx
-[x] Criar app/admin/content.tsx
-[x] Criar app/admin/layout.tsx (sidebar)
-[x] Link "🔧 Admin" no dashboard
-[x] Coluna ultimo_pagamento em subscriptions
-[x] Colunas Status/Últ.pgto/Próx.venc. no painel admin
-[x] Bloco AssinaturaInfo no dashboard
-[x] Coluna plano_vencimento em tenants
-[x] Input de data para definir vencimento
-[x] Cálculo automático do vencimento (+1 mês)
-[x] Alertas visuais: amarelo (≤3d), vermelho (vencido)
-[x] Expiração automática (verificação no dashboard)
-[x] Função SQL expirar_planos_vencidos()
-[REMOVIDO] Cron job diário (decisão: sem cron)
-[x] Redesign do painel admin (emerald + sidebar)
-[ ] Badge "Concedido" para Pro sem assinatura
-[ ] Coluna "Última atividade" no painel admin
+### 4.1 Regras atuais
 
-FASE 12 — Categorias Personalizáveis  [CONCLUÍDA]
-[x] Criar tabela categorias + RLS
-[x] Atualizar trigger handle_new_user
-[x] Popular tenants existentes
-[x] Criar endpoints /api/categorias
-[x] Criar /configuracoes (aba Categorias)
-[x] Select de categoria no modal
+| Estado | Regra |
+|---|---|
+| **Trial** | 7 dias a partir de `tenants.criado_em` (fallback: `auth.users.created_at`). Acesso completo; o app exibe como “Pro”. |
+| **Pro** | `tenants.plano = 'pro'` **e** `plano_vencimento >= hoje`; **ou** `subscriptions.status = 'authorized'` (legado). |
+| **Super** | `tenants.plano = 'super'`. Acesso total + painel `/admin`. |
+| **Expirado** | Sem trial e sem assinatura. Dashboard mostra `ProBloqueio`; APIs retornam **403**. |
 
-FASE 13 — Assinatura via WhatsApp  [CONCLUÍDA]
-[x] Substituir botão "Assinar Pro" por link do WhatsApp
-[x] Mensagem pré-preenchida
-[x] Código do Payment Brick comentado no /paywall.tsx
-[x] BannerLimite com botão de WhatsApp
-[x] ModalLimiteAtingido com botão de WhatsApp
-[x] AssinaturaInfo mostrando "Plano Pro ativo" mesmo sem MP
-[x] Preço voltou para R$ 19,90 nos textos
+- Constante `TRIAL_DAYS = 7` em `lib/plano.ts`.
+- Não existe coluna `trial_ends_at`; o fim do trial é calculado a partir de `criado_em`.
+- Expiração é verificada no carregamento do dashboard/APIs (**não há cron**). Ao expirar, o tenant volta para `plano = 'free'` e `plano_vencimento = null`.
+- **Não existe mais** o limite de 30 transações/mês como regra de produto. (Atenção: a função SQL `pode_inserir_transacao` ainda aplica esse limite — ver seção 13.)
 
-FASE 14 — Sistema de Carteiras  [CONCLUÍDA]
-[x] Criar tabela carteiras + RLS
-[x] Adicionar coluna carteira_id em transactions
-[x] Criar endpoints /api/carteiras
-[x] Criar aba "Carteiras" em /configuracoes
-[x] Select de carteira no modal
-[x] Nome da carteira na lista (linha separada no mobile)
-[x] KPIs de saldo por carteira em /pro/relatorio
-[x] Saldo calculado dinamicamente
+### 4.2 Preços
 
-FASE 15 — Redesign Visual  [CONCLUÍDA]
-[x] Paleta emerald + zinc em globals.css
-[x] Fonte Inter (substituiu Geist) em layout.tsx
-[x] Atualizar Button (variants brand + danger)
-[x] Atualizar Card (rounded-xl + shadow-sm)
-[x] Atualizar Input (h-11 + focus emerald)
-[x] Atualizar Label
-[x] Sidebar desktop (components/sidebar-nav.tsx)
-[x] Bottom nav mobile (no sidebar-nav.tsx)
-[x] Layouts: dashboard, pro, configuracoes, admin
-[x] Redesenhar app/dashboard/page.tsx
-[x] Redesenhar botoes-transacao.tsx (FABs)
-[x] Redesenhar date-navigator.tsx
-[x] Redesenhar transacao-list.tsx
-[x] Redesenhar nova-transacao-modal.tsx (segmented controls)
-[x] Redesenhar app/pro/previsao/content.tsx
-[x] Redesenhar app/pro/relatorio/content.tsx
-[x] Redesenhar app/pro/recorrentes/content.tsx
-[x] Redesenhar app/configuracoes/content.tsx
-[x] Redesenhar app/admin/content.tsx
-[x] Redesenhar app/login/form.tsx
-[x] Redesenhar app/cadastro/form.tsx
-[x] Redesenhar app/page.tsx (landing) + seção de carteiras
-[x] WhatsApp reposicionado
+- Fonte no app: `lib/precos.ts` → `PRECO_PRO_MENSAL = 19.9` (mesmo valor numérico em BRL e USD; **sem FX**).
+- Telas internas exibem:
+  - BR: `R$ 19,90/mês`
+  - EUA: `$19.90/month`
+- Landing (em inglês) exibe:
+  - Mensal: **$19.90 per month**
+  - Anual: **$97.90 per year**
+- ⚠️ O plano anual **não existe** no fluxo de cobrança do app (WhatsApp/manual). A landing está em USD; o app BR mostra BRL. Alinhamento pendente (seção 13).
 
-FASE 16 — Banner de Divulgação  [CONCLUÍDA]
-[x] Criar página /divulgar com banner 9:16
-[x] Banner para Status/Stories do WhatsApp
-[x] Legenda sugerida para envio
-[x] Visual: fundo escuro com gradient emerald
+### 4.3 Fluxo de assinatura (WhatsApp)
 
-FASE 17 — Edição de Perfil  [CONCLUÍDA]
-[x] Criar endpoint GET + PATCH /api/perfil
-[x] Adicionar aba "Perfil" em /configuracoes
-[x] Formulário com nome do negócio + tipo
-[x] Email desabilitado (alteração via suporte)
-[x] Ordem das abas: Perfil → Categorias → Carteiras
-[x] Atualização do nome reflete no dashboard (saudação)
+1. Usuário clica em **“Assinar Pro”** (`AssinarButton`), no `ProBloqueio` ou no modal de limite.
+2. Abre `https://wa.me/5511992233306` com mensagem pré-preenchida contendo preço e localidade.
+3. Pagamento é combinado manualmente (Pix/cartão/boleto).
+4. Admin libera no `/admin`:
+   - **Mudar plano** para `pro`/`super`/`free`, ou
+   - **Definir vencimento** (data de início + 1 mês; grava `plano = 'pro'`).
+5. `AssinaturaInfo` no dashboard mostra trial, Pro ativo, vencimento e renovação via WhatsApp.
 
-FASE 18 — Auditoria e Completude de SEO  [EM ANDAMENTO]  [NOVA]
-[x] Identificada estrutura atual de SEO
-[x] robots.ts, sitemap.ts, opengraph-image.tsx, twitter-image.tsx já existem
-[x] Metadata global já existe em app/layout.tsx
-[ ] Corrigir runtime='edge' em app/twitter-image.tsx (BLOQUEIA BUILD)
-[ ] Auditar conteúdo de app/robots.ts
-[ ] Auditar conteúdo de app/sitemap.ts
-[ ] Auditar metadata do app/layout.tsx
-[ ] Decidir Analytics: Plausible ou GA4
-[ ] Criar páginas SEO de conteúdo (MEI, lucro do dia, calculadora)
-[ ] Injetar JSON-LD (SoftwareApplication + FAQPage)
-[ ] Configurar Google Search Console (DNS TXT)
-[ ] Configurar Analytics
-[ ] Configurar Sentry free
-[ ] Validar Core Web Vitals no PageSpeed Insights
+### 4.4 Onde o acesso é aplicado
 
-🔹 PARTE 3 — REGRAS DE CONTINUIDADE
+| Camada | Proteção |
+|---|---|
+| `proxy.ts` | Redireciona não autenticados para `/login`; logados em `/login` e `/cadastro` vão para `/dashboard`. |
+| Páginas Pro | `getStatusPlano()`; trial conta como `pro`; sem acesso → `ProBloqueio`. |
+| API de transações/OFX | `getStatusPlano().acesso_ativo` (403 se expirado). |
+| API Pro | `acesso_ativo` **e** plano `pro`/`super`. |
+| Banco (RLS) | `tenant_id = get_user_tenant()` + `pode_inserir_transacao(tenant_id)` no INSERT de transações. |
+| Admin | `plano === 'super'`; operações usam `service_role` (ignora RLS). |
 
-COMO VOCÊ DEVE SE COMPORTAR NESTA CONVERSA:
+---
 
-1. SEMPRE leia este prompt antes de responder. Ele é a fonte da verdade.
-2. NUNCA sugira mudar decisões travadas sem eu pedir explicitamente.
-3. Se eu pedir algo que conflita com uma decisão travada, me avise antes.
-4. Sempre que eu concluir uma tarefa do checklist, marque como [x].
-5. Sempre que iniciarmos uma nova fase, confirme em qual fase estamos.
-6. Se eu pedir código, entregue pronto para colar, com contexto de onde vai.
-7. Se eu pedir SQL, entregue com RLS incluído.
-8. Se eu pedir componente React, use Next.js 16 + Tailwind v4 + TypeScript.
-9. Se eu pedir integração Mercado Pago, use /preapproval (não /preapproval_plan
-   isolado) e sempre trate webhook.
-10. Se o chat resetar, eu vou colar este prompt novamente. Continue de onde paramos.
-11. Antes de sugerir código de SEO, SEMPRE verificar o que já existe
-    (robots.ts, sitemap.ts, layout.tsx) para não duplicar.
+## 5. Localidade BR/EUA, idioma e formatação
 
-FORMATO DE RESPOSTA PADRÃO:
-- Confirmação do que foi entendido (1 linha)
-- Conteúdo (código, SQL, explicação)
-- Próximo passo sugerido (1-2 linhas)
+### 5.1 Mapeamento
 
-ESTADO ATUAL:
-- Fase: 5 (Mercado Pago) — PAUSADA (antifraude bloqueando)
-- Fase ativa: 18 (Auditoria e Completude de SEO) — EM ANDAMENTO
-- Bloqueio crítico: erro de build no app/twitter-image.tsx
-  (runtime='edge' incompatível com cacheComponents: true)
-- Concluído até agora:
-  * FASE 0 a 17: banco, auth, dashboard, Pro, admin, categorias,
-    WhatsApp, carteiras, vencimento, redesign, banner, perfil
-  * SEO técnico base: robots.ts, sitemap.ts, opengraph-image.tsx,
-    twitter-image.tsx, metadata global em layout.tsx
-  * Domínio dailyprofit.com.br funcionando + SSL
-  * Resend verificado + SMTP configurado
-  * Deploy ativo
-  * Commit + push feitos
-- Última decisão: gerar PROMPT_MESTRE.md atualizado incluindo SEO já feito e sidebar recorrentes
-- Pendências conhecidas:
-  * Corrigir runtime='edge' no twitter-image.tsx (URGENTE — build quebrado)
-  * Auditar robots.ts, sitemap.ts e metadata do layout.tsx
-  * Páginas SEO de conteúdo (MEI, lucro do dia, calculadora)
-  * JSON-LD
-  * Search Console + Analytics + Sentry
-  * Reativar Mercado Pago quando o antifraude liberar
-  * **Botão "Pausar" removido das recorrentes (bloqueio CORS Supabase)**
-  * **Novo botão "Recorrentes" no sidebar (apenas Pro/Super)**
-- Próximo passo: ler conteúdo de robots.ts, sitemap.ts e layout.tsx para auditar; decidir Analytics (Plausible ou GA4)
+| Item | BR | EUA |
+|---|---|---|
+| Moeda | BRL (`R$`) | USD (`$`) |
+| Fuso | `America/Sao_Paulo` | `America/New_York` |
+| Data | `DD/MM/YYYY` | `MM/DD/YYYY` |
+| Idioma inicial | `pt-BR` | `en` |
+| OFX | decimal `,` / milhar `.` | decimal `.` / milhar `,` |
 
-🔹 PARTE 4 — CREDENCIAIS E ACESSOS
+- `DEFAULT_LOCALIDADE = 'BR'`.
+- `normalizeLocalidade` aceita variações (`BR`, `Brasil`, `EUA`, `US`, `USA`, `United States` etc.).
+- **Não há conversão de moeda (FX).** O mesmo número é exibido em BRL ou USD conforme a localidade.
 
-⚠️ REGRA: NUNCA colar chaves, senhas ou tokens neste arquivo.
-Guardar tudo em gerenciador de senhas (Bitwarden, 1Password, etc.).
+### 5.2 Onde fica salvo
 
-- Supabase Project URL: https://fagwraaypkluvpwqwbot.supabase.co
-- Supabase anon public key: [guardada no .env — é pública]
-- Supabase service_role key: [guardada no .env e gerenciador de senhas]
-- Supabase DB password: [guardada no gerenciador de senhas]
-- Vercel URL de produção: https://dailyprofit.com.br
-- Domínio próprio: dailyprofit.com.br (funcionando)
-- Mercado Pago Access Token (produção): [guardada no .env e Vercel]
-- Mercado Pago Public Key (produção): [guardada no .env e Vercel]
-- Resend API key: [guardada no .env e Vercel]
-- Resend SMTP host: smtp.resend.com (username: resend)
-- WhatsApp de suporte: +55 11 99223-3306
-- Registro.br: [conta do Tiago]
+- `auth.users.user_metadata.localidade`: `'BR'` | `'EUA'`.
+- `auth.users.user_metadata.idioma`: `'pt-BR'` | `'en'`.
+- Preferência local do navegador: cookie **`daily-profit-locale`** + `localStorage` (mesma chave).
+- **Sem migração de banco**: localidade/idioma ficam apenas no metadata do Auth.
 
-📌 COMO USAR ESTE PROMPT:
-- Salvar como PROMPT_MESTRE.md no computador
-- A cada nova conversa, colar no início antes de perguntar
-- Atualizar checklist e ESTADO ATUAL a cada tarefa concluída
-- Se o chat resetar, colar novamente e dizer:
-  "Continue de onde paramos. Estamos na Fase X. Próximo passo: Y."
+### 5.3 Coleta e sincronização
 
-## Ajuste recente — Filtro por período no Relatório (Pro/Super)
+- **Cadastro** (`/cadastro`): select “Region” (BR/EUA); envia `localidade` + `idioma`.
+- **Login**: após autenticar, lê `/api/perfil` e grava cookie/localStorage com o idioma do perfil.
+- **App autenticado**: `LanguageProvider` sincroniza `localidade`/`idioma` via `/api/perfil` em `/dashboard`, `/pro/*`, `/configuracoes`, `/admin`.
+- **Configurações → Aparência**: troca de tema, idioma e localidade.
+  - Trocar idioma grava `idioma` no perfil.
+  - Trocar localidade grava `localidade` e **renomeia as categorias padrão** do tenant (PT ↔ EN).
 
-- Relatório /pro/relatorio: filtro por período (Este mês, Mês passado, Últimos 3 meses, Últimos 6 meses, Este ano, Personalizado com inicio/fim)
-- Query params: ?inicio=YYYY-MM-DD&fim=YYYY-MM-DD; sanitização + fallback para mês atual
-- Indicadores periodizados: Entradas e saídas, Lucro do negócio, Pessoal líquido, Sobrou de verdade, Por categoria (negócio), Evolução mensal dentro do período, Exportar CSV
-- Saldos por carteira (SaldosCarteiras): NÃO filtrado; mostra valor atual
-- Lib nova: lib/periodo.ts (helpers puros + sanitizePeriodo + presets)
-- Componente novo: app/pro/relatorio/period-filter.tsx
-- Relatório Mensal -> título 'Relatório por período'; textos 'mês' ajustados para 'período'; gráfico 'Evolução dos últimos 6 meses' -> 'Evolução do período'
-- Build npm run build: passa
+### 5.4 Inglês forçado
 
+Estas rotas são sempre renderizadas em inglês, independentemente do idioma salvo:
 
-## Ajuste recente — i18n PT-BR / EN
+- `/` (landing)
+- `/login`
+- `/cadastro`
+- `/esqueci-senha`
+- `/atualizar-senha`
 
-- Idiomas: **Português (pt-BR)** + **English (en)**; Espanhol (es) previsto para depois
-- Localização: **Configurações → Aparência → Idioma** (components/language-toggle.tsx); tema permanece na mesma aba
-- Persistência: localStorage + cookie daily-profit-locale; setLocale() atualiza document.documentElement.lang, re-aplica traduções e router.refresh()
-- Núcleo: lib/i18n.tsx (LanguageProvider, useLanguage, useT, translateString, formatMoney, formatDate, formatDateOnly, DOM translation engine, confirm/prompt/alert, document.title); lib/i18n-pure.ts; lib/i18n-server.ts
-- Dicionários: messages/pt-BR.json, messages/en.json; chave original em pt-BR, tradução en; 1100+ entradas; dynamic rules (Olá, Suas carteiras (n), Mostrando x de y, R$, dd/mm/aaaa, meses, etc.)
-- Cobertura: sidebar, dashboard, transações, OFX, recorrentes, previsão, relatório, configurações, admin, login/cadastro, landing, legal, CSV, gráficos, empty/error/success, placeholder, title, aria-label, alt, label, option, button, confirm, prompt, alert, CSV, metadata, document.title
-- BRL + America/Sao_Paulo + YYYY-MM-DD + valores numéricos preservados. Formatação EN en-US apenas exibição (R$1,234.56 vs R$ 1.234,56; MM/DD/YYYY vs DD/MM/YYYY); não converte BRL para USD/EUR, não muda timezone/country, não FX
-- CSV ExportarCSV: headers/sections, Período, Emitido em, Sem categoria, Entradas, Saídas, Total, Lucro, etc. conforme idioma; formatMoney(locale); BOM; arquivo .csv; delimitador ;
-- Build npm run build: passa (avisos pré-existentes de cookies() no pré-render); JSON validado sem duplicadas; testes translateString, formatMoney, formatDateOnly, R$, %, Período, Mostrando, Prévia, Suas carteiras, jan/fev, Mês, CSV, patterns dinâmicos
-- Fase futura: ES; Fase 2 region/country/currency/timezone; Fase 3 multi-currency + FX + timezone + payment + legal; EN não implica USD, ES não implica país/moeda únicos; não traduzir conteúdo criado pelo usuário nem enums salvos
-- Build final limpo: npm run build passa sem EPERM, Another next build process, nem cookies() prerender warnings; rotas API carteiras/saldos, pro/previsao, pro/relatorio usam await connection() + cacheComponents.
+O seletor de idioma **continua disponível** dentro do app (Configurações → Aparência).
 
-- Ajustes Landing + acesso 7 dias (2026-12-09): modelo anexado adaptado; menu mobile; idioma+tema; B2B+B2C; testimonials placeholders não marcados como fictícios no rendered (substituir por reais com autorização); recursos OFX etc; pricing mudado de Free limitado + Pro opcional para 7 dias full + Pro obrigatório após + disabled automático; app-level checks + API checks.
+### 5.5 Formatadores
+
+Fonte server-safe: **`lib/localidade.ts`** (reexportada por `lib/i18n.tsx` para uso client).
+
+- `formatMoneyLocalidade(valor, localidade, appLocale)`
+- `formatMoneyUSD` / `formatMoneyEUA`
+- `formatDateOnlyLocalidade` / `formatDateOnlyEUA` / `formatDateOnlyBR`
+- `formatDate` (Intl + timezone da localidade)
+- `date.ts`: `getHojeLocalidade`, `getHojeBR`, `getHojeEUA`
+- `periodo.ts`: `labelPeriodo`, `sanitizePeriodo`, presets de período
+
+**Campos de data nativos** (`<input type="date">`) são renderizados pelo navegador/SO e ignoram a localidade do app. Para resolver isso, existe **`components/date-field.tsx`**, que:
+- exibe `MM/DD/YYYY` ou `DD/MM/YYYY` conforme a localidade;
+- mantém o seletor de calendário nativo funcionando por baixo.
+
+Aplicado em: navegador de data do dashboard, filtro de período do relatório, formulário de recorrentes e lista de recorrentes (lançamento). No modal de nova transação a data exibida é a data selecionada no dashboard, já localizada.
+
+### 5.6 OFX
+
+- `parseOfx(content, localidade)` escolhe o parser de valores.
+- `parseOfxEUA` / `parseOfxAmountEUA`: lê `1,234.56`.
+- Parser BR: lê `1.234,56`.
+- Detecta encoding (UTF-8, UTF-16, Windows-1252), fallback SGML/linha a linha, deduplica por `external_id`.
+- Importação limita a 1.000 transações por arquivo; exige carteira.
+
+### 5.7 Limitações conhecidas de localidade
+
+- Ainda existem cálculos que usam data BR independentemente da localidade:
+  - `getResumoMes()` (`lib/queries.ts`)
+  - vencimento do plano (`lib/plano.ts`)
+  - defaults de data em algumas APIs (`transactions/criar`, `carteiras`, `pro/previsao`, `pro/relatorio`, `pro/recorrentes/registrar`)
+  - a lista ativa de recorrentes (`app/pro/recorrentes/lista.tsx`) usa `getHojeBR()` como data padrão do lançamento
+- No `/admin`, a exibição de datas já usa a localidade de cada tenant; porém o input de edição de vencimento ainda é nativo e o alerta de confirmação formata em BR.
+- Não há teste com arquivo OFX real de banco americano; os testes com EUA são sintéticos.
+
+---
+
+## 6. Funcionalidades
+
+### 6.1 Dashboard (`/dashboard`)
+- Cards do dia: **Entrou, Saiu, Lucro do dia** (negócio) e **Recebeu, Gastou, Saldo pessoal**.
+- Resumo do mês: lucro do negócio, pessoal líquido, “sobrou de verdade”.
+- Navegação por data (setas + calendário localizado).
+- Lista de transações do dia com editar/excluir.
+- FABs de entrada/saída (mobile acima do bottom nav; desktop no canto).
+- Próximos lançamentos (7 e 30 dias) a partir das recorrências.
+- Saldos por carteira.
+- `RealtimeRefresh` para atualização via Supabase Realtime.
+- `AssinaturaInfo` (trial/Pro/Super/vencimento).
+- Importação OFX.
+- `ProBloqueio` quando o trial/acesso terminou.
+
+### 6.2 Transações
+- Criar (modal), editar e excluir via rotas de API (evita CORS).
+- Campos: tipo (`entrada`/`saida`), valor, descrição, natureza (`negocio`/`pessoal`), categoria (select com as categorias do tenant, opcional), carteira (opcional), data.
+- `origem`: `manual` ou `ofx`; `external_id` evita duplicidade de OFX.
+- O modelo atual não conta nem limita transações no app: `transacoesMes`/`limite`/`percentual` existem apenas por compatibilidade e retornam `0`/`null`.
+
+### 6.3 Categorias
+- Por tenant (`categorias`).
+- CRUD em Configurações → Categorias (criar, renomear, excluir).
+- Seed inicial vem de `categorias_padrao`, via trigger `handle_new_user`.
+- Categorias padrão são **fonte única no banco** (ver 7.5).
+
+### 6.4 Carteiras
+- Por tenant (`carteiras`): nome, tipo (`banco`, `digital`, `dinheiro`, `outro`), saldo inicial, cor.
+- Saldo calculado dinamicamente: `saldo_inicial + entradas − saídas` (nunca armazenado).
+- Se o saldo inicial for > 0, o app lança uma transação de abertura com a natureza escolhida.
+- KPIs de saldo por carteira no relatório.
+- Carteira é opcional na transação.
+
+### 6.5 Recorrentes (`/pro/recorrentes`)
+- Frequências: **mensal**, **parcelado** (nº de parcelas) e **único**.
+- Campos: descrição, valor, tipo, dia do mês, data de início, total/pagas, ativo.
+- Registrar ocorrência gera transação.
+- Lista com edição/exclusão; modal de lançamento com data localizada.
+- Botão “Pausar” foi removido (bloqueio CORS no Supabase).
+
+### 6.6 Previsão de caixa (`/pro/previsao`)
+- Projeta o fechamento do mês com base nas recorrências e no saldo.
+- Pro/Super (trial também acessa).
+
+### 6.7 Relatório (`/pro/relatorio`)
+- Filtro por período: este mês, mês passado, últimos 3/6 meses, este ano, personalizado.
+- Query params `?inicio=YYYY-MM-DD&fim=YYYY-MM-DD` com sanitização e fallback.
+- Indicadores: entradas/saídas, lucro do negócio, pessoal líquido, sobrou de verdade, por categoria, evolução mensal.
+- Gráficos: evolução, donut entradas/saídas, barras por categoria.
+- Saldos por carteira (não filtrados; valor atual).
+- Exportação CSV: BOM UTF-8, separador `;`, seções Resumo/Movimentações/Por Categoria, cabeçalhos e valores no idioma.
+
+### 6.8 Admin (`/admin`)
+- Exclusivo `super`; usa `service_role`.
+- Lista tenants com: negócio, dono, **localidade**, plano, vencimento (com alerta amarelo ≤3d / vermelho vencido), status da assinatura, último pagamento, total de transações.
+- Ações: mudar plano (`free`/`pro`/`super`), definir vencimento (+1 mês), excluir tenant.
+- Exclusão: apaga o tenant (cascade) e depois os logins em `auth.users`; se algum login falhar, retorna `warning` e o painel mostra alerta.
+- Busca por negócio, e-mail ou localidade.
+
+### 6.9 Landing e divulgação
+- Landing em inglês na raiz, com seções: como funciona, recursos, carteiras, histórias (fictícias, sinalizadas), planos, FAQ e CTA.
+- WhatsApp flutuante na landing (inferior esquerdo) e no app (superior direito).
+- `/divulgar`: banner 1080×1920 para Status/Stories.
+- `/termos` e `/privacidade`: páginas públicas em português, ainda em construção.
+
+### 6.10 Configurações (`/configuracoes`)
+Abas: **Perfil**, **Categorias**, **Carteiras**, **Aparência**.
+- Perfil: nome do negócio + tipo; e-mail somente leitura.
+- Zona de perigo: redefinir app (digitando `RESETAR`) apaga transações, recorrências, carteiras e categorias; recria as categorias padrão no idioma da localidade. Conta/login/plano são mantidos.
+
+---
+
+## 7. Banco de dados
+
+Projeto Supabase: `fagwraaypkluvpwqwbot` (região South America / São Paulo).
+
+### 7.1 Tabelas
+
+| Tabela | Colunas principais | Uso |
+|---|---|---|
+| `tenants` | `id`, `nome_negocio`, `tipo`, `plano`, `plano_vencimento`, `criado_em`, `atualizado_em` | Um registro por cliente |
+| `users` | `id` (=auth uid), `tenant_id`, `nome`, `email`, `role` | Perfil público ligado ao Auth |
+| `transactions` | `id`, `tenant_id`, `tipo`, `valor`, `descricao`, `categoria` (texto), `natureza`, `data`, `origem`, `carteira_id`, `external_id`, timestamps | Lançamentos |
+| `categorias` | `id`, `tenant_id`, `nome`, `tipo`, `natureza`, `criado_em` | Categorias por tenant |
+| `categorias_padrao` | `id` (int), `nome`, **`nome_en`**, `tipo`, `natureza_sugerida` | Seed global (fonte única) |
+| `carteiras` | `id`, `tenant_id`, `nome`, `tipo`, `saldo_inicial`, `cor`, timestamps | Contas/bancos |
+| `recurring` | `id`, `tenant_id`, `descricao`, `valor`, `tipo`, `dia_do_mes`, `ativo`, `frequencia`, `data_inicio`, `total_parcelas`, `parcelas_pagas`, `criado_em` | Contas recorrentes |
+| `subscriptions` | `id`, `tenant_id`, `plano`, `status`, `proxima_cobranca`, `ultimo_pagamento`, `mp_preapproval_id`, timestamps | Legado de assinatura (0 linhas hoje) |
+| `payment_links` | `id`, `tenant_id`, `valor`, `descricao`, `status`, `transaction_id`, `mp_preference_id` | Legado Mercado Pago (0 linhas, sem uso) |
+| `vw_lucro_diario` | view `tenant_id`, `data`, `entrou`, `saiu`, `lucro` | Agregação auxiliar |
+
+### 7.2 Relacionamentos e exclusão em cascata
+
+Todas as FKs para `tenants.id` são **ON DELETE CASCADE**:
+
+```
+carteiras.tenant_id      -> tenants.id [CASCADE]
+categorias.tenant_id     -> tenants.id [CASCADE]
+payment_links.tenant_id  -> tenants.id [CASCADE]
+recurring.tenant_id      -> tenants.id [CASCADE]
+subscriptions.tenant_id  -> tenants.id [CASCADE]
+transactions.tenant_id   -> tenants.id [CASCADE]
+users.tenant_id          -> tenants.id [CASCADE]
+transactions.carteira_id -> carteiras.id [SET NULL]
+payment_links.transaction_id -> transactions.id [SET NULL]
+```
+
+Excluir um tenant apaga automaticamente todos os dados dele; depois a API remove os logins em `auth.users`.
+
+### 7.3 Funções e triggers
+
+| Objeto | Papel |
+|---|---|
+| `get_user_tenant()` | `tenant_id` do usuário autenticado (usada nas policies). |
+| `is_super()` | Verifica se o tenant do usuário é `super`. |
+| `pode_inserir_transacao(tenant_id)` | Permite INSERT para `pro`/`super`; para `free`, limita a **30/mês** (regra antiga — ver 13). |
+| `count_monthly_transactions()` | Contagem mensal (legado). |
+| `handle_new_user()` | Trigger em `auth.users` AFTER INSERT: cria tenant (`free`), `public.users` e copia `categorias_padrao` (usa `nome_en` se `localidade='EUA'`). |
+| `set_atualizado_em()` | Trigger de `atualizado_em` em `carteiras`, `subscriptions`, `tenants`, `transactions`. |
+| `custom_access_token_hook()` | Existe no banco, mas não é usado pelo app. |
+| `expirar_planos_vencidos()` | **NÃO EXISTE** no banco, embora `/admin` tente chamar via RPC (erro silencioso). |
+
+### 7.4 RLS
+
+RLS **habilitado em todas as tabelas públicas**. Resumo:
+
+- `carteiras`, `categorias`, `recurring`, `payment_links`: policy `ALL` com `tenant_id = get_user_tenant()`.
+- `transactions`: SELECT/UPDATE/DELETE com tenant; INSERT exige tenant **e** `pode_inserir_transacao`.
+- `tenants`: SELECT e UPDATE apenas do próprio tenant.
+- `users`: SELECT do próprio tenant; INSERT/UPDATE apenas do próprio `id`.
+- `subscriptions`: SELECT do tenant; INSERT/UPDATE do tenant (legado).
+- `categorias_padrao`: SELECT público (`anon` + `authenticated`).
+
+### 7.5 Categorias padrão — fonte única no banco
+
+A tabela `categorias_padrao` é a **única fonte**. O código (`lib/categorias-localidade.ts`) só lê o banco.
+
+**Adicionar categoria padrão (sem tocar em código):**
+
+```sql
+insert into public.categorias_padrao (nome, nome_en, tipo, natureza_sugerida)
+values ('Pets', 'Pets', 'saida', 'pessoal');
+```
+
+**Remover:**
+
+```sql
+delete from public.categorias_padrao where nome = 'Lazer';
+```
+
+**Como aplica:**
+- **Novo cadastro:** trigger copia a tabela; `localidade='EUA'` usa `nome_en`, senão `nome`.
+- **Troca de localidade:** `localizarCategoriasPadrao` renomeia apenas categorias cujo nome bate com `nome`/`nome_en`; categorias personalizadas ficam intactas e não há duplicação.
+- **Reset da conta:** lê a tabela **antes** de apagar qualquer coisa; se a leitura falhar, nada é apagado.
+- Sem `nome_en`, o app usa `nome` como fallback.
+
+> Existe no código um pequeno mapa de nomes legados (`Vendas`, `Serviços`, `Contas/Internet`…) usado só para contas criadas pelo reset antigo. Categorias novas não precisam dele.
+
+### 7.6 Exclusão de tenant
+
+Ordem em `/api/admin/excluir-tenant`:
+
+1. Busca os usuários do tenant.
+2. Apaga o tenant (cascade em dados).
+3. Apaga cada login em `auth.users` via `service_role`.
+4. Se algum login falhar, retorna `warning` para remoção manual em Authentication → Users.
+
+---
+
+## 8. API (rotas internas)
+
+| Rota | Métodos | Proteção | Função |
+|---|---|---|---|
+| `/api/perfil` | GET, PATCH | Auth | Lê/atualiza negócio, localidade e idioma |
+| `/api/categorias` | GET, POST | Auth | Lista/cria categorias |
+| `/api/categorias/[id]` | PATCH, DELETE | Auth + tenant | Renomeia/exclui categoria |
+| `/api/carteiras` | GET, POST | Auth | Lista/cria carteiras |
+| `/api/carteiras/[id]` | PATCH, DELETE | Auth + tenant | Edita/exclui carteira |
+| `/api/carteiras/saldos` | GET | Auth | Saldos calculados |
+| `/api/transactions/criar` | POST | Auth + acesso ativo | Cria transação |
+| `/api/transactions/editar` | POST | Auth + acesso ativo | Edita transação |
+| `/api/transactions/excluir` | POST | Auth + acesso ativo | Exclui transação |
+| `/api/transactions/importar-ofx` | POST | Auth + acesso ativo | Importa OFX (máx. 1.000) |
+| `/api/pro/previsao` | GET | Pro/Super + acesso | Previsão de caixa |
+| `/api/pro/relatorio` | GET | Pro/Super + acesso | Relatório por período |
+| `/api/pro/recorrentes` | POST, DELETE | Pro/Super + acesso | Cria/exclui recorrência |
+| `/api/pro/recorrentes/registrar` | POST | Pro/Super + acesso | Registra ocorrência |
+| `/api/conta/resetar` | POST | Auth + `RESETAR` | Apaga dados do tenant e recria categorias |
+| `/api/admin/mudar-plano` | POST | Super | Altera plano |
+| `/api/admin/definir-vencimento` | POST | Super | Define início → vencimento +1 mês, plano `pro` |
+| `/api/admin/excluir-tenant` | POST | Super | Exclusão completa |
+
+> Rotas de Mercado Pago e webhook foram **removidas**.
+
+---
+
+## 9. Fluxos principais
+
+### 9.1 Cadastro
+1. `/cadastro` (inglês) coleta e-mail, senha, nome do negócio, tipo e **Region** (BR/EUA).
+2. `supabase.auth.signUp` grava `nome_negocio`, `tipo`, `localidade`, `idioma`.
+3. Trigger `handle_new_user` cria tenant + user + categorias padrão no idioma.
+4. App grava cookie/localStorage do idioma e vai para `/dashboard`.
+
+### 9.2 Login
+1. `/login` (inglês) autentica.
+2. Lê `/api/perfil`, define idioma inicial (perfil → localidade → pt-BR).
+3. Grava cookie/localStorage e vai para `/dashboard`.
+
+### 9.3 Troca de localidade/idioma
+1. Configurações → Aparência.
+2. `setLocalidade`/`setLocale` atualizam estado, cookie e localStorage.
+3. `PATCH /api/perfil` grava metadata e, no caso de localidade, renomeia categorias padrão.
+4. `router.refresh()` re-renderiza server components.
+
+### 9.4 Assinatura
+Ver seção 4.3.
+
+### 9.5 Expiração
+1. `getStatusPlano()` calcula trial/assinatura/vencimento.
+2. Sem acesso → `ProBloqueio` no dashboard e 403 nas APIs.
+3. Tenant expirado volta para `free` (fire-and-forget).
+
+### 9.6 Exclusão de usuário pelo admin
+Ver seção 7.6.
+
+---
+
+## 10. i18n — como funciona hoje
+
+- **Idiomas:** `pt-BR` e `en`. Espanhol está previsto, não implementado.
+- **Português é o texto-fonte** no código. `messages/pt-BR.json` está vazio (`{}`).
+- **Inglês:** `messages/en.json` com **1.444 chaves** (~90 KB), incluindo regras dinâmicas (R$, %, datas, meses, plurais).
+- **Motor:** `lib/i18n.tsx` traduz o DOM via `MutationObserver` (texto, `placeholder`, `title`, `aria-label`, `alt`, `value`, `label`), além de `confirm`/`prompt`/`alert` e `document.title`.
+- **`useT()`** para chaves explícitas; `translateString` para strings soltas.
+- **`LanguageProvider`**:
+  - lê cookie/localStorage;
+  - sincroniza perfil nas rotas autenticadas;
+  - força inglês nas rotas públicas listadas em 5.4;
+  - persiste `idioma` ao trocar.
+- **Conteúdo do usuário não é traduzido** (descrições, nomes de categorias personalizadas, nomes de carteiras).
+- **CSV:** cabeçalhos, seções e formatos seguem o idioma/localidade.
+- ⚠️ `messages/en.json` ainda contém chaves antigas de Mercado Pago, sem uso.
+
+---
+
+## 11. SEO
+
+**Implementado:**
+- Metadata global em `app/layout.tsx` (`metadataBase`, title template, description, keywords, canonical, OG, Twitter, robots).
+- Landing com metadata própria em inglês + **JSON-LD `SoftwareApplication`** (ofertas USD mensal/anual).
+- `app/robots.ts`: permite público, bloqueia `/dashboard`, `/admin`, `/configuracoes`, `/pro/`, `/api/`.
+- `app/sitemap.ts`: `/`, `/cadastro`, `/login`, `/divulgar`, `/termos`, `/privacidade`.
+- `app/opengraph-image.tsx` e `app/twitter-image.tsx` (1200×630, runtime Node — sem `runtime='edge'`).
+- Páginas públicas indexáveis.
+
+**Pendente:**
+- Páginas de conteúdo SEO (`/controle-financeiro-para-mei`, `/lucro-do-dia`, `/calculadora-de-lucro`).
+- JSON-LD `FAQPage`.
+- Google Search Console (DNS TXT).
+- Analytics (Plausible ou GA4 — decisão pendente).
+- Sentry free / monitoramento de erros.
+- Validar Core Web Vitals.
+
+---
+
+## 12. Checklist por fases (histórico)
+
+### Fase 0 — Fundação
+- [x] Nome provisório “Daily Profit”
+- [x] Domínio dailyprofit.com.br + SSL
+- [x] Contas Supabase, Vercel, Resend, GitHub
+- [ ] Verificar INPI (marca)
+
+### Fase 1 — Banco de dados
+- [x] Tabelas principais, RLS, funções, triggers, view
+- [x] Seed de categorias padrão (15)
+- [x] `handle_new_user` (tenant + user + categorias)
+- [x] Leitura pública de `categorias_padrao`
+- [x] `ultimo_pagamento` em `subscriptions`
+- [x] `plano` aceita `super`
+- [x] **`nome_en` em `categorias_padrao`** (fonte única BR/EUA)
+- [ ] Testar isolamento entre 2 tenants (teste formal)
+
+### Fase 2 — Auth e onboarding
+- [x] Cadastro, login, recuperação de senha
+- [x] Proxy de proteção de rotas
+- [x] Onboarding via trigger
+- [x] Logout
+- [x] SMTP Resend (rate limit resolvido)
+- [x] Telas de auth em inglês
+- [x] Localidade + idioma no cadastro
+
+### Fase 3 — Core
+- [x] Registrar/editar/excluir transações
+- [x] Separação pessoal/negócio
+- [x] Lucro do dia e resumo do mês
+- [x] Realtime
+- [x] Navegação por data
+- [x] Categorias e carteiras na transação
+- [x] FABs + modal
+- [x] OFX (BR/EUA)
+- [x] Saudação pelo nome do negócio
+
+### Fase 4 — Limites + paywall
+- [x] Limite antigo de 30/mês (substituído)
+- [x] Banner 80% e modal 100% (código legado em `paywall.tsx`)
+- [x] **Modelo atual: 7 dias grátis + assinatura obrigatória**
+- [x] `ProBloqueio` + `AssinarButton`
+- [ ] E-mail pós-valor (7 dias) — adiado
+
+### Fase 5 — Mercado Pago
+- [REMOVIDO] Rotas, webhook, dependências e Payment Brick
+- [REMOVIDO] Fluxo de assinatura recorrente automática
+- [ATIVO] WhatsApp + liberação manual
+- [ ] Definir provedor de cobrança automática no futuro (se houver)
+
+### Fase 6 — Link de cobrança
+- [REMOVIDO] Exigia OAuth + Split de Pagamentos
+
+### Fase 7 — Pro
+- [x] Previsão de caixa
+- [x] Recorrentes (mensal/parcelado/único)
+- [x] Relatório por período + CSV
+- [x] Gráficos (evolução, donut, categorias)
+- [x] Saldos por carteira
+- [x] Acesso Pro/Super
+- [ ] Relatório por e-mail — adiado
+
+### Fase 8/18 — Landing + SEO
+- [x] Landing, preços, carteiras, WhatsApp
+- [x] robots, sitemap, OG, Twitter image
+- [x] Metadata global
+- [x] JSON-LD SoftwareApplication
+- [ ] Páginas de conteúdo SEO
+- [ ] FAQPage
+- [ ] Search Console, Analytics, Sentry, Core Web Vitals
+
+### Fase 9 — Lançamento
+- [x] Domínio, SSL, Termos, Privacidade, Footer, Suporte, `/divulgar`
+- [ ] Backup automático do Supabase
+- [ ] Monitoramento de erros
+- [ ] Testes com 5–10 autônomos reais
+
+### Fase 10 — UX mobile
+- [x] Contraste, `color-scheme: light`, FABs, carteira em linha separada, WhatsApp reposicionado
+
+### Fase 11 — Admin
+- [x] Plano `super`, `is_super`, `service_role`
+- [x] Mudar plano, definir vencimento, excluir tenant
+- [x] Status/último pagamento/vencimento, alertas
+- [x] **Coluna Localidade**
+- [x] **Datas por localidade do tenant**
+- [x] Aviso quando login não é removido
+- [ ] Badge “Concedido” para Pro sem assinatura
+- [ ] Coluna “Última atividade”
+- [ ] Criar ou remover a RPC `expirar_planos_vencidos`
+
+### Fase 12 — Categorias
+- [x] Tabela + RLS + endpoints + aba
+- [x] Select no modal
+- [x] **Categorias padrão em PT/EN orientadas pelo banco**
+- [x] Reset recria no idioma da localidade
+
+### Fase 13 — WhatsApp
+- [x] Botões de assinatura via WhatsApp
+- [x] Mensagem pré-preenchida
+- [x] `AssinaturaInfo` + renovação
+- [x] Textos de Termos atualizados
+
+### Fase 14 — Carteiras
+- [x] Tabela + endpoints + aba
+- [x] Select no modal + nome na lista
+- [x] KPIs no relatório
+- [x] Saldo dinâmico
+- [x] Saldo inicial com natureza
+
+### Fase 15 — Redesign
+- [x] Paleta emerald/zinc, Inter, botões/cards/inputs
+- [x] Sidebar + bottom nav
+- [x] Todas as telas principais redesenhadas
+- [x] WhatsApp reposicionado
+
+### Fase 16 — Divulgação
+- [x] `/divulgar` 1080×1920 + legenda
+
+### Fase 17 — Perfil
+- [x] GET/PATCH `/api/perfil`
+- [x] Aba Perfil
+- [x] E-mail somente leitura
+- [x] Nome reflete no dashboard
+
+### Fase 19 — Localidade BR/EUA + i18n
+- [x] `localidade` no cadastro/perfil (`user_metadata`)
+- [x] BRL/USD, timezone, data e idioma por localidade
+- [x] Sem FX
+- [x] Landing/login/cadastro/recuperação em inglês
+- [x] Idioma sincronizado pelo perfil
+- [x] OFX BR/EUA
+- [x] Categorias padrão PT/EN via banco
+- [x] `DateField` localizado
+- [x] Admin com localidade e datas por tenant
+- [x] Tradução EN (1.444 chaves)
+- [ ] Revisar cálculos mensais/vencimento que ainda usam data BR
+- [ ] Testar conta EUA de ponta a ponta
+- [ ] Testar OFX real de banco americano (quando houver)
+- [ ] Definir se landing/preços serão localizados ou sempre USD
+
+---
+
+## 13. Estado atual e pendências
+
+### 13.1 Concluído recentemente (dez/2026)
+- Sistema de localidade BR/EUA (moeda, data, fuso, idioma, OFX).
+- Categorias padrão em inglês para contas EUA, com `categorias_padrao.nome_en` como fonte única.
+- Renomeação automática de categorias padrão ao trocar localidade e no reset.
+- Campo de data localizado (`components/date-field.tsx`) em dashboard, relatório e recorrentes.
+- Painel admin com localidade por tenant e datas no formato de cada tenant.
+- Exclusão de tenant com aviso quando o login não pode ser removido do Auth.
+- Remoção completa do Mercado Pago (rotas, webhook, dependência).
+- Telas de autenticação em inglês.
+- Documento do projeto reescrito.
+
+### 13.2 Riscos de segurança confirmados no banco (prioridade alta)
+> Todos foram verificados nas policies e grants reais do Supabase.
+
+1. **Escalada para `super` via `tenants_update`**
+   - A policy permite ao usuário autenticado atualizar qualquer coluna do próprio tenant (o grant de UPDATE cobre as 7 colunas).
+   - Um usuário poderia alterar `plano` para `super` via API REST do Supabase.
+   - `/admin` confia em `tenants.plano === 'super'` e usa `service_role` → impacto: **acesso administrativo total**.
+   - Correção recomendada: trigger `BEFORE UPDATE` bloqueando `plano`/`plano_vencimento` fora de `service_role`, ou remover a policy e mover edições de perfil para o servidor com `service_role`.
+
+2. **Autoassinatura via `subscriptions`**
+   - Policies de INSERT/UPDATE permitem ao usuário gravar `status = 'authorized'` no próprio tenant.
+   - `getStatusPlano()` considera `authorized` como Pro.
+   - Correção recomendada: remover INSERT/UPDATE de `authenticated` (somente `service_role` escreve), mantendo SELECT.
+
+3. **Troca de tenant via `users_update`**
+   - A policy permite atualizar o próprio registro em `public.users`, incluindo `tenant_id`.
+   - Isso pode quebrar o isolamento entre tenants.
+   - O app não usa UPDATE em `users`; correção recomendada: remover a policy `users_update`.
+
+### 13.3 Bugs e inconsistências
+- **Trial limitado a 30 transações/mês:** a função `pode_inserir_transacao` ainda aplica o limite antigo para `plano='free'`, e durante o trial o tenant continua `free`. Isso contradiz “7 dias com tudo liberado”. Corrigir a função para liberar durante o trial (ou remover o limite).
+- **RPC ausente:** `/admin` chama `expirar_planos_vencidos`, que não existe. O erro é capturado, mas a chamada é inútil.
+- **Landing vs. app:** landing em USD ($19.90/month, $97.90/year); app BR em BRL (R$ 19,90/mês). Plano anual não existe no fluxo manual.
+- **Cálculos mensais/vencimento em BR:** `getResumoMes`, `getStatusPlano` e alguns defaults de API usam data de São Paulo mesmo para contas EUA.
+- **Admin:** a exibição de datas já segue a localidade do tenant, mas o input de edição de vencimento ainda é nativo e o alerta de confirmação formata em BR.
+- **Código morto:** `app/pro/recurrentes/`, componentes `BannerLimite`/`ModalLimiteAtingido` em `paywall.tsx`, chaves MP em `messages/en.json`.
+- **Legado MP:** tabelas `payment_links`/colunas `mp_*` e chaves no `.env`, sem uso no código. A dependência `resend` também está instalada e não é importada pelo app.
+- **Sem validação real:** nenhum checkout USD verificado e nenhum OFX real de banco americano testado.
+
+### 13.4 Pendências de produto
+- Definir provedor de cobrança automática (ou manter WhatsApp indefinidamente).
+- Alinhar preço/plano anual entre landing e app.
+- Páginas SEO de conteúdo + FAQPage.
+- Search Console, Analytics e Sentry.
+- Backup automático do Supabase.
+- Testes com usuários reais.
+- Espanhol (ES) — futuro.
+
+---
+
+## 14. Decisões travadas
+
+1. **WhatsApp é o único canal de assinatura** enquanto não houver provedor definido.
+2. **Sem Mercado Pago** no código; rotas e dependência removidas.
+3. **7 dias grátis com tudo liberado**; depois, assinatura obrigatória.
+4. **Sem cron**: expiração verificada no acesso.
+5. **Multi-tenant shared schema** com `tenant_id` + RLS.
+6. **Super usa `service_role`** para o painel admin; RLS de super não existe.
+7. **tenant_id não vai no JWT**; usa-se `get_user_tenant()`.
+8. **Localidade no `user_metadata`**, sem migração de banco.
+9. **Sem conversão FX**: localidade só muda a interpretação/exibição.
+10. **Landing, login, cadastro, esqueci-senha e atualizar-senha sempre em inglês.**
+11. **Categorias padrão são fonte única no banco** (`categorias_padrao.nome` + `nome_en`).
+12. **Exclusão de tenant é completa** (dados + Auth), com aviso em falha de login.
+13. **Saldo de carteira é sempre calculado**, nunca armazenado.
+14. **Carteira é opcional** na transação.
+15. **Sem app nativo**; web responsivo.
+
+---
+
+## 15. Como rodar o projeto
+
+```bash
+# instalar
+npm install
+
+# desenvolvimento
+npm run dev
+
+# checagem de tipos
+npx tsc --noEmit
+
+# build de produção
+npm run build
+
+# produção local
+npm start
+```
+
+**Variáveis de ambiente necessárias (`.env`):**
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `SENHA_SUPABASE` (usada apenas para inspeções administrativas via script)
+
+**Configuradas, mas não lidas pelo código do app:**
+- `NEXT_PUBLIC_APP_URL` (existe no `.env`, mas não é referenciada no código)
+- `RESEND_API_KEY` (usada na configuração de SMTP do Supabase, fora do app)
+
+**Legado (sem uso no código):**
+- `MERCADOPAGO_ACCESS_TOKEN`
+- `NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY`
+
+**Observações de ambiente:**
+- OneDrive pode causar `EPERM: operation not permitted, unlink ...\.next\...` no build. Se ocorrer, apague `.next` e rode novamente.
+- Se a porta 3001 estiver ocupada por um `next start` antigo, encerre o processo antes de subir um novo build.
+
+---
+
+## 16. Credenciais e acessos
+
+⚠️ **Nunca** coloque chaves, senhas ou tokens neste arquivo. Guarde em gerenciador de senhas.
+
+- **Supabase Project URL:** `https://fagwraaypkluvpwqwbot.supabase.co`
+- **Supabase anon key:** no `.env` (é pública)
+- **Supabase service_role:** no `.env` e no gerenciador de senhas
+- **Supabase DB password:** no gerenciador de senhas
+- **Vercel produção:** `https://dailyprofit.com.br`
+- **Domínio:** `dailyprofit.com.br` (registro.br)
+- **Resend:** SMTP `smtp.resend.com` (usuário `resend`); API key no `.env`/Vercel
+- **WhatsApp de suporte:** +55 11 99223-3306
+- **Mercado Pago (legado):** chaves ainda no `.env`/Vercel; remover quando possível
+
+---
+
+## 17. Regras de continuidade para IA
+
+1. **Leia este documento antes de responder.** Ele é a fonte da verdade.
+2. **Não altere decisões travadas** sem pedido explícito; se houver conflito, avise antes.
+3. Ao concluir uma tarefa, **atualize o checklist** e a seção “Estado atual”.
+4. Confirme em qual fase estamos antes de começar algo novo.
+5. Código novo: **Next.js 16 + App Router + TypeScript + Tailwind v4**.
+6. SQL novo: **inclua RLS** e respeite `get_user_tenant()`.
+7. Antes de SEO, **verifique o que já existe** (`robots.ts`, `sitemap.ts`, `layout.tsx`).
+8. Preserve **isolamento por tenant** e **cobrança manual via WhatsApp**.
+9. **Não reintroduza Mercado Pago** sem decisão explícita.
+10. Nunca coloque segredos neste arquivo.
+11. Se o chat resetar, continue a partir da seção 13 (Estado atual e pendências).
+
+---
+
+## 18. Histórico resumido de mudanças
+
+| Data | Mudança |
+|---|---|
+| 09/10/2026 | Registro do domínio + deploy inicial |
+| 10/2026 | Fases 1–4: banco, auth, dashboard, paywall |
+| 10/2026 | Fase 5: Mercado Pago pausado por antifraude |
+| 11/2026 | Fases 7–17: Pro, admin, categorias, carteiras, WhatsApp, redesign, divulgação, perfil |
+| 12/2026 | Trial de 7 dias + assinatura obrigatória |
+| 12/2026 | Localidade BR/EUA + idioma + OFX + categorias EN |
+| 12/2026 | `DateField` localizado + admin por localidade |
+| 12/2026 | Categorias padrão orientadas pelo banco (`nome_en`) |
+| 12/2026 | Exclusão de tenant com aviso de login pendente |
+| 10/12/2026 | Documento reescrito e auditado |

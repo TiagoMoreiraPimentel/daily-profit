@@ -4,7 +4,10 @@ import { connection } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
 import { getResumoPorData, getResumoMes } from '@/lib/queries'
 import { getStatusPlano } from '@/lib/plano'
-import { getHojeBR } from '@/lib/date'
+import { getHojeLocalidade } from '@/lib/date'
+import { getLocale, getLocalidade } from '@/lib/i18n-server'
+import { localizarCategoriasPadrao } from '@/lib/categorias-localidade'
+import { formatDateOnlyLocalidade, formatMoneyLocalidade } from '@/lib/localidade'
 import { TransacaoList } from './transacao-list'
 import { ImportarOfx } from './importar-ofx'
 import { RealtimeRefresh } from './realtime'
@@ -15,13 +18,6 @@ import { BotoesTransacao } from './botoes-transacao'
 import { AssinaturaInfo } from './assinatura-info'
 import { WhatsAppButton } from '@/components/whatsapp-button'
 import { AppFooter } from '@/components/app-footer'
-
-function formatarMoeda(valor: number) {
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-  }).format(valor)
-}
 
 async function DashboardContent({
   searchParams,
@@ -35,6 +31,10 @@ async function DashboardContent({
 
   if (!user) redirect('/login')
 
+  const localidade = await getLocalidade()
+  const appLocale = await getLocale()
+  const formatarMoeda = (valor: number) => formatMoneyLocalidade(Number(valor) || 0, localidade, appLocale)
+
   const { data: profile } = await supabase
     .from('users')
     .select('nome, tenant_id, tenants(nome_negocio, plano, plano_vencimento)')
@@ -47,7 +47,11 @@ async function DashboardContent({
 
   const nomeNegocio = (profile?.tenants as { nome_negocio?: string } | null)?.nome_negocio
 
-  const hoje = getHojeBR()
+  // Usuários EUA recebem as categorias padrão em inglês (o trigger do Supabase
+  // cria os nomes em português). Idempotente: só renomeia os nomes padrão.
+  await localizarCategoriasPadrao(supabase, profile.tenant_id, localidade)
+
+  const hoje = getHojeLocalidade(localidade)
   const params = await searchParams
   const dataSelecionada = params.data || hoje
 
@@ -358,7 +362,7 @@ async function DashboardContent({
                   <div key={r.id} className="flex items-center justify-between gap-3 text-sm border border-zinc-100 rounded-lg px-3 py-2 bg-zinc-50/50">
                     <div className="min-w-0">
                       <p className="text-zinc-800 truncate">{r.descricao}</p>
-                      <p className="text-[11px] text-zinc-500">{r.data.split('-').reverse().join('/')} • {r.frequencia}</p>
+                      <p className="text-[11px] text-zinc-500">{formatDateOnlyLocalidade(r.data, localidade)} • {r.frequencia}</p>
                     </div>
                     <p className={`font-semibold whitespace-nowrap ${r.tipo === 'entrada' ? 'text-emerald-600' : 'text-red-600'}`}>
                       {r.tipo === 'entrada' ? '+' : '-'} {formatarMoeda(r.valor)}
@@ -374,7 +378,7 @@ async function DashboardContent({
                   <div key={r.id} className="flex items-center justify-between gap-3 text-sm border border-zinc-100 rounded-lg px-3 py-2">
                     <div className="min-w-0">
                       <p className="text-zinc-800 truncate">{r.descricao}</p>
-                      <p className="text-[11px] text-zinc-500">{r.data.split('-').reverse().join('/')}</p>
+                      <p className="text-[11px] text-zinc-500">{formatDateOnlyLocalidade(r.data, localidade)}</p>
                     </div>
                     <p className={`font-semibold whitespace-nowrap ${r.tipo === 'entrada' ? 'text-emerald-600' : 'text-red-600'}`}>
                       {r.tipo === 'entrada' ? '+' : '-'} {formatarMoeda(r.valor)}

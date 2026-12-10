@@ -1,5 +1,8 @@
 'use client'
 
+import { formatMoneyLocalidade, useLanguage } from '@/lib/i18n'
+import { type Localidade } from '@/lib/localidade'
+
 type DadoMes = {
   mes: string
   entradas: number
@@ -7,21 +10,17 @@ type DadoMes = {
   lucro: number
 }
 
-function formatarMoeda(valor: number) {
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-    maximumFractionDigits: 0,
-  }).format(valor)
-}
-
-function formatarMes(mes: string) {
+function formatarMes(mes: string, localidade: Localidade = 'BR') {
   const [ano, mesNum] = mes.split('-')
   const data = new Date(parseInt(ano), parseInt(mesNum) - 1, 1)
-  return data.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')
+  return data.toLocaleDateString(localidade === 'EUA' ? 'en-US' : 'pt-BR', { month: 'short' }).replace('.', '')
 }
 
 export function GraficoEvolucao({ dados }: { dados: DadoMes[] }) {
+  const { locale, localidade } = useLanguage()
+  const formatarMoeda = (valor: number) =>
+    formatMoneyLocalidade(valor, localidade, locale, { maximumFractionDigits: 0 })
+
   if (dados.length === 0) {
     return (
       <p className="text-sm text-zinc-500 text-center py-8">
@@ -94,7 +93,7 @@ export function GraficoEvolucao({ dados }: { dados: DadoMes[] }) {
       <div className="flex justify-between gap-2 mt-2 pl-2">
         {dados.map((d) => (
           <div key={d.mes} className="flex-1 text-center">
-            <p className="text-xs text-zinc-500 capitalize">{formatarMes(d.mes)}</p>
+            <p className="text-xs text-zinc-500 capitalize">{formatarMes(d.mes, localidade)}</p>
           </div>
         ))}
       </div>

@@ -41,6 +41,15 @@ async function AdminWrapper() {
     .from('users')
     .select('tenant_id, nome, email')
 
+  // Localidade fica em auth.users.user_metadata, não na tabela pública users.
+  const { data: authUsers } = await supabaseAdmin.auth.admin.listUsers({ perPage: 1000 })
+  const localidadePorEmail: Record<string, 'BR' | 'EUA'> = {}
+  authUsers?.users?.forEach((u) => {
+    if (!u.email) return
+    const local = u.user_metadata?.localidade
+    localidadePorEmail[u.email.toLowerCase()] = local === 'EUA' ? 'EUA' : 'BR'
+  })
+
   const { data: transacoes } = await supabaseAdmin
     .from('transactions')
     .select('tenant_id')
@@ -79,6 +88,8 @@ async function AdminWrapper() {
     criado_em: t.criado_em,
     plano_vencimento: t.plano_vencimento ?? null,
     dono: usuariosPorTenant[t.id] ?? { nome: '—', email: '—' },
+    localidade:
+      localidadePorEmail[(usuariosPorTenant[t.id]?.email ?? '').toLowerCase()] ?? 'BR',
     totalTransacoes: contagemPorTenant[t.id] ?? 0,
     assinatura: assinaturasPorTenant[t.id] ?? null,
   }))

@@ -2,10 +2,13 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { getHojeBR } from '@/lib/date'
+import { getHojeLocalidade } from '@/lib/date'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { formatDateOnlyLocalidade, useLanguage } from '@/lib/i18n'
+import { parseOfxAmountEUA } from '@/lib/ofx'
+import { type Localidade } from '@/lib/localidade'
 
 type Transacao = {
   id: string
@@ -24,13 +27,8 @@ type Carteira = {
   cor: string | null
 }
 
-function formatarDataBR(dataISO: string) {
-  const [ano, mes, dia] = dataISO.split('-')
-  return `${dia}/${mes}/${ano}`
-}
-
-function ehHoje(dataISO: string) {
-  return dataISO === getHojeBR()
+function ehHoje(dataISO: string, localidade: Localidade = 'BR') {
+  return dataISO === getHojeLocalidade(localidade)
 }
 
 export function NovaTransacaoModal({
@@ -47,6 +45,8 @@ export function NovaTransacaoModal({
   onFechar: () => void
 }) {
   const router = useRouter()
+  const { localidade } = useLanguage()
+  const currencySymbol = localidade === 'EUA' ? '$' : 'R$'
 
   const modoEdicao = !!transacaoExistente
 
@@ -54,7 +54,11 @@ export function NovaTransacaoModal({
     transacaoExistente?.tipo ?? tipoInicial
   )
   const [valor, setValor] = useState(
-    transacaoExistente ? String(transacaoExistente.valor).replace('.', ',') : ''
+    transacaoExistente
+      ? localidade === 'EUA'
+        ? String(transacaoExistente.valor)
+        : String(transacaoExistente.valor).replace('.', ',')
+      : ''
   )
   const [descricao, setDescricao] = useState(transacaoExistente?.descricao ?? '')
   const [natureza, setNatureza] = useState<'negocio' | 'pessoal'>(
@@ -127,7 +131,10 @@ export function NovaTransacaoModal({
     setLoading(true)
     setErro(null)
 
-    const valorNumerico = parseFloat(valor.replace(',', '.'))
+    const valorNumerico =
+      localidade === 'EUA'
+        ? (parseOfxAmountEUA(valor) ?? Number.NaN)
+        : parseFloat(valor.replace(',', '.'))
 
     if (isNaN(valorNumerico) || valorNumerico <= 0) {
       setErro('Digite um valor válido maior que zero.')
@@ -218,7 +225,7 @@ export function NovaTransacaoModal({
               <p className="text-xs text-zinc-500 mt-1">
                 Será registrada em{' '}
                 <strong className="text-zinc-700">
-                  {ehHoje(dataSelecionada) ? 'hoje' : formatarDataBR(dataSelecionada)}
+                  {ehHoje(dataSelecionada, localidade) ? 'hoje' : formatDateOnlyLocalidade(dataSelecionada, localidade)}
                 </strong>
               </p>
             )}
@@ -269,13 +276,13 @@ export function NovaTransacaoModal({
 
           {/* VALOR */}
           <div className="space-y-2">
-            <Label htmlFor="valor">Valor (R$)</Label>
+            <Label htmlFor="valor">Valor ({currencySymbol})</Label>
             <Input
               id="valor"
               inputMode="decimal"
               value={valor}
               onChange={(e) => setValor(e.target.value)}
-              placeholder="0,00"
+              placeholder={localidade === 'EUA' ? '0.00' : '0,00'}
               required
               autoFocus
               disabled={loading}

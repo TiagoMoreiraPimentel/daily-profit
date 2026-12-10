@@ -7,6 +7,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { LanguageToggle } from '@/components/language-toggle'
+import { formatMoneyLocalidade, useLanguage } from '@/lib/i18n'
+import { parseOfxAmountEUA } from '@/lib/ofx'
+import { LOCALIDADES, type Localidade } from '@/lib/localidade'
 
 type Categoria = {
   id: string
@@ -21,13 +24,6 @@ type Carteira = {
   tipo: 'banco' | 'digital' | 'dinheiro' | 'outro'
   saldo_inicial: number
   cor: string | null
-}
-
-function formatarMoeda(valor: number) {
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-  }).format(valor)
 }
 
 const TIPOS_CARTEIRA = [
@@ -112,20 +108,44 @@ export function ConfiguracoesContent() {
 // APARÊNCIA
 // =====================================================
 function AparenciaPanel() {
+  const { localidade, setLocalidade } = useLanguage()
+
   return (
     <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6 max-w-2xl">
       <h2 className="text-lg font-semibold text-zinc-900 mb-1">
         Aparência
       </h2>
       <p className="text-sm text-zinc-500 mb-6">
-        Escolha tema claro/escuro e idioma para todo o aplicativo.
+        Escolha tema claro/escuro, idioma, localidade, moeda e formato de data.
       </p>
-      <div className="flex flex-col gap-6 md:flex-row md:items-start">
-        <div className="flex-1">
-          <ThemeToggle />
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-6 md:flex-row md:items-start">
+          <div className="flex-1">
+            <ThemeToggle />
+          </div>
+          <div className="flex-1">
+            <LanguageToggle />
+          </div>
         </div>
-        <div className="flex-1">
-          <LanguageToggle />
+        <div className="max-w-sm">
+          <label htmlFor="localidade" className="text-sm font-medium text-zinc-700">
+            Localidade
+          </label>
+          <select
+            id="localidade"
+            value={localidade}
+            onChange={(e) => setLocalidade(e.target.value as Localidade)}
+            className="mt-2 flex h-11 w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+          >
+            {LOCALIDADES.map((item) => (
+              <option key={item.value} value={item.value}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+          <p className="mt-2 text-xs text-zinc-500">
+            BR usa BRL + datas brasileiras. EUA usa USD + datas americanas.
+          </p>
         </div>
       </div>
     </div>
@@ -568,6 +588,10 @@ function CategoriasPanel() {
 // CARTEIRAS
 // =====================================================
 function CarteirasPanel() {
+  const { locale, localidade } = useLanguage()
+  const formatarMoeda = (valor: number) => formatMoneyLocalidade(valor, localidade, locale)
+  const currencySymbol = localidade === 'EUA' ? '$' : 'R$'
+
   const [carteiras, setCarteiras] = useState<Carteira[]>([])
   const [loading, setLoading] = useState(true)
   const [salvando, setSalvando] = useState(false)
@@ -605,7 +629,10 @@ function CarteirasPanel() {
       return
     }
 
-    const saldoNum = parseFloat(saldoInicial.replace(',', '.')) || 0
+    const saldoNum =
+      localidade === 'EUA'
+        ? (parseOfxAmountEUA(saldoInicial) ?? 0)
+        : parseFloat(saldoInicial.replace(',', '.')) || 0
     if (saldoNum < 0) {
       setErro('Saldo inicial inválido.')
       return
@@ -708,13 +735,13 @@ function CarteirasPanel() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="saldoInicial">Saldo inicial (R$)</Label>
+            <Label htmlFor="saldoInicial">Saldo inicial ({currencySymbol})</Label>
             <Input
               id="saldoInicial"
               inputMode="decimal"
               value={saldoInicial}
               onChange={(e) => setSaldoInicial(e.target.value)}
-              placeholder="0,00"
+              placeholder={localidade === 'EUA' ? '0.00' : '0,00'}
               disabled={salvando}
             />
             <p className="text-xs text-zinc-500">

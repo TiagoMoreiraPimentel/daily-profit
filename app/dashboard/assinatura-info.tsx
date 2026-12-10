@@ -1,26 +1,33 @@
 import { createClient } from '@/lib/supabase-server'
 import { getStatusPlano } from '@/lib/plano'
+import { getLocalidade } from '@/lib/i18n-server'
+import { formatDateOnlyLocalidade, type Localidade } from '@/lib/localidade'
 
-function formatarData(dataISO: string | null) {
+function formatarData(dataISO: string | null, localidade: Localidade = 'BR') {
   if (!dataISO) return null
-  const [ano, mes, dia] = dataISO.split('-')
-  return `${dia}/${mes}/${ano}`
+  const data = dataISO.slice(0, 10)
+  return formatDateOnlyLocalidade(data, localidade)
 }
 
 export async function AssinaturaInfo() {
+  const localidade = await getLocalidade()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return null
 
   const { data: profile } = await supabase
     .from('users')
-    .select('tenant_id, tenants(plano)')
+    .select('tenant_id, tenants(plano, plano_vencimento)')
     .eq('id', user.id)
     .single()
 
   if (!profile?.tenant_id) return null
 
-  const plano = (profile.tenants as { plano?: string } | null)?.plano ?? 'free'
+  const tenant = profile.tenants as
+    | { plano?: string; plano_vencimento?: string | null }
+    | null
+  const plano = tenant?.plano ?? 'free'
+  const vencimento = formatarData(tenant?.plano_vencimento ?? null, localidade)
 
   // Super não tem cobrança
   if (plano === 'super') {
@@ -47,7 +54,7 @@ export async function AssinaturaInfo() {
           ⏳ Período grátis ativo
         </p>
         <p className="text-xs text-emerald-700 mt-1">
-          {dias} dia{dias === 1 ? '' : 's'} restante{dias === 1 ? '' : 's'}. Todas as funcionalidades liberadas por 7 dias. Depois, assinatura obrigatória.
+          {dias} dia{dias === 1 ? '' : 's'} restante{dias === 1 ? '' : 's'}. Todas as funcionalidades liberadas por 7 dias.
         </p>
       </div>
     )
@@ -60,10 +67,10 @@ export async function AssinaturaInfo() {
     .eq('tenant_id', profile.tenant_id)
     .maybeSingle()
 
-  const proxima = formatarData(assinatura?.proxima_cobranca ?? null)
-  const ultimo = formatarData(assinatura?.ultimo_pagamento ?? null)
+  const proxima = formatarData(assinatura?.proxima_cobranca ?? null, localidade)
+  const ultimo = formatarData(assinatura?.ultimo_pagamento ?? null, localidade)
 
-  // Pro com assinatura ativa (via Mercado Pago)
+  // Pro com assinatura registrada no banco
   if (assinatura && assinatura.status === 'authorized') {
     return (
       <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
@@ -72,7 +79,7 @@ export async function AssinaturaInfo() {
         </p>
         {proxima && (
           <p className="text-xs text-green-700 mt-1">
-            Renova em <strong>{proxima}</strong> · R$ 19,90/mês
+            Renova em <strong>{proxima}</strong>
           </p>
         )}
       </div>
@@ -90,6 +97,11 @@ export async function AssinaturaInfo() {
           Aproveite todos os recursos do Pro.
           {ultimo && ` Último pagamento: ${ultimo}.`}
         </p>
+        {vencimento && (
+          <p className="text-xs text-green-700 mt-1">
+            Vence em <strong>{vencimento}</strong>. Renovação combinada pelo WhatsApp.
+          </p>
+        )}
       </div>
     )
   }

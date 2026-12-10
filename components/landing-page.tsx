@@ -164,7 +164,7 @@ export function LandingPage({ logado }: { logado: boolean }) {
               </li>
               <li>
                 <b>1 screen</b>
-                <span>with today's profit</span>
+                <span>with today&apos;s profit</span>
               </li>
               <li>
                 <b>Unlimited</b>
@@ -384,7 +384,7 @@ export function LandingPage({ logado }: { logado: boolean }) {
                 </li>
                 <li>
                   <div>
-                    <b>Any day's history</b>
+                    <b>Any day&apos;s history</b>
                     <span>Go back, edit, delete, and see evolution.</span>
                   </div>
                 </li>
@@ -396,7 +396,7 @@ export function LandingPage({ logado }: { logado: boolean }) {
         {/* WHO IT'S FOR */}
         <section className="secao escura" aria-labelledby="t-quem">
           <div className="wrap">
-            <p className="rotulo">Who it's for</p>
+            <p className="rotulo">Who it&apos;s for</p>
             <h2 id="t-quem">Individuals and businesses.</h2>
             <p className="intro">
               Built for people who receive money during the week, organize personal or professional accounts, and do not
@@ -475,7 +475,7 @@ export function LandingPage({ logado }: { logado: boolean }) {
               <figure className="depo">
                 <blockquote>
                   &quot;At closing I can see what came in, what went out, and what was mine. OFX imports saved me
-                  rebuilding the day's entries.&quot;
+                  rebuilding the day&apos;s entries.&quot;
                 </blockquote>
                 <figcaption className="quem">
                   <span className="avatar">DN</span>
@@ -620,7 +620,7 @@ export function LandingPage({ logado }: { logado: boolean }) {
         <section className="secao final" aria-labelledby="t-final">
           <div className="wrap">
             <h2 id="t-final">Stop guessing. Start knowing.</h2>
-            <p className="leve">Create your account, record your next sale or income, and see what is left at day's end.</p>
+            <p className="leve">Create your account, record your next sale or income, and see what is left at day&apos;s end.</p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.8rem', alignItems: 'center' }}>
               <Link className="botao botao-verde" href={dashboardHref}>
                 {logado ? 'Go to dashboard' : 'Create account'}

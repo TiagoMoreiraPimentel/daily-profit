@@ -1,3 +1,5 @@
+import { type Localidade } from './localidade'
+
 export type OfxTransacao = {
   external_id: string | null
   data: string // YYYY-MM-DD
@@ -17,6 +19,43 @@ function parseOfxDate(raw: string | undefined): string | null {
   if (Number.isNaN(dt.getTime())) return null
   if (dt.toISOString().slice(0, 10) !== iso) return null
   return iso
+}
+
+function finishOfxAmount(s: string): number | null {
+  if (!s || s === '-' || s === '+') return null
+  const n = Number(s)
+  if (!Number.isFinite(n) || n === 0) return null
+  return Math.round(n * 100) / 100
+}
+
+/** Valores OFX em localidade EUA: separador de milhar `,`, decimal `.`. */
+export function parseOfxAmountEUA(raw: string | undefined): number | null {
+  if (!raw) return null
+  let s = raw.trim().replace(/\s+/g, '').replace(/[$]/g, '')
+  if (!s) return null
+
+  const negative = s.startsWith('-') || /^\(.*\)$/.test(s)
+  const positive = s.startsWith('+')
+  s = s.replace(/^[+-]/, '').replace(/^\((.*)\)$/, '$1')
+
+  const hasComma = s.includes(',')
+  const hasDot = s.includes('.')
+  if (hasComma && hasDot) {
+    if (s.lastIndexOf('.') > s.lastIndexOf(',')) {
+      // US: 1,234.56
+      s = s.replace(/,/g, '')
+    } else {
+      // Tolera extratos com separador decimal `,` e milhar `.`.
+      s = s.replace(/\./g, '').replace(',', '.')
+    }
+  } else if (hasComma) {
+    // US: 1,234 ou 1,234,567; não trata vírgula como decimal.
+    s = s.replace(/,/g, '')
+  }
+
+  s = s.replace(/[^0-9.\-+]/g, '')
+  const result = finishOfxAmount((negative ? '-' : positive ? '+' : '') + s)
+  return result === null ? null : result
 }
 
 function parseOfxAmount(raw: string | undefined): number | null {
@@ -95,7 +134,9 @@ function decodeOfxText(buffer: ArrayBuffer): string {
 
   // Se declarar charset 1252/latin1, prefere windows-1252
   const headAscii = new TextDecoder('utf-8', { fatal: false }).decode(bytes.slice(0, 500)).toLowerCase()
-  const declares1252 = /charset\s*=\s*(1252|windows-1252|iso-8859-1|latin1|iso8859-1)/i.test(headAscii)
+  const declares1252 =
+    /charset\s*=\s*(1252|windows-1252|iso-8859-1|latin1|iso8859-1)/i.test(headAscii) ||
+    /charset\s*:\s*(1252|windows-1252|iso-8859-1|latin1|iso8859-1|1)\b/i.test(headAscii)
 
   const utf8 = new TextDecoder('utf-8', { fatal: false }).decode(bytes)
   if (declares1252) {
@@ -119,9 +160,10 @@ export async function readOfxFile(file: File): Promise<string> {
   return decodeOfxText(buf)
 }
 
-function parseBlock(block: string): OfxTransacao | null {
+function parseBlock(block: string, localidade: Localidade = 'BR'): OfxTransacao | null {
   const dtPosted = getTag(block, 'DTPOSTED')
   const trnAmt = getTag(block, 'TRNAMT')
+  const trnType = (getTag(block, 'TRNTYPE') ?? '').toUpperCase()
   const fitId = getTag(block, 'FITID')
   const name = getTag(block, 'NAME')
   const memo = getTag(block, 'MEMO')
@@ -129,10 +171,12 @@ function parseBlock(block: string): OfxTransacao | null {
   const refNum = getTag(block, 'REFNUM')
 
   const data = parseOfxDate(dtPosted)
-  const valorNum = parseOfxAmount(trnAmt)
+  const valorNum = localidade === 'EUA' ? parseOfxAmountEUA(trnAmt) : parseOfxAmount(trnAmt)
   if (!data || valorNum === null) return null
 
-  const tipo: 'entrada' | 'saida' = valorNum < 0 ? 'saida' : 'entrada'
+  const tiposSaida = ['DEBIT', 'CHECK', 'PAYMENT', 'FEE', 'SRVCHG', 'ATM', 'POS', 'XFER', 'DIRECTDEBIT', 'REPEATPMT', 'CREDIT_CARD']
+  const tipo: 'entrada' | 'saida' =
+    valorNum < 0 || (valorNum > 0 && tiposSaida.includes(trnType)) ? 'saida' : 'entrada'
   const valor = Math.abs(valorNum)
   const descricaoBase = (memo || name || checkNum || refNum || 'Transação importada (OFX)').trim()
   const descricao = (descricaoBase || 'Transação importada (OFX)').slice(0, 200)
@@ -145,7 +189,12 @@ function parseBlock(block: string): OfxTransacao | null {
   return { external_id, data, valor, tipo, descricao, categoria: null }
 }
 
-export function parseOfx(content: string): OfxTransacao[] {
+/** Parser separado para extratos OFX americanos (USD, separadores `1,234.56`, `MM/DD` não é usado). */
+export function parseOfxEUA(content: string): OfxTransacao[] {
+  return parseOfx(content, 'EUA')
+}
+
+export function parseOfx(content: string, localidade: Localidade = 'BR'): OfxTransacao[] {
   const normalized = content.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
 
   // Divide por abertura de STMTTRN (mais tolerante que regex de bloco completo)
@@ -155,7 +204,7 @@ export function parseOfx(content: string): OfxTransacao[] {
   const result: OfxTransacao[] = []
 
   for (const block of blocks) {
-    const item = parseBlock(block)
+    const item = parseBlock(block, localidade)
     if (item) result.push(item)
   }
 
@@ -165,7 +214,7 @@ export function parseOfx(content: string): OfxTransacao[] {
     let m: RegExpExecArray | null
     while ((m = re.exec(normalized))) {
       const data = parseOfxDate(m[1])
-      const valorNum = parseOfxAmount(m[2])
+      const valorNum = localidade === 'EUA' ? parseOfxAmountEUA(m[2]) : parseOfxAmount(m[2])
       if (!data || valorNum === null) continue
       const tipo: 'entrada' | 'saida' = valorNum < 0 ? 'saida' : 'entrada'
       const valor = Math.abs(valorNum)
@@ -188,7 +237,7 @@ export function parseOfx(content: string): OfxTransacao[] {
     const flush = () => {
       if (current.DTPOSTED && current.TRNAMT) {
         const fake = Object.entries(current).map(([k, v]) => `<${k}>${v}`).join('\n')
-        const item = parseBlock(fake)
+        const item = parseBlock(fake, localidade)
         if (item) result.push(item)
       }
       current = {}
@@ -207,7 +256,7 @@ export function parseOfx(content: string): OfxTransacao[] {
         flush()
         continue
       }
-      if (['DTPOSTED', 'TRNAMT', 'FITID', 'NAME', 'MEMO', 'CHECKNUM', 'REFNUM'].includes(tag)) {
+      if (['DTPOSTED', 'TRNAMT', 'TRNTYPE', 'FITID', 'NAME', 'MEMO', 'CHECKNUM', 'REFNUM'].includes(tag)) {
         if (tag === 'DTPOSTED' && current.DTPOSTED && current.TRNAMT) {
           // novo lançamento sem fechar o anterior
           flush()

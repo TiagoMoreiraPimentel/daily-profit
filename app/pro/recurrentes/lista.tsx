@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase-browser'
 import { Button } from '@/components/ui/button'
 import { getHojeBR } from '@/lib/date'
+import { formatDateOnlyLocalidade, formatMoneyLocalidade, useLanguage } from '@/lib/i18n'
+import { type Localidade } from '@/lib/localidade'
 
 type Recorrente = {
   id: string
@@ -26,29 +28,22 @@ export type RecorrentesListaHandle = {
 type Carteira = { id: string; nome: string }
 type Categoria = { id: string; nome: string }
 
-function formatarMoeda(valor: number) {
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-  }).format(valor)
-}
-
-function formatarDataBR(iso?: string | null) {
+function formatarDataLocalidade(iso?: string | null, localidade: Localidade = 'BR') {
   if (!iso) return null
   const [y, m, d] = iso.split('-')
   if (!y || !m || !d) return iso
-  return `${d}/${m}/${y}`
+  return formatDateOnlyLocalidade(iso, localidade)
 }
 
-function descricaoFrequencia(r: Recorrente) {
+function descricaoFrequencia(r: Recorrente, localidade: Localidade = 'BR') {
   const freq = r.frequencia ?? 'mensal'
   if (freq === 'unico') {
-    return `Uma vez em ${formatarDataBR(r.data_inicio) ?? `dia ${r.dia_do_mes}`}`
+    return `Uma vez em ${formatarDataLocalidade(r.data_inicio, localidade) ?? `dia ${r.dia_do_mes}`}`
   }
   if (freq === 'parcelado') {
     const total = r.total_parcelas ?? 0
     const pagas = r.parcelas_pagas ?? 0
-    const inicio = formatarDataBR(r.data_inicio)
+    const inicio = formatarDataLocalidade(r.data_inicio, localidade)
     return `Parcelado ${pagas}/${total} • dia ${r.dia_do_mes}${inicio ? ` • início ${inicio}` : ''}`
   }
   return `Todo dia ${r.dia_do_mes}`
@@ -59,6 +54,8 @@ export const RecorrentesLista = forwardRef<
   { tenantId: string; carteiras: Carteira[]; categorias: Categoria[] }
 >(function RecorrentesLista({ tenantId, carteiras, categorias }, ref) {
   const router = useRouter()
+  const { locale, localidade } = useLanguage()
+  const formatarMoeda = (valor: number) => formatMoneyLocalidade(valor, localidade, locale)
   const supabase = createClient()
   const [recorrentes, setRecorrentes] = useState<Recorrente[]>([])
   const [loading, setLoading] = useState(true)
@@ -167,7 +164,7 @@ export const RecorrentesLista = forwardRef<
                   )}
                 </p>
                 <p className="text-xs text-zinc-500">
-                  {descricaoFrequencia(r)} •{' '}
+                  {descricaoFrequencia(r, localidade)} •{' '}
                   <span className={r.tipo === 'entrada' ? 'text-green-600' : 'text-red-600'}>
                     {r.tipo === 'entrada' ? '+' : '-'} {formatarMoeda(Number(r.valor))}
                   </span>

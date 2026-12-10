@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase-browser'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { LOCALE_COOKIE, LOCALE_STORAGE_KEY } from '@/lib/i18n'
 import {
   Card,
   CardContent,
@@ -37,16 +38,34 @@ export function LoginForm() {
 
     if (error) {
       if (error.message.includes('Email not confirmed')) {
-        setErro('Seu email ainda não foi confirmado. Verifique sua caixa de entrada.')
+        setErro('Your email has not been confirmed yet. Please check your inbox.')
       } else if (error.message.includes('Invalid login credentials')) {
-        setErro('Email ou senha incorretos. Verifique e tente novamente.')
+        setErro('Incorrect email or password. Please try again.')
       } else if (error.message.includes('Too many requests')) {
-        setErro('Muitas tentativas. Aguarde alguns minutos e tente novamente.')
+        setErro('Too many attempts. Please wait a few minutes and try again.')
       } else {
-        setErro(`Erro ao entrar: ${error.message}`)
+        setErro(`Sign-in error: ${error.message}`)
       }
       setLoading(false)
       return
+    }
+
+    try {
+      const res = await fetch('/api/perfil', { credentials: 'same-origin' })
+      if (res.ok) {
+        const data = (await res.json()) as { localidade?: unknown; idioma?: unknown }
+        const idiomaInicial =
+          data.idioma === 'en' || data.idioma === 'pt-BR'
+            ? data.idioma
+            : data.localidade === 'EUA'
+              ? 'en'
+              : 'pt-BR'
+
+        localStorage.setItem(LOCALE_STORAGE_KEY, idiomaInicial)
+        document.cookie = `${LOCALE_COOKIE}=${idiomaInicial}; path=/; max-age=31536000; SameSite=Lax`
+      }
+    } catch {
+      // O dashboard também sincroniza o idioma pelo perfil.
     }
 
     router.push('/dashboard')
@@ -56,8 +75,8 @@ export function LoginForm() {
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
-        <CardTitle>Entrar no Daily Profit</CardTitle>
-        <CardDescription>Acesse sua conta</CardDescription>
+        <CardTitle>Sign in to Daily Profit</CardTitle>
+        <CardDescription>Access your account</CardDescription>
       </CardHeader>
 
       <form onSubmit={handleLogin}>
@@ -75,20 +94,20 @@ export function LoginForm() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="voce@email.com"
+              placeholder="you@email.com"
               required
               disabled={loading}
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="senha">Senha</Label>
+            <Label htmlFor="senha">Password</Label>
             <Input
               id="senha"
               type="password"
               value={senha}
               onChange={(e) => setSenha(e.target.value)}
-              placeholder="Sua senha"
+              placeholder="Your password"
               required
               disabled={loading}
             />
@@ -102,20 +121,20 @@ export function LoginForm() {
             className="w-full"
             disabled={loading}
           >
-            {loading ? 'Entrando...' : 'Entrar'}
+            {loading ? 'Signing in...' : 'Sign in'}
           </Button>
 
           <Link
             href="/esqueci-senha"
             className="text-sm text-zinc-500 hover:text-zinc-900 hover:underline"
           >
-            Esqueci minha senha
+            Forgot my password
           </Link>
 
           <p className="text-sm text-zinc-500 text-center">
-            Não tem conta?{' '}
+            Don&apos;t have an account?{' '}
             <Link href="/cadastro" className="text-emerald-600 font-medium hover:underline">
-              Criar conta
+              Create account
             </Link>
           </p>
         </CardFooter>

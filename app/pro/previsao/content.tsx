@@ -2,13 +2,8 @@
 import { createClient } from '@/lib/supabase-server'
 import { WhatsAppButton } from '@/components/whatsapp-button'
 import { AppFooter } from '@/components/app-footer'
-
-function formatarMoeda(valor: number) {
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-  }).format(valor)
-}
+import { formatMoneyLocalidade } from '@/lib/localidade'
+import { getLocale, getLocalidade } from '@/lib/i18n-server'
 
 function monthDiff(anoA: number, mesA0: number, anoB: number, mesB0: number) {
   return (anoB - anoA) * 12 + (mesB0 - mesA0)
@@ -178,7 +173,8 @@ async function buscarPrevisao() {
 }
 
 export async function PrevisaoContent() {
-  const dados = await buscarPrevisao()
+  const [dados, localidade, appLocale] = await Promise.all([buscarPrevisao(), getLocalidade(), getLocale()])
+  const formatarMoeda = (valor: number) => formatMoneyLocalidade(valor, localidade, appLocale)
 
   if (!dados) {
     return <p className="text-red-600">Erro ao carregar previsão.</p>

@@ -4,20 +4,20 @@ import type { Metadata } from 'next'
 import { CadastroForm } from './form'
 
 export const metadata: Metadata = {
-  title: 'Criar conta grátis',
+  title: 'Create free account',
   description:
-    'Crie sua conta grátis no Daily Profit e comece a ver seu lucro real por dia. Sem cartão de crédito.',
+    'Create your free Daily Profit account and start seeing your real profit per day. No credit card required.',
   alternates: {
     canonical: '/cadastro',
   },
   openGraph: {
     type: 'website',
-    locale: 'pt_BR',
+    locale: 'en_US',
     url: 'https://dailyprofit.com.br/cadastro',
     siteName: 'Daily Profit',
-    title: 'Criar conta grátis — Daily Profit',
+    title: 'Create free account — Daily Profit',
     description:
-      'Comece a ver seu lucro real por dia. Grátis, sem cartão de crédito.',
+      'Start seeing your real profit per day. Free, no credit card required.',
   },
 }
 

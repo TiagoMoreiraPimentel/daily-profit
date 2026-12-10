@@ -23,7 +23,7 @@ export function EsqueciSenhaForm() {
       redirectTo: `${window.location.origin}/atualizar-senha`,
     })
 
-    setMensagem('Se este email estiver cadastrado, enviamos um link para redefinir sua senha.')
+    setMensagem('If this email is registered, we sent you a link to reset your password.')
     setLoading(false)
   }
 
@@ -31,8 +31,8 @@ export function EsqueciSenhaForm() {
     <div className="min-h-screen flex items-center justify-center bg-zinc-50 p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>Redefinir senha</CardTitle>
-          <CardDescription>Informe seu email para receber o link de redefinição</CardDescription>
+          <CardTitle>Reset password</CardTitle>
+          <CardDescription>Enter your email to receive a reset link</CardDescription>
         </CardHeader>
 
         <form onSubmit={handleEnviar}>
@@ -58,12 +58,12 @@ export function EsqueciSenhaForm() {
 
           <CardFooter className="flex-col gap-4">
             <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? 'Enviando...' : 'Enviar link'}
+              {loading ? 'Sending...' : 'Send link'}
             </Button>
             <p className="text-sm text-zinc-500 text-center">
-              Lembrou a senha?{' '}
+              Remembered your password?{' '}
               <Link href="/login" className="text-zinc-900 font-medium hover:underline">
-                Entrar
+                Sign in
               </Link>
             </p>
           </CardFooter>

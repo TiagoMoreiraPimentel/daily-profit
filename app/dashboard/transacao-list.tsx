@@ -1,20 +1,15 @@
 import { getTransacoesPorData } from '@/lib/queries'
 import { createClient } from '@/lib/supabase-server'
 import { AcoesTransacao } from './acoes-transacao'
+import { formatMoneyLocalidade, type Localidade } from '@/lib/localidade'
+import { getLocale, getLocalidade } from '@/lib/i18n-server'
 
-function formatarMoeda(valor: number) {
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-  }).format(valor)
-}
-
-function formatarHora(dataISO: string) {
+function formatarHora(dataISO: string, localidade: Localidade = 'BR') {
   const data = new Date(dataISO)
-  return data.toLocaleTimeString('pt-BR', {
+  return data.toLocaleTimeString(localidade === 'EUA' ? 'en-US' : 'pt-BR', {
     hour: '2-digit',
     minute: '2-digit',
-    timeZone: 'America/Sao_Paulo',
+    timeZone: localidade === 'EUA' ? 'America/New_York' : 'America/Sao_Paulo',
   })
 }
 
@@ -26,6 +21,10 @@ export async function TransacaoList({
   tenantId: string
 }) {
   const transacoes = await getTransacoesPorData(data)
+
+  const localidade = await getLocalidade()
+  const appLocale = await getLocale()
+  const formatarMoeda = (valor: number) => formatMoneyLocalidade(Number(valor) || 0, localidade, appLocale)
 
   const supabase = await createClient()
   const { data: carteiras } = await supabase
@@ -70,7 +69,7 @@ export async function TransacaoList({
                       {t.descricao || (t.tipo === 'entrada' ? 'Entrada' : 'Saída')}
                     </p>
                     <p className="text-xs text-zinc-400 truncate mt-0.5">
-                      {formatarHora(t.criado_em)}
+                      {formatarHora(t.criado_em, localidade)}
                       {t.categoria && ` · ${t.categoria}`}
                     </p>
                     {nomeCarteira && (
@@ -127,7 +126,7 @@ export async function TransacaoList({
                       {t.descricao || (t.tipo === 'entrada' ? 'Entrada' : 'Saída')}
                     </p>
                     <p className="text-xs text-zinc-400 truncate mt-0.5">
-                      {formatarHora(t.criado_em)}
+                      {formatarHora(t.criado_em, localidade)}
                       {t.categoria && ` · ${t.categoria}`}
                     </p>
                     {nomeCarteira && (

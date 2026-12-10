@@ -1,7 +1,8 @@
 // Helpers de período (datas puras, sem fuso horário)
 // Formato: YYYY-MM-DD
 
-import { getHojeBR } from './date'
+import { getHojeLocalidade } from './date'
+import { type Localidade } from './localidade'
 
 export type PeriodoRange = { inicio: string; fim: string }
 
@@ -17,8 +18,13 @@ export function formatarDataBR(d: string): string {
   return `${day}/${m}/${y}`
 }
 
-export function labelPeriodo(inicio: string, fim: string): string {
-  return `${formatarDataBR(inicio)} – ${formatarDataBR(fim)}`
+export function formatarDataLocalidade(d: string, localidade: Localidade = 'BR'): string {
+  const [y, m, day] = d.split('-')
+  return localidade === 'EUA' ? `${m}/${day}/${y}` : `${day}/${m}/${y}`
+}
+
+export function labelPeriodo(inicio: string, fim: string, localidade: Localidade = 'BR'): string {
+  return `${formatarDataLocalidade(inicio, localidade)} – ${formatarDataLocalidade(fim, localidade)}`
 }
 
 /** Converte YYYY-MM-DD para YYYY-MM */
@@ -60,8 +66,8 @@ export function listarMeses(inicio: string, fim: string): string[] {
   return result
 }
 
-export function hojeBR(): string {
-  return getHojeBR()
+export function hojeBR(localidade: Localidade = 'BR'): string {
+  return getHojeLocalidade(localidade)
 }
 
 export type PresetPeriodo =

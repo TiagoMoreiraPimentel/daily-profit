@@ -5,21 +5,16 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { readOfxFile, parseOfx, type OfxTransacao } from '@/lib/ofx'
+import { formatDateOnlyLocalidade, formatMoneyLocalidade, useLanguage } from '@/lib/i18n'
 
 type Carteira = { id: string; nome: string }
 type Categoria = { id: string; nome: string }
 
-function formatarMoeda(v: number) {
-  return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v)
-}
-
-function formatarDataBR(iso: string) {
-  const [y, m, d] = iso.split('-')
-  return `${d}/${m}/${y}`
-}
-
 export function ImportarOfx({ carteiras, categorias }: { carteiras: Carteira[]; categorias: Categoria[] }) {
   const router = useRouter()
+  const { locale, localidade } = useLanguage()
+  const formatarMoeda = (v: number) => formatMoneyLocalidade(v, localidade, locale)
+  const formatarDataLocalidade = (iso: string) => formatDateOnlyLocalidade(iso, localidade)
   const [aberto, setAberto] = useState(false)
   const [arquivoNome, setArquivoNome] = useState('')
   const [itens, setItens] = useState<OfxTransacao[]>([])
@@ -52,7 +47,7 @@ export function ImportarOfx({ carteiras, categorias }: { carteiras: Carteira[]; 
     if (!file) return
     try {
       const text = await readOfxFile(file)
-      const parsed = parseOfx(text)
+      const parsed = parseOfx(text, localidade)
       if (parsed.length === 0) {
         setErro('Não encontrei transações nesse OFX. Verifique se o arquivo é um extrato OFX válido (não OFC/CSV/PDF).')
         return
@@ -137,7 +132,7 @@ export function ImportarOfx({ carteiras, categorias }: { carteiras: Carteira[]; 
                 {resultado.periodo_importado && (
                   <div className="mt-2 flex items-center gap-2 flex-wrap">
                     <p className="text-xs text-emerald-700">
-                      Período: {formatarDataBR(resultado.periodo_importado.inicio)} até {formatarDataBR(resultado.periodo_importado.fim)}.
+                      Período: {formatarDataLocalidade(resultado.periodo_importado.inicio)} até {formatarDataLocalidade(resultado.periodo_importado.fim)}.
                     </p>
                     {resultado.inseridas > 0 && (
                       <>
@@ -233,7 +228,7 @@ export function ImportarOfx({ carteiras, categorias }: { carteiras: Carteira[]; 
                     <tbody className="divide-y divide-zinc-100">
                       {itens.slice(0, 200).map((t, i) => (
                         <tr key={`${t.external_id ?? 'semid'}-${i}`}>
-                          <td className="px-3 py-2 whitespace-nowrap text-zinc-600">{formatarDataBR(t.data)}</td>
+                          <td className="px-3 py-2 whitespace-nowrap text-zinc-600">{formatarDataLocalidade(t.data)}</td>
                           <td className="px-3 py-2 text-zinc-800 min-w-[180px]">
                             <input
                               value={t.descricao}

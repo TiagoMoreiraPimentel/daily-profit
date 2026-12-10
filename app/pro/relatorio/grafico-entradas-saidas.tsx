@@ -1,11 +1,6 @@
 'use client'
 
-function formatarMoeda(valor: number) {
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-  }).format(valor)
-}
+import { formatMoneyLocalidade, useLanguage } from '@/lib/i18n'
 
 export function GraficoEntradasSaidas({
   entradas,
@@ -14,6 +9,9 @@ export function GraficoEntradasSaidas({
   entradas: number
   saidas: number
 }) {
+  const { locale, localidade } = useLanguage()
+  const formatarMoeda = (valor: number) => formatMoneyLocalidade(valor, localidade, locale)
+
   const total = entradas + saidas
 
   if (total === 0) {

@@ -1,4 +1,6 @@
 import { cookies } from 'next/headers'
+import { createClient } from '@/lib/supabase-server'
+import { DEFAULT_LOCALIDADE, normalizeLocalidade, type Localidade } from './localidade'
 
 export type Locale = 'pt-BR' | 'en'
 export const DEFAULT_LOCALE: Locale = 'pt-BR'
@@ -14,5 +16,15 @@ export async function getLocale(): Promise<Locale> {
     return normalizeLocale(store.get(LOCALE_COOKIE)?.value)
   } catch {
     return DEFAULT_LOCALE
+  }
+}
+
+export async function getLocalidade(): Promise<Localidade> {
+  try {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    return normalizeLocalidade(user?.user_metadata?.localidade) ?? DEFAULT_LOCALIDADE
+  } catch {
+    return DEFAULT_LOCALIDADE
   }
 }
