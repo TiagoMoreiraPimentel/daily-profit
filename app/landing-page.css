@@ -315,6 +315,16 @@
   .landing-page .menu-aberto .nav-content .link-auth::after { content: none; }
   .landing-page .menu-aberto .nav-content .botao { display: flex; width: 100%; justify-content: center; margin-top: 0.55rem; padding-block: 0.9rem; font-size: 1rem; }
 
+  /* Mobile: todos os CTAs com a mesma largura.
+     308px é a maior largura atual de .botao (medida em viewport de 390px). */
+  .landing-page .botao { width: min(308px, 100%); flex-shrink: 0; margin-inline: auto; }
+  /* Dentro dos cards de plano, o botão ocupa a largura do card (sem estourar) */
+  .landing-page .plano .botao { width: calc(100% + 3rem); max-width: 308px; margin-inline: auto; }
+  /* Os dois cards de plano têm a mesma espessura de borda, para o botão não variar 2px */
+  .landing-page .plano.forte { border-width: 1px; }
+  /* Barra fixa inferior: o botão divide a linha com o texto, mantém o tamanho natural */
+  .landing-page .barra-fixa .botao { width: auto; margin-inline: 0; }
+
   .landing-page .faixa ul { grid-template-columns: 1fr 1fr; }
   .landing-page .floating-contact { display: none; }
   .landing-page .barra-fixa { display: flex; align-items: center; gap: 0.7rem; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--superficie); border-top: 1px solid var(--linha); padding: 0.7rem 16px calc(0.7rem + env(safe-area-inset-bottom)); }
