@@ -201,7 +201,6 @@ type LanguageContextValue = {
   locale: Locale
   setLocale: (locale: Locale) => void
   localidade: Localidade
-  setLocalidade: (localidade: Localidade) => void
   t: (key: string, params?: Record<string, string | number>) => string
 }
 
@@ -209,7 +208,6 @@ const LanguageContext = createContext<LanguageContextValue>({
   locale: DEFAULT_LOCALE,
   setLocale: () => {},
   localidade: DEFAULT_LOCALIDADE,
-  setLocalidade: () => {},
   t: (key) => key,
 })
 
@@ -221,6 +219,15 @@ function interpolate(template: string, params?: Record<string, string | number>)
   )
 }
 
+/** Páginas que já chegam localizadas do servidor declaram seu idioma no DOM. */
+function getDeclaredPageLocale(): Locale | null {
+  if (typeof document === 'undefined') return null
+  const value = document
+    .querySelector('[data-page-locale]')
+    ?.getAttribute('data-page-locale')
+  return value === 'en' || value === 'pt-BR' ? value : null
+}
+
 export function LanguageProvider({
   children,
   initialLocale = DEFAULT_LOCALE,
@@ -230,15 +237,9 @@ export function LanguageProvider({
 }) {
   const router = useRouter()
   const pathname = usePathname()
-  const isEnglishOnly =
-    pathname === '/' ||
-    pathname === '/login' ||
-    pathname === '/cadastro' ||
-    pathname === '/esqueci-senha' ||
-    pathname === '/atualizar-senha'
   const [locale, setLocaleState] = useState<Locale>(initialLocale)
   const [localidade, setLocalidadeState] = useState<Localidade>(DEFAULT_LOCALIDADE)
-  const activeLocale: Locale = isEnglishOnly ? 'en' : locale
+  const activeLocale: Locale = locale
 
   useEffect(() => {
     // Preferência salva no navegador (evita piscar português enquanto o perfil carrega).
@@ -307,13 +308,14 @@ export function LanguageProvider({
     const originalConfirm = window.confirm
     const originalPrompt = window.prompt
     const originalAlert = window.alert
+    const dialogLocale = getDeclaredPageLocale() ?? activeLocale
 
     window.confirm = (message?: string) =>
-      originalConfirm(translateString(message ?? '', activeLocale))
+      originalConfirm(translateString(message ?? '', dialogLocale))
     window.prompt = (message?: string, _default?: string) =>
-      originalPrompt(translateString(message ?? '', activeLocale), _default)
+      originalPrompt(translateString(message ?? '', dialogLocale), _default)
     window.alert = (message?: string) =>
-      originalAlert(translateString(message ?? '', activeLocale))
+      originalAlert(translateString(message ?? '', dialogLocale))
 
     return () => {
       window.confirm = originalConfirm
@@ -323,16 +325,28 @@ export function LanguageProvider({
   }, [activeLocale])
 
   const applyAndRender = useCallback(() => {
+    // Página já localizada no servidor (landing/auth): não traduzir de novo.
+    if (getDeclaredPageLocale()) return
     applyTranslations(activeLocale)
   }, [activeLocale])
 
   useEffect(() => {
-    document.documentElement.lang = activeLocale
+    const declared = getDeclaredPageLocale()
+    document.documentElement.lang = declared ?? activeLocale
+
+    if (declared) return
+
     applyTranslations(activeLocale)
 
     // Reaplica após React/Turbopack re-renderizar, sem interferir na hidratação inicial
     const observer = new MutationObserver(() => {
       if (applyingTranslation) return
+      // Página localizada pelo servidor pode chegar depois do primeiro efeito (streaming).
+      const declaredNow = getDeclaredPageLocale()
+      if (declaredNow) {
+        document.documentElement.lang = declaredNow
+        return
+      }
       applyTranslations(activeLocale)
     })
     observer.observe(document.body, {
@@ -344,7 +358,7 @@ export function LanguageProvider({
     })
 
     return () => observer.disconnect()
-  }, [activeLocale])
+  }, [activeLocale, pathname])
 
   useEffect(() => {
     // Reaplica quando `locale` muda mesmo que `applyTranslations` tenha sido chamado
@@ -354,9 +368,8 @@ export function LanguageProvider({
   const setLocale = useCallback(
     (next: Locale) => {
       const normalized = normalizeLocale(next)
-      const renderedLocale: Locale = isEnglishOnly ? 'en' : normalized
       setLocaleState(normalized)
-      document.documentElement.lang = renderedLocale
+      document.documentElement.lang = normalized
       try {
         localStorage.setItem(LOCALE_STORAGE_KEY, normalized)
       } catch {
@@ -376,29 +389,12 @@ export function LanguageProvider({
 
       // Re-render server components com a nova cookie
       router.refresh()
-      // Reaplica no DOM após paint
-      queueMicrotask(() => applyTranslations(renderedLocale))
+      // Reaplica no DOM após paint (quando a página não é localizada pelo servidor)
+      queueMicrotask(() => {
+        if (!getDeclaredPageLocale()) applyTranslations(normalized)
+      })
     },
-    [router, isEnglishOnly, precisaPerfil]
-  )
-
-  const setLocalidade = useCallback(
-    async (next: Localidade) => {
-      const normalized = normalizeLocalidade(next)
-      setLocalidadeState(normalized)
-      try {
-        const res = await fetch('/api/perfil', {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ localidade: normalized }),
-        })
-        if (!res.ok) throw new Error('Não foi possível salvar a localidade.')
-      } catch (error) {
-        console.error('Erro ao salvar localidade:', error)
-      }
-      router.refresh()
-    },
-    [router]
+    [router, precisaPerfil]
   )
 
   const value = useMemo<LanguageContextValue>(() => {
@@ -406,10 +402,9 @@ export function LanguageProvider({
       locale: activeLocale,
       setLocale,
       localidade,
-      setLocalidade,
       t: (key, params) => interpolate(translateString(key, activeLocale), params),
     }
-  }, [activeLocale, setLocale, localidade, setLocalidade])
+  }, [activeLocale, setLocale, localidade])
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>
 }

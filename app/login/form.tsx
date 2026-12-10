@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { LOCALE_COOKIE, LOCALE_STORAGE_KEY } from '@/lib/i18n'
+import { getLoginCopy } from '@/lib/auth-copy'
+import type { Localidade } from '@/lib/localidade'
 import {
   Card,
   CardContent,
@@ -17,9 +19,10 @@ import {
   CardFooter,
 } from '@/components/ui/card'
 
-export function LoginForm() {
+export function LoginForm({ localidade }: { localidade: Localidade }) {
   const router = useRouter()
   const supabase = createClient()
+  const c = getLoginCopy(localidade)
 
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
@@ -38,13 +41,13 @@ export function LoginForm() {
 
     if (error) {
       if (error.message.includes('Email not confirmed')) {
-        setErro('Your email has not been confirmed yet. Please check your inbox.')
+        setErro(c.erroNaoConfirmado)
       } else if (error.message.includes('Invalid login credentials')) {
-        setErro('Incorrect email or password. Please try again.')
+        setErro(c.erroCredenciais)
       } else if (error.message.includes('Too many requests')) {
-        setErro('Too many attempts. Please wait a few minutes and try again.')
+        setErro(c.erroMuitasTentativas)
       } else {
-        setErro(`Sign-in error: ${error.message}`)
+        setErro(c.erroGenerico(error.message))
       }
       setLoading(false)
       return
@@ -75,8 +78,8 @@ export function LoginForm() {
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
-        <CardTitle>Sign in to Daily Profit</CardTitle>
-        <CardDescription>Access your account</CardDescription>
+        <CardTitle>{c.title}</CardTitle>
+        <CardDescription>{c.description}</CardDescription>
       </CardHeader>
 
       <form onSubmit={handleLogin}>
@@ -88,26 +91,26 @@ export function LoginForm() {
           )}
 
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{c.email}</Label>
             <Input
               id="email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@email.com"
+              placeholder={c.emailPlaceholder}
               required
               disabled={loading}
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="senha">Password</Label>
+            <Label htmlFor="senha">{c.password}</Label>
             <Input
               id="senha"
               type="password"
               value={senha}
               onChange={(e) => setSenha(e.target.value)}
-              placeholder="Your password"
+              placeholder={c.passwordPlaceholder}
               required
               disabled={loading}
             />
@@ -121,20 +124,20 @@ export function LoginForm() {
             className="w-full"
             disabled={loading}
           >
-            {loading ? 'Signing in...' : 'Sign in'}
+            {loading ? c.signingIn : c.signIn}
           </Button>
 
           <Link
             href="/esqueci-senha"
             className="text-sm text-zinc-500 hover:text-zinc-900 hover:underline"
           >
-            Forgot my password
+            {c.forgot}
           </Link>
 
           <p className="text-sm text-zinc-500 text-center">
-            Don&apos;t have an account?{' '}
+            {c.noAccount}{' '}
             <Link href="/cadastro" className="text-emerald-600 font-medium hover:underline">
-              Create account
+              {c.createAccount}
             </Link>
           </p>
         </CardFooter>

@@ -76,6 +76,7 @@ export async function seedCategoriasPadrao(
  * Renomeia as categorias padrão do tenant para o idioma da localidade.
  * O mapa de tradução vem da própria tabela `categorias_padrao`.
  * Idempotente: na segunda execução não encontra nomes para trocar.
+ * Usado no dashboard para manter as categorias no idioma da conta.
  */
 export async function localizarCategoriasPadrao(
   supabase: SupabaseClient,

@@ -2,17 +2,24 @@ import { Suspense } from 'react'
 import { connection } from 'next/server'
 import type { Metadata } from 'next'
 import { LoginForm } from './form'
+import { getLocalidadeDoRequest } from '@/lib/localidade-servidor'
+import { authLocale, getLoginCopy } from '@/lib/auth-copy'
 
-export const metadata: Metadata = {
-  title: 'Sign in',
-  description: 'Access your Daily Profit account.',
-  alternates: {
-    canonical: '/login',
-  },
-  robots: {
-    index: false,
-    follow: true,
-  },
+export async function generateMetadata(): Promise<Metadata> {
+  const localidade = await getLocalidadeDoRequest()
+  const c = getLoginCopy(localidade)
+
+  return {
+    title: c.signIn,
+    description: c.description,
+    alternates: {
+      canonical: '/login',
+    },
+    robots: {
+      index: false,
+      follow: true,
+    },
+  }
 }
 
 export default function LoginPage() {
@@ -25,10 +32,14 @@ export default function LoginPage() {
 
 async function LoginContent() {
   await connection()
+  const localidade = await getLocalidadeDoRequest()
 
   return (
-    <div className="min-h-screen bg-zinc-50 flex items-center justify-center p-4">
-      <LoginForm />
+    <div
+      data-page-locale={authLocale(localidade)}
+      className="min-h-screen bg-zinc-50 flex items-center justify-center p-4"
+    >
+      <LoginForm localidade={localidade} />
     </div>
   )
 }

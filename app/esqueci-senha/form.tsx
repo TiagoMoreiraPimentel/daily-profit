@@ -6,10 +6,13 @@ import { createClient } from '@/lib/supabase-browser'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { getEsqueciSenhaCopy } from '@/lib/auth-copy'
+import type { Localidade } from '@/lib/localidade'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card'
 
-export function EsqueciSenhaForm() {
+export function EsqueciSenhaForm({ localidade }: { localidade: Localidade }) {
   const supabase = createClient()
+  const c = getEsqueciSenhaCopy(localidade)
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [mensagem, setMensagem] = useState<string | null>(null)
@@ -19,11 +22,11 @@ export function EsqueciSenhaForm() {
     setLoading(true)
     setMensagem(null)
 
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/atualizar-senha`,
     })
 
-    setMensagem('If this email is registered, we sent you a link to reset your password.')
+    setMensagem(c.sent)
     setLoading(false)
   }
 
@@ -31,8 +34,8 @@ export function EsqueciSenhaForm() {
     <div className="min-h-screen flex items-center justify-center bg-zinc-50 p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>Reset password</CardTitle>
-          <CardDescription>Enter your email to receive a reset link</CardDescription>
+          <CardTitle>{c.title}</CardTitle>
+          <CardDescription>{c.description}</CardDescription>
         </CardHeader>
 
         <form onSubmit={handleEnviar}>
@@ -44,7 +47,7 @@ export function EsqueciSenhaForm() {
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{c.email}</Label>
               <Input
                 id="email"
                 type="email"
@@ -58,12 +61,12 @@ export function EsqueciSenhaForm() {
 
           <CardFooter className="flex-col gap-4">
             <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? 'Sending...' : 'Send link'}
+              {loading ? c.sending : c.sendLink}
             </Button>
             <p className="text-sm text-zinc-500 text-center">
-              Remembered your password?{' '}
+              {c.remembered}{' '}
               <Link href="/login" className="text-zinc-900 font-medium hover:underline">
-                Sign in
+                {c.signIn}
               </Link>
             </p>
           </CardFooter>

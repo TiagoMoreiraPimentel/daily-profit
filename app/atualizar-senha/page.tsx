@@ -1,6 +1,19 @@
 import { Suspense } from 'react'
 import { connection } from 'next/server'
+import type { Metadata } from 'next'
 import { AtualizarSenhaForm } from './form'
+import { getLocalidadeDoRequest } from '@/lib/localidade-servidor'
+import { authLocale, getAtualizarSenhaCopy } from '@/lib/auth-copy'
+
+export async function generateMetadata(): Promise<Metadata> {
+  const localidade = await getLocalidadeDoRequest()
+  const c = getAtualizarSenhaCopy(localidade)
+  return {
+    title: c.title,
+    description: c.description,
+    robots: { index: false, follow: true },
+  }
+}
 
 export default function AtualizarSenhaPage() {
   return (
@@ -12,6 +25,11 @@ export default function AtualizarSenhaPage() {
 
 async function AtualizarSenhaContent() {
   await connection()
+  const localidade = await getLocalidadeDoRequest()
 
-  return <AtualizarSenhaForm />
+  return (
+    <div data-page-locale={authLocale(localidade)}>
+      <AtualizarSenhaForm localidade={localidade} />
+    </div>
+  )
 }

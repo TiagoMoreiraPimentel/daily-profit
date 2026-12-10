@@ -6,11 +6,14 @@ import { createClient } from '@/lib/supabase-browser'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { getAtualizarSenhaCopy } from '@/lib/auth-copy'
+import type { Localidade } from '@/lib/localidade'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card'
 
-export function AtualizarSenhaForm() {
+export function AtualizarSenhaForm({ localidade }: { localidade: Localidade }) {
   const router = useRouter()
   const supabase = createClient()
+  const c = getAtualizarSenhaCopy(localidade)
   const [senha, setSenha] = useState('')
   const [confirmar, setConfirmar] = useState('')
   const [loading, setLoading] = useState(false)
@@ -30,12 +33,12 @@ export function AtualizarSenhaForm() {
     setErro(null)
 
     if (senha.length < 6) {
-      setErro('Password must be at least 6 characters.')
+      setErro(c.erroSenhaCurta)
       return
     }
 
     if (senha !== confirmar) {
-      setErro('Passwords do not match.')
+      setErro(c.erroNaoCoincide)
       return
     }
 
@@ -44,7 +47,7 @@ export function AtualizarSenhaForm() {
     const { error } = await supabase.auth.updateUser({ password: senha })
 
     if (error) {
-      setErro('Invalid or expired link. Please request a new recovery link.')
+      setErro(c.erroLinkInvalido)
       setLoading(false)
       return
     }
@@ -61,8 +64,8 @@ export function AtualizarSenhaForm() {
     <div className="min-h-screen flex items-center justify-center bg-zinc-50 p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>Set a new password</CardTitle>
-          <CardDescription>Choose a new password for your account</CardDescription>
+          <CardTitle>{c.title}</CardTitle>
+          <CardDescription>{c.description}</CardDescription>
         </CardHeader>
 
         <form onSubmit={handleAtualizar}>
@@ -75,25 +78,25 @@ export function AtualizarSenhaForm() {
 
             {sucesso && (
               <div className="bg-green-50 border border-green-200 text-green-700 text-sm p-3 rounded">
-                ✅ Password updated! Redirecting to sign in...
+                ✅ {c.success}
               </div>
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="senha">New password</Label>
+              <Label htmlFor="senha">{c.newPassword}</Label>
               <Input
                 id="senha"
                 type="password"
                 value={senha}
                 onChange={(e) => setSenha(e.target.value)}
-                placeholder="At least 6 characters"
+                placeholder={c.passwordPlaceholder}
                 required
                 disabled={loading || sucesso}
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="confirmar">Confirm new password</Label>
+              <Label htmlFor="confirmar">{c.confirmPassword}</Label>
               <Input
                 id="confirmar"
                 type="password"
@@ -107,7 +110,7 @@ export function AtualizarSenhaForm() {
 
           <CardFooter>
             <Button type="submit" className="w-full" disabled={loading || sucesso}>
-              {loading ? 'Updating...' : 'Update password'}
+              {loading ? c.updating : c.updatePassword}
             </Button>
           </CardFooter>
         </form>

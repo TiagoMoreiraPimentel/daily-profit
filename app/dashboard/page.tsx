@@ -153,7 +153,9 @@ async function DashboardContent({
   const proximos30 = proxOcorrencias
 
   const ehSuper = plano === 'super'
-  const ehPro = plano === 'pro'
+  // Durante o teste o acesso é completo, mas a pessoa ainda não é assinante.
+  const emTeste = !!accessStatus.trial_active
+  const ehPro = plano === 'pro' && !emTeste
   const ehFree = !accessStatus.acesso_ativo
 
   return (
@@ -172,12 +174,14 @@ async function DashboardContent({
             className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full ${
               ehSuper
                 ? 'bg-violet-100 text-violet-700'
+                : emTeste
+                ? 'bg-amber-100 text-amber-700'
                 : ehPro
                 ? 'bg-emerald-100 text-emerald-700'
                 : 'bg-zinc-100 text-zinc-600'
             }`}
           >
-            {ehSuper ? '⭐ Super' : ehPro ? '⭐ Pro' : 'Acesso pendente'}
+            {ehSuper ? '⭐ Super' : emTeste ? '⏳ Teste grátis' : ehPro ? '⭐ Pro' : 'Acesso pendente'}
           </span>
           {ehFree && <AssinarButton />}
         </div>

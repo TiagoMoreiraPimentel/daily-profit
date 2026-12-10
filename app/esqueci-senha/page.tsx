@@ -1,6 +1,19 @@
 import { Suspense } from 'react'
 import { connection } from 'next/server'
+import type { Metadata } from 'next'
 import { EsqueciSenhaForm } from './form'
+import { getLocalidadeDoRequest } from '@/lib/localidade-servidor'
+import { authLocale, getEsqueciSenhaCopy } from '@/lib/auth-copy'
+
+export async function generateMetadata(): Promise<Metadata> {
+  const localidade = await getLocalidadeDoRequest()
+  const c = getEsqueciSenhaCopy(localidade)
+  return {
+    title: c.title,
+    description: c.description,
+    robots: { index: false, follow: true },
+  }
+}
 
 export default function EsqueciSenhaPage() {
   return (
@@ -12,5 +25,10 @@ export default function EsqueciSenhaPage() {
 
 async function EsqueciSenhaContent() {
   await connection()
-  return <EsqueciSenhaForm />
+  const localidade = await getLocalidadeDoRequest()
+  return (
+    <div data-page-locale={authLocale(localidade)}>
+      <EsqueciSenhaForm localidade={localidade} />
+    </div>
+  )
 }

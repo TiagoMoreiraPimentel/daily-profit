@@ -9,7 +9,6 @@ import { ThemeToggle } from '@/components/theme-toggle'
 import { LanguageToggle } from '@/components/language-toggle'
 import { formatMoneyLocalidade, useLanguage } from '@/lib/i18n'
 import { parseOfxAmountEUA } from '@/lib/ofx'
-import { LOCALIDADES, type Localidade } from '@/lib/localidade'
 
 type Categoria = {
   id: string
@@ -108,15 +107,13 @@ export function ConfiguracoesContent() {
 // APARÊNCIA
 // =====================================================
 function AparenciaPanel() {
-  const { localidade, setLocalidade } = useLanguage()
-
   return (
     <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6 max-w-2xl">
       <h2 className="text-lg font-semibold text-zinc-900 mb-1">
         Aparência
       </h2>
       <p className="text-sm text-zinc-500 mb-6">
-        Escolha tema claro/escuro, idioma, localidade, moeda e formato de data.
+        Escolha tema claro/escuro, idioma, moeda e formato de data.
       </p>
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-6 md:flex-row md:items-start">
@@ -126,26 +123,6 @@ function AparenciaPanel() {
           <div className="flex-1">
             <LanguageToggle />
           </div>
-        </div>
-        <div className="max-w-sm">
-          <label htmlFor="localidade" className="text-sm font-medium text-zinc-700">
-            Localidade
-          </label>
-          <select
-            id="localidade"
-            value={localidade}
-            onChange={(e) => setLocalidade(e.target.value as Localidade)}
-            className="mt-2 flex h-11 w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
-          >
-            {LOCALIDADES.map((item) => (
-              <option key={item.value} value={item.value}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-          <p className="mt-2 text-xs text-zinc-500">
-            BR usa BRL + datas brasileiras. EUA usa USD + datas americanas.
-          </p>
         </div>
       </div>
     </div>

@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
 import { normalizeLocalidade } from '@/lib/localidade'
-import { localizarCategoriasPadrao } from '@/lib/categorias-localidade'
 
 export async function PATCH(request: Request) {
   try {
@@ -22,10 +21,9 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: 'Tenant não encontrado' }, { status: 404 })
     }
 
-    const { nome_negocio, tipo, localidade, idioma } = await request.json() as {
+    const { nome_negocio, tipo, idioma } = await request.json() as {
       nome_negocio?: string
       tipo?: string
-      localidade?: string
       idioma?: string
     }
 
@@ -58,9 +56,6 @@ export async function PATCH(request: Request) {
     }
 
     const metadata: Record<string, string> = {}
-    if (localidade !== undefined) {
-      metadata.localidade = normalizeLocalidade(localidade)
-    }
     if (idioma !== undefined) {
       metadata.idioma = idioma === 'en' ? 'en' : 'pt-BR'
     }
@@ -71,15 +66,6 @@ export async function PATCH(request: Request) {
         console.error('Erro ao atualizar preferências do perfil:', error)
         return NextResponse.json({ error: 'Erro ao salvar preferências' }, { status: 500 })
       }
-    }
-
-    // Ao trocar a localidade, mantém as categorias padrão no idioma escolhido.
-    if (localidade !== undefined) {
-      await localizarCategoriasPadrao(
-        supabase,
-        profile.tenant_id,
-        normalizeLocalidade(localidade)
-      )
     }
 
     return NextResponse.json({ ok: true })

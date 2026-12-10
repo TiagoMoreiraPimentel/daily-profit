@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase-server'
 import { getStatusPlano } from '@/lib/plano'
 import { getLocalidade } from '@/lib/i18n-server'
 import { formatDateOnlyLocalidade, type Localidade } from '@/lib/localidade'
+import { AssinarButton } from './assinar-button'
 
 function formatarData(dataISO: string | null, localidade: Localidade = 'BR') {
   if (!dataISO) return null
@@ -56,6 +57,9 @@ export async function AssinaturaInfo() {
         <p className="text-xs text-emerald-700 mt-1">
           {dias} dia{dias === 1 ? '' : 's'} restante{dias === 1 ? '' : 's'}. Todas as funcionalidades liberadas por 7 dias.
         </p>
+        <div className="mt-3 max-w-xs">
+          <AssinarButton />
+        </div>
       </div>
     )
   }

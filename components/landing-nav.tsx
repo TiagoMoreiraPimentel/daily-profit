@@ -3,8 +3,12 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { ThemeToggle } from '@/components/theme-toggle'
+import { getLandingCopy } from '@/components/landing-copy'
+import type { Localidade } from '@/lib/localidade'
 
-export function LandingNav({ logado }: { logado: boolean }) {
+export function LandingNav({ logado, localidade }: { logado: boolean; localidade: Localidade }) {
+  const c = getLandingCopy(localidade)
+  const locale = localidade === 'EUA' ? 'en' : 'pt-BR'
   const [menuOpen, setMenuOpen] = useState(false)
   const navRef = useRef<HTMLElement | null>(null)
   const close = () => setMenuOpen(false)
@@ -33,38 +37,42 @@ export function LandingNav({ logado }: { logado: boolean }) {
   }, [menuOpen])
 
   return (
-    <nav ref={navRef} aria-label="Sections" className={menuOpen ? 'menu-aberto' : undefined}>
+    <nav
+      ref={navRef}
+      aria-label={c.nav.secoes}
+      className={menuOpen ? 'menu-aberto' : undefined}
+    >
       <div className="nav-content" id="landing-mobile-menu">
         <Link className="link" href="#como-funciona" onClick={close}>
-          How it works
+          {c.nav.comoFunciona}
         </Link>
         <Link className="link" href="#recursos" onClick={close}>
-          Features
+          {c.nav.recursos}
         </Link>
         <Link className="link" href="#depoimentos" onClick={close}>
-          Client stories
+          {c.nav.depoimentos}
         </Link>
         <Link className="link" href="#planos" onClick={close}>
-          Plans
+          {c.nav.planos}
         </Link>
 
         {logado ? (
           <Link className="link link-auth" href="/dashboard" onClick={close}>
-            Dashboard
+            {c.nav.painel}
           </Link>
         ) : (
           <Link className="link link-auth" href="/login" onClick={close}>
-            Sign in
+            {c.nav.entrar}
           </Link>
         )}
 
         <Link className="botao botao-verde" href={logado ? '/dashboard' : '/cadastro'} onClick={close}>
-          {logado ? 'Go to dashboard' : 'Create account'}
+          {logado ? c.nav.irParaPainel : c.nav.criarConta}
         </Link>
       </div>
 
-      <div className="nav-preferences" aria-label="Preferences">
-        <ThemeToggle compact />
+      <div className="nav-preferences" aria-label={c.nav.preferencias}>
+        <ThemeToggle compact locale={locale} />
       </div>
 
       <button
@@ -72,7 +80,7 @@ export function LandingNav({ logado }: { logado: boolean }) {
         className="menu-toggle"
         aria-expanded={menuOpen}
         aria-controls="landing-mobile-menu"
-        aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+        aria-label={menuOpen ? c.nav.fecharMenu : c.nav.abrirMenu}
         onClick={() => setMenuOpen((v) => !v)}
       >
         <span className="menu-icon" aria-hidden="true">
@@ -80,7 +88,7 @@ export function LandingNav({ logado }: { logado: boolean }) {
           <span />
           <span />
         </span>
-        <span className="menu-label">{menuOpen ? 'Close' : 'Menu'}</span>
+        <span className="menu-label">{menuOpen ? c.nav.fechar : c.nav.menu}</span>
       </button>
     </nav>
   )

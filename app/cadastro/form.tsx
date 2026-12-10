@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { LOCALE_COOKIE, LOCALE_STORAGE_KEY } from '@/lib/i18n'
+import { getCadastroCopy } from '@/lib/auth-copy'
+import type { Localidade } from '@/lib/localidade'
 import {
   Card,
   CardContent,
@@ -17,15 +19,15 @@ import {
   CardFooter,
 } from '@/components/ui/card'
 
-export function CadastroForm() {
+export function CadastroForm({ localidadeDetectada }: { localidadeDetectada: Localidade }) {
   const router = useRouter()
   const supabase = createClient()
+  const c = getCadastroCopy(localidadeDetectada)
 
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [nomeNegocio, setNomeNegocio] = useState('')
   const [tipo, setTipo] = useState('autonomo')
-  const [localidade, setLocalidade] = useState('BR')
   const [loading, setLoading] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [sucesso, setSucesso] = useState<string | null>(null)
@@ -37,7 +39,7 @@ export function CadastroForm() {
     setSucesso(null)
 
     if (senha.length < 6) {
-      setErro('A senha precisa ter pelo menos 6 caracteres.')
+      setErro(c.erroSenhaCurta)
       setLoading(false)
       return
     }
@@ -49,39 +51,36 @@ export function CadastroForm() {
         data: {
           nome_negocio: nomeNegocio,
           tipo: tipo,
-          localidade: localidade,
-          idioma: localidade === 'EUA' ? 'en' : 'pt-BR',
+          localidade: localidadeDetectada,
+          idioma: localidadeDetectada === 'EUA' ? 'en' : 'pt-BR',
         },
       },
     })
 
     if (error) {
       if (error.message.includes('already registered')) {
-        setErro('This email is already registered. Try signing in.')
+        setErro(c.erroEmailRegistrado)
       } else if (error.message.includes('invalid email')) {
-        setErro('Invalid email. Please check and try again.')
+        setErro(c.erroEmailInvalido)
       } else {
-        setErro(`Error creating account: ${error.message}`)
+        setErro(c.erroGenerico(error.message))
       }
       setLoading(false)
       return
     }
 
     if (data.user && !data.session) {
-      setSucesso(
-        'Account created! Check your email to confirm your signup before signing in.'
-      )
+      setSucesso(c.sucessoConfirmeEmail)
       setEmail('')
       setSenha('')
       setNomeNegocio('')
       setTipo('autonomo')
-      setLocalidade('BR')
       setLoading(false)
       return
     }
 
     if (data.session) {
-      const idiomaInicial = localidade === 'EUA' ? 'en' : 'pt-BR'
+      const idiomaInicial = localidadeDetectada === 'EUA' ? 'en' : 'pt-BR'
       try {
         localStorage.setItem(LOCALE_STORAGE_KEY, idiomaInicial)
       } catch {
@@ -93,7 +92,6 @@ export function CadastroForm() {
       setSenha('')
       setNomeNegocio('')
       setTipo('autonomo')
-      setLocalidade('BR')
       router.push('/dashboard')
       router.refresh()
     }
@@ -102,10 +100,8 @@ export function CadastroForm() {
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
-        <CardTitle>Create your Daily Profit account</CardTitle>
-        <CardDescription>
-          Start understanding how much you really earn per day
-        </CardDescription>
+        <CardTitle>{c.title}</CardTitle>
+        <CardDescription>{c.description}</CardDescription>
       </CardHeader>
 
       <form onSubmit={handleCadastro}>
@@ -123,19 +119,19 @@ export function CadastroForm() {
           )}
 
           <div className="space-y-2">
-            <Label htmlFor="nomeNegocio">Your business name</Label>
+            <Label htmlFor="nomeNegocio">{c.businessName}</Label>
             <Input
               id="nomeNegocio"
               value={nomeNegocio}
               onChange={(e) => setNomeNegocio(e.target.value)}
-              placeholder="e.g. John's Barbershop"
+              placeholder={c.businessPlaceholder}
               required
               disabled={loading}
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="tipo">Type</Label>
+            <Label htmlFor="tipo">{c.type}</Label>
             <select
               id="tipo"
               value={tipo}
@@ -143,29 +139,15 @@ export function CadastroForm() {
               disabled={loading}
               className="flex h-11 w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent disabled:opacity-50"
             >
-              <option value="autonomo">Freelancer</option>
-              <option value="mei">Small business (MEI)</option>
-              <option value="informal">Informal</option>
-              <option value="outro">Other</option>
+              <option value="autonomo">{c.tipos.autonomo}</option>
+              <option value="mei">{c.tipos.mei}</option>
+              <option value="informal">{c.tipos.informal}</option>
+              <option value="outro">{c.tipos.outro}</option>
             </select>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="localidade">Region</Label>
-            <select
-              id="localidade"
-              value={localidade}
-              onChange={(e) => setLocalidade(e.target.value)}
-              disabled={loading}
-              className="flex h-11 w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent disabled:opacity-50"
-            >
-              <option value="BR">Brazil (BR)</option>
-              <option value="EUA">United States (USA)</option>
-            </select>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{c.email}</Label>
             <Input
               id="email"
               type="email"
@@ -178,13 +160,13 @@ export function CadastroForm() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="senha">Password</Label>
+            <Label htmlFor="senha">{c.password}</Label>
             <Input
               id="senha"
               type="password"
               value={senha}
               onChange={(e) => setSenha(e.target.value)}
-              placeholder="At least 6 characters"
+              placeholder={c.passwordPlaceholder}
               minLength={6}
               required
               disabled={loading}
@@ -199,12 +181,12 @@ export function CadastroForm() {
             className="w-full"
             disabled={loading}
           >
-            {loading ? 'Creating account...' : 'Create account'}
+            {loading ? c.creatingAccount : c.createAccount}
           </Button>
           <p className="text-sm text-zinc-500 text-center">
-            Already have an account?{' '}
+            {c.haveAccount}{' '}
             <Link href="/login" className="text-emerald-600 font-medium hover:underline">
-              Sign in
+              {c.signIn}
             </Link>
           </p>
         </CardFooter>

@@ -13,10 +13,16 @@ function applyTheme(theme: Theme) {
   localStorage.setItem('theme', theme)
 }
 
-export function ThemeToggle({ compact = false }: { compact?: boolean }) {
+export function ThemeToggle({
+  compact = false,
+  locale,
+}: {
+  compact?: boolean
+  locale?: 'pt-BR' | 'en'
+}) {
   const [theme, setTheme] = useState<Theme>('light')
   const pathname = usePathname()
-  const forceEnglish = pathname === '/'
+  const forceEnglish = locale ? locale === 'en' : pathname === '/'
 
   useEffect(() => {
     if (typeof window === 'undefined') return

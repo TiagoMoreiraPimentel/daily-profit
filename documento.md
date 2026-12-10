@@ -99,6 +99,9 @@ app/
   robots.ts sitemap.ts opengraph-image.tsx twitter-image.tsx
 lib/
   localidade.ts              # tipos + formatadores puros (server-safe)
+  deteccao-localidade.ts     # detecta BR/EUA por headers do request
+  localidade-servidor.ts     # getLocalidadeDoRequest() (usa next/headers)
+  auth-copy.ts               # textos PT/EN de login, cadastro e senha
   i18n.tsx                   # provider client + motor de tradução DOM
   i18n-server.ts             # getLocale/getLocalidade no server
   i18n-pure.ts
@@ -144,10 +147,10 @@ proxy.ts                     # proteção de rotas (Next 16 middleware)
 - Telas internas exibem:
   - BR: `R$ 19,90/mês`
   - EUA: `$19.90/month`
-- Landing (em inglês) exibe:
-  - Mensal: **$19.90 per month**
-  - Anual: **$97.90 per year**
-- ⚠️ O plano anual **não existe** no fluxo de cobrança do app (WhatsApp/manual). A landing está em USD; o app BR mostra BRL. Alinhamento pendente (seção 13).
+- Landing (localizada pelo visitante) exibe:
+  - BR: Mensal **R$ 19,90 por mês**; Anual **R$ 97,90 por ano**
+  - EUA: Mensal **$19.90 per month**; Anual **$97.90 per year**
+- ⚠️ O plano anual **não existe** no fluxo de cobrança do app (WhatsApp/manual). A landing mostra USD para EUA e BRL para BR (mesmo número, sem FX); alinhamento do plano anual segue pendente (seção 13).
 
 ### 4.3 Fluxo de assinatura (WhatsApp)
 
@@ -197,16 +200,15 @@ proxy.ts                     # proteção de rotas (Next 16 middleware)
 
 ### 5.3 Coleta e sincronização
 
-- **Cadastro** (`/cadastro`): select “Region” (BR/EUA); envia `localidade` + `idioma`.
+- **Cadastro** (`/cadastro`): não há campo de região; a localidade vem da detecção do visitante (seção 5.8) e é enviada em `localidade` + `idioma`.
 - **Login**: após autenticar, lê `/api/perfil` e grava cookie/localStorage com o idioma do perfil.
 - **App autenticado**: `LanguageProvider` sincroniza `localidade`/`idioma` via `/api/perfil` em `/dashboard`, `/pro/*`, `/configuracoes`, `/admin`.
-- **Configurações → Aparência**: troca de tema, idioma e localidade.
+- **Configurações → Aparência**: troca de tema e idioma (a localidade **não** é mais editável ali; é definida no cadastro).
   - Trocar idioma grava `idioma` no perfil.
-  - Trocar localidade grava `localidade` e **renomeia as categorias padrão** do tenant (PT ↔ EN).
 
-### 5.4 Inglês forçado
+### 5.4 Idioma das páginas públicas
 
-Estas rotas são sempre renderizadas em inglês, independentemente do idioma salvo:
+As páginas públicas seguem a localidade detectada do visitante (seção 5.8), sem exigir login:
 
 - `/` (landing)
 - `/login`
@@ -214,7 +216,7 @@ Estas rotas são sempre renderizadas em inglês, independentemente do idioma sal
 - `/esqueci-senha`
 - `/atualizar-senha`
 
-O seletor de idioma **continua disponível** dentro do app (Configurações → Aparência).
+BR → português; EUA → inglês. As telas de auth são renderizadas no servidor já no idioma correto (`lib/auth-copy.ts` + `data-page-locale`) e o motor de tradução do DOM não atua nelas. O seletor de idioma **continua disponível** dentro do app (Configurações → Aparência) para usuários logados.
 
 ### 5.5 Formatadores
 
@@ -250,6 +252,23 @@ Aplicado em: navegador de data do dashboard, filtro de período do relatório, f
   - a lista ativa de recorrentes (`app/pro/recorrentes/lista.tsx`) usa `getHojeBR()` como data padrão do lançamento
 - No `/admin`, a exibição de datas já usa a localidade de cada tenant; porém o input de edição de vencimento ainda é nativo e o alerta de confirmação formata em BR.
 - Não há teste com arquivo OFX real de banco americano; os testes com EUA são sintéticos.
+
+### 5.8 Detecção de localidade das páginas públicas (sem cadastro)
+
+Landing e telas de auth rodam para visitantes sem conta, então não há `user_metadata` para consultar. A localidade é inferida por request, no servidor (`lib/localidade-servidor.ts` + `lib/deteccao-localidade.ts`):
+
+1. **Geografia do IP** pelo header da hospedagem: `x-vercel-ip-country` (Vercel) ou `cf-ipcountry` (Cloudflare). `BR` → Brasil; `US` → EUA.
+2. Sem geografia, **idioma do navegador** (`Accept-Language`): `pt*` → Brasil; `en*` → EUA.
+3. Outros países/idiomas → inglês (EUA) como padrão.
+
+Resultado:
+- **BR:** pt-BR, valores em BRL (`R$ 19,90/mês`, `R$ 97,90/ano`), ilustrações e bancos brasileiros; login/cadastro/recuperação de senha em português.
+- **EUA:** inglês, valores em USD (`$19.90/month`, `$97.90/year`); telas de auth em inglês.
+- Sem conversão FX: o número é o mesmo nas duas moedas, igual ao app.
+- A localidade detectada é gravada no cadastro, sem campo de seleção de região.
+- As páginas são renderizadas no servidor já no idioma detectado; o motor de tradução do DOM não atua nelas (`data-page-locale`).
+- A detecção não é persistida: cada visita é recalculada a partir do request. Após o cadastro, vale o `localidade` gravado no perfil.
+- Textos bilíngues em `components/landing-copy.ts` (landing) e `lib/auth-copy.ts` (auth); o `ThemeToggle` da landing recebe o idioma via prop.
 
 ---
 
@@ -314,7 +333,7 @@ Aplicado em: navegador de data do dashboard, filtro de período do relatório, f
 - Busca por negócio, e-mail ou localidade.
 
 ### 6.9 Landing e divulgação
-- Landing em inglês na raiz, com seções: como funciona, recursos, carteiras, histórias (fictícias, sinalizadas), planos, FAQ e CTA.
+- Landing na raiz, no idioma da localidade detectada do visitante (BR: pt-BR/BRL; EUA: en/USD), com seções: como funciona, recursos, carteiras, histórias (fictícias, sinalizadas), planos, FAQ e CTA.
 - WhatsApp flutuante na landing (inferior esquerdo) e no app (superior direito).
 - `/divulgar`: banner 1080×1920 para Status/Stories.
 - `/termos` e `/privacidade`: páginas públicas em português, ainda em construção.
@@ -406,7 +425,7 @@ delete from public.categorias_padrao where nome = 'Lazer';
 
 **Como aplica:**
 - **Novo cadastro:** trigger copia a tabela; `localidade='EUA'` usa `nome_en`, senão `nome`.
-- **Troca de localidade:** `localizarCategoriasPadrao` renomeia apenas categorias cujo nome bate com `nome`/`nome_en`; categorias personalizadas ficam intactas e não há duplicação.
+- **Localidade definida no cadastro:** não há troca de localidade no app. O dashboard mantém as categorias padrão no idioma da conta com `localizarCategoriasPadrao` (idempotente); o reset as recria no idioma da localidade.
 - **Reset da conta:** lê a tabela **antes** de apagar qualquer coisa; se a leitura falhar, nada é apagado.
 - Sem `nome_en`, o app usa `nome` como fallback.
 
@@ -453,21 +472,23 @@ Ordem em `/api/admin/excluir-tenant`:
 ## 9. Fluxos principais
 
 ### 9.1 Cadastro
-1. `/cadastro` (inglês) coleta e-mail, senha, nome do negócio, tipo e **Region** (BR/EUA).
+1. `/cadastro` (no idioma detectado) coleta e-mail, senha, nome do negócio e tipo; a localidade vem da detecção do visitante (sem seletor).
 2. `supabase.auth.signUp` grava `nome_negocio`, `tipo`, `localidade`, `idioma`.
 3. Trigger `handle_new_user` cria tenant + user + categorias padrão no idioma.
 4. App grava cookie/localStorage do idioma e vai para `/dashboard`.
 
 ### 9.2 Login
-1. `/login` (inglês) autentica.
+1. `/login` (no idioma da localidade detectada) autentica.
 2. Lê `/api/perfil`, define idioma inicial (perfil → localidade → pt-BR).
 3. Grava cookie/localStorage e vai para `/dashboard`.
 
-### 9.3 Troca de localidade/idioma
+### 9.3 Troca de idioma
 1. Configurações → Aparência.
-2. `setLocalidade`/`setLocale` atualizam estado, cookie e localStorage.
-3. `PATCH /api/perfil` grava metadata e, no caso de localidade, renomeia categorias padrão.
+2. `setLocale` atualiza estado, cookie e localStorage.
+3. `PATCH /api/perfil` grava `idioma` no metadata do Auth.
 4. `router.refresh()` re-renderiza server components.
+
+> A localidade não é editável no app: vem da detecção no cadastro (ou do perfil existente).
 
 ### 9.4 Assinatura
 Ver seção 4.3.
@@ -492,7 +513,7 @@ Ver seção 7.6.
 - **`LanguageProvider`**:
   - lê cookie/localStorage;
   - sincroniza perfil nas rotas autenticadas;
-  - força inglês nas rotas públicas listadas em 5.4;
+  - não atua nas páginas públicas já localizadas pelo servidor (seção 5.4);
   - persiste `idioma` ao trocar.
 - **Conteúdo do usuário não é traduzido** (descrições, nomes de categorias personalizadas, nomes de carteiras).
 - **CSV:** cabeçalhos, seções e formatos seguem o idioma/localidade.
@@ -504,7 +525,7 @@ Ver seção 7.6.
 
 **Implementado:**
 - Metadata global em `app/layout.tsx` (`metadataBase`, title template, description, keywords, canonical, OG, Twitter, robots).
-- Landing com metadata própria em inglês + **JSON-LD `SoftwareApplication`** (ofertas USD mensal/anual).
+- Landing com metadata própria por localidade detectada (PT/BRL ou EN/USD) + **JSON-LD `SoftwareApplication`** (ofertas na moeda da localidade, mensal/anual).
 - `app/robots.ts`: permite público, bloqueia `/dashboard`, `/admin`, `/configuracoes`, `/pro/`, `/api/`.
 - `app/sitemap.ts`: `/`, `/cadastro`, `/login`, `/divulgar`, `/termos`, `/privacidade`.
 - `app/opengraph-image.tsx` e `app/twitter-image.tsx` (1200×630, runtime Node — sem `runtime='edge'`).
@@ -544,7 +565,7 @@ Ver seção 7.6.
 - [x] Onboarding via trigger
 - [x] Logout
 - [x] SMTP Resend (rate limit resolvido)
-- [x] Telas de auth em inglês
+- [x] Telas de auth localizadas pela localidade do visitante (BR: PT, EUA: EN)
 - [x] Localidade + idioma no cadastro
 
 ### Fase 3 — Core
@@ -657,10 +678,13 @@ Ver seção 7.6.
 - [x] `DateField` localizado
 - [x] Admin com localidade e datas por tenant
 - [x] Tradução EN (1.444 chaves)
+- [x] Landing detecta localidade do visitante (BR: PT/BRL; EUA: EN/USD)
+- [x] Telas de auth no idioma da localidade + localidade do cadastro detectada (sem seletor)
+- [x] Remover troca de localidade das Configurações
 - [ ] Revisar cálculos mensais/vencimento que ainda usam data BR
 - [ ] Testar conta EUA de ponta a ponta
 - [ ] Testar OFX real de banco americano (quando houver)
-- [ ] Definir se landing/preços serão localizados ou sempre USD
+- [x] Definir se landing/preços serão localizados ou sempre USD (landing segue a localidade detectada: BR → PT/BRL; EUA → EN/USD)
 
 ---
 
@@ -676,6 +700,9 @@ Ver seção 7.6.
 - Remoção completa do Mercado Pago (rotas, webhook, dependência).
 - Telas de autenticação em inglês.
 - Documento do projeto reescrito.
+- Landing com detecção automática de localidade do visitante (BR: PT/BRL; EUA: EN/USD), sem cadastro.
+- Telas de login, cadastro, esqueci-senha e atualizar-senha no idioma da localidade detectada; localidade do cadastro automática.
+- Localidade removida das Configurações (definida no cadastro).
 
 ### 13.2 Riscos de segurança confirmados no banco (prioridade alta)
 > Todos foram verificados nas policies e grants reais do Supabase.
@@ -699,7 +726,7 @@ Ver seção 7.6.
 ### 13.3 Bugs e inconsistências
 - **Trial limitado a 30 transações/mês:** a função `pode_inserir_transacao` ainda aplica o limite antigo para `plano='free'`, e durante o trial o tenant continua `free`. Isso contradiz “7 dias com tudo liberado”. Corrigir a função para liberar durante o trial (ou remover o limite).
 - **RPC ausente:** `/admin` chama `expirar_planos_vencidos`, que não existe. O erro é capturado, mas a chamada é inútil.
-- **Landing vs. app:** landing em USD ($19.90/month, $97.90/year); app BR em BRL (R$ 19,90/mês). Plano anual não existe no fluxo manual.
+- **Landing vs. app:** a landing já localiza idioma e moeda pelo visitante (BR → PT/BRL; EUA → EN/USD), mas o preço anual da landing não existe no fluxo manual do app e os números não são convertidos por FX (mesmo valor nas duas moedas).
 - **Cálculos mensais/vencimento em BR:** `getResumoMes`, `getStatusPlano` e alguns defaults de API usam data de São Paulo mesmo para contas EUA.
 - **Admin:** a exibição de datas já segue a localidade do tenant, mas o input de edição de vencimento ainda é nativo e o alerta de confirmação formata em BR.
 - **Código morto:** `app/pro/recurrentes/`, componentes `BannerLimite`/`ModalLimiteAtingido` em `paywall.tsx`, chaves MP em `messages/en.json`.
@@ -728,7 +755,7 @@ Ver seção 7.6.
 7. **tenant_id não vai no JWT**; usa-se `get_user_tenant()`.
 8. **Localidade no `user_metadata`**, sem migração de banco.
 9. **Sem conversão FX**: localidade só muda a interpretação/exibição.
-10. **Landing, login, cadastro, esqueci-senha e atualizar-senha sempre em inglês.**
+10. **Páginas públicas (landing + login/cadastro/recuperação) seguem a localidade detectada do visitante** (BR: PT/BRL; EUA: EN/USD). A localidade é definida no cadastro e não é editável no app.
 11. **Categorias padrão são fonte única no banco** (`categorias_padrao.nome` + `nome_en`).
 12. **Exclusão de tenant é completa** (dados + Auth), com aviso em falha de login.
 13. **Saldo de carteira é sempre calculado**, nunca armazenado.
@@ -822,3 +849,5 @@ npm start
 | 12/2026 | Categorias padrão orientadas pelo banco (`nome_en`) |
 | 12/2026 | Exclusão de tenant com aviso de login pendente |
 | 10/12/2026 | Documento reescrito e auditado |
+| 10/12/2026 | Landing detecta a localidade do visitante (headers): BR em PT/BRL, EUA em EN/USD |
+| 10/12/2026 | Auth (login, cadastro, recuperação, nova senha) segue a localidade detectada; seletor de região removido do cadastro; localidade removida das Configurações |
