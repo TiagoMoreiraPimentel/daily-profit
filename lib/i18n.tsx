@@ -82,6 +82,21 @@ const DYNAMIC_RULES: Array<[RegExp, string]> = [
   [/^Vencimento atual:\s*(.+)$/, 'Current due date: $1'],
   [/^Período aplicado$/, 'Applied period'],
   [/^(\d+) itens?$/, '$1 item(s)'],
+  [/^Vencido há (\d+) dia$/, 'Overdue by $1 day'],
+  [/^Vencido há (\d+) dias$/, 'Overdue by $1 days'],
+  [/^(\d+) lançamento vencido$/, '$1 overdue item'],
+  [/^(\d+) lançamentos vencidos$/, '$1 overdue items'],
+  [/^(\d+) parcela vencida$/, '$1 overdue installment'],
+  [/^(\d+) parcelas vencidas$/, '$1 overdue installments'],
+  [/^(\d+) competência em atraso$/, '$1 period overdue'],
+  [/^(\d+) competências em atraso$/, '$1 periods overdue'],
+  [/^Após confirmar: Quitado$/, 'After confirming: Settled'],
+  [/^Após confirmar: (\d+)\/(\d+) pagas$/, 'After confirming: $1/$2 paid'],
+  [/^Após confirmar: Próximo (.+)$/, 'After confirming: next $1'],
+  [/^Venceu em (.+)$/, 'Was due $1'],
+  [/^(\d+) dia em atraso$/, '$1 day overdue'],
+  [/^(\d+) dias em atraso$/, '$1 days overdue'],
+  [/^(\d+) em aberto$/, '$1 open'],
 ]
 
 const MONTH_REPLACEMENTS: Array<[RegExp, string]> = [

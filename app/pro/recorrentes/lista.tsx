@@ -5,7 +5,14 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase-browser'
 import { Button } from '@/components/ui/button'
 import { DateField } from '@/components/date-field'
-import { getHojeBR } from '@/lib/date'
+import { getHojeLocalidade } from '@/lib/date'
+import {
+  addMonthsClamped,
+  statusRecorrente,
+  type EstadoRecorrente,
+  type FrequenciaRecorrente,
+  type StatusRecorrente,
+} from '@/lib/recorrentes'
 import { formatDateOnlyLocalidade, formatMoneyLocalidade, useLanguage } from '@/lib/i18n'
 import { type Localidade } from '@/lib/localidade'
 
@@ -20,6 +27,7 @@ type Recorrente = {
   data_inicio?: string | null
   total_parcelas?: number | null
   parcelas_pagas?: number | null
+  proximo_vencimento?: string | null
 }
 
 export type RecorrentesListaHandle = {
@@ -50,13 +58,28 @@ function descricaoFrequencia(r: Recorrente, localidade: Localidade = 'BR') {
   return `Todo dia ${r.dia_do_mes}`
 }
 
+const ORDEM_ESTADO: Record<EstadoRecorrente, number> = {
+  vencido: 0,
+  'vence-hoje': 1,
+  'em-dia': 2,
+  quitado: 3,
+}
+
+function classeBadge(st: StatusRecorrente) {
+  if (st.estado === 'vencido') return 'bg-red-100 text-red-700'
+  if (st.estado === 'vence-hoje') return 'bg-amber-100 text-amber-800'
+  if (st.estado === 'quitado') return 'bg-zinc-100 text-zinc-600'
+  return 'bg-emerald-100 text-emerald-700'
+}
+
 export const RecorrentesLista = forwardRef<
   RecorrentesListaHandle,
   { tenantId: string; carteiras: Carteira[]; categorias: Categoria[] }
 >(function RecorrentesLista({ tenantId, carteiras, categorias }, ref) {
   const router = useRouter()
-  const { locale, localidade } = useLanguage()
+  const { t, locale, localidade } = useLanguage()
   const formatarMoeda = (valor: number) => formatMoneyLocalidade(valor, localidade, locale)
+  const hoje = getHojeLocalidade(localidade)
   const supabase = createClient()
   const [recorrentes, setRecorrentes] = useState<Recorrente[]>([])
   const [loading, setLoading] = useState(true)
@@ -101,7 +124,7 @@ export const RecorrentesLista = forwardRef<
 
   function abrirRegistro(r: Recorrente) {
     setModal(r)
-    setDataLanc(getHojeBR())
+    setDataLanc(hoje)
     setNatureza('negocio')
     setCarteiraId('')
     setCategoria('')
@@ -149,24 +172,57 @@ export const RecorrentesLista = forwardRef<
     )
   }
 
+  const itens = recorrentes
+    .map((r) => ({ r, st: statusRecorrente(r, hoje) }))
+    .sort((a, b) => {
+      const ordem = ORDEM_ESTADO[a.st.estado] - ORDEM_ESTADO[b.st.estado]
+      if (ordem !== 0) return ordem
+      if (a.st.vencimento && b.st.vencimento) return a.st.vencimento.localeCompare(b.st.vencimento)
+      if (a.st.vencimento) return -1
+      if (b.st.vencimento) return 1
+      return 0
+    })
+
+  const vencidos = itens.filter(({ st }) => st.estado === 'vencido')
+  const totalVencido = vencidos.reduce(
+    (acc, { r, st }) => acc + Number(r.valor) * Math.max(st.ocorrenciasVencidas, 1),
+    0
+  )
+
+  const stModal = modal ? statusRecorrente(modal, hoje) : null
+  const freqModal = (modal?.frequencia ?? 'mensal') as FrequenciaRecorrente
+  const pagasModal = modal?.parcelas_pagas ?? 0
+
+  const rotuloVencido = (st: StatusRecorrente) =>
+    st.diasAtraso === 1 ? t('Vencido há 1 dia') : t(`Vencido há ${st.diasAtraso} dias`)
+
   return (
     <>
+      {vencidos.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          <span className="font-medium">
+            {vencidos.length === 1
+              ? t('1 lançamento vencido')
+              : t(`${vencidos.length} lançamentos vencidos`)}
+          </span>
+          <span>
+            {t('Total vencido')}: <b>{formatarMoeda(totalVencido)}</b>
+          </span>
+        </div>
+      )}
+
       <ul className="divide-y divide-zinc-100">
-        {recorrentes.map((r) => {
+        {itens.map(({ r, st }) => {
           const freq = r.frequencia ?? 'mensal'
-          const concluido =
-            !r.ativo && freq !== 'mensal' && (r.parcelas_pagas ?? 0) >= (r.total_parcelas ?? (freq === 'unico' ? 1 : 0))
+          const total = st.totalParcelas ?? 0
+          const pagas = r.parcelas_pagas ?? 0
+          const progresso = total > 0 ? Math.min(100, (pagas / total) * 100) : 0
 
           return (
-            <li key={r.id} className="py-3 flex items-center justify-between gap-2">
+            <li key={r.id} className="py-3 flex items-start justify-between gap-2">
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-zinc-900 truncate">
                   {r.descricao}
-                  {!r.ativo && (
-                    <span className="ml-2 text-xs text-zinc-400">
-                      ({concluido ? 'concluído' : 'inativo'})
-                    </span>
-                  )}
                 </p>
                 <p className="text-xs text-zinc-500">
                   {descricaoFrequencia(r, localidade)} •{' '}
@@ -174,6 +230,48 @@ export const RecorrentesLista = forwardRef<
                     {r.tipo === 'entrada' ? '+' : '-'} {formatarMoeda(Number(r.valor))}
                   </span>
                 </p>
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                  <span className={`px-2 py-0.5 rounded-full font-medium ${classeBadge(st)}`}>
+                    {st.estado === 'quitado'
+                      ? t('Quitado')
+                      : st.estado === 'vencido'
+                        ? rotuloVencido(st)
+                        : st.estado === 'vence-hoje'
+                          ? t('Vence hoje')
+                          : t('Em dia')}
+                  </span>
+                  {st.vencimento && st.estado !== 'quitado' && (
+                    <span className="text-zinc-500">
+                      {st.estado === 'vencido' ? t('Vencimento') : t('Próximo')}:{' '}
+                      {formatarDataLocalidade(st.vencimento, localidade)}
+                    </span>
+                  )}
+                  {freq === 'parcelado' && st.ocorrenciasVencidas > 0 && (
+                    <span className="text-red-600 font-medium">
+                      {st.ocorrenciasVencidas === 1
+                        ? t('1 parcela vencida')
+                        : t(`${st.ocorrenciasVencidas} parcelas vencidas`)}
+                    </span>
+                  )}
+                  {freq === 'mensal' && st.ocorrenciasVencidas > 1 && (
+                    <span className="text-red-600 font-medium">
+                      {t(`${st.ocorrenciasVencidas} competências em atraso`)}
+                    </span>
+                  )}
+                </div>
+                {freq === 'parcelado' && total > 0 && (
+                  <div className="mt-2 flex items-center gap-2 max-w-xs">
+                    <div className="h-1.5 flex-1 rounded bg-zinc-100 overflow-hidden">
+                      <div
+                        className={`h-full ${st.estado === 'vencido' ? 'bg-red-500' : 'bg-emerald-500'}`}
+                        style={{ width: `${progresso}%` }}
+                      />
+                    </div>
+                    <span className="text-[11px] text-zinc-500">
+                      {pagas}/{total}
+                    </span>
+                  </div>
+                )}
               </div>
               <div className="flex gap-1 flex-wrap justify-end">
                 {r.ativo && (
@@ -182,9 +280,9 @@ export const RecorrentesLista = forwardRef<
                     size="sm"
                     onClick={() => abrirRegistro(r)}
                     disabled={registrandoId === r.id}
-                    title="Registrar no histórico agora"
+                    title="Dar baixa"
                   >
-                    {registrandoId === r.id ? '...' : 'Lançar'}
+                    {registrandoId === r.id ? '...' : t('Dar baixa')}
                   </Button>
                 )}
                 <Button
@@ -201,12 +299,12 @@ export const RecorrentesLista = forwardRef<
         })}
       </ul>
 
-      {modal && (
+      {modal && stModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => !registrandoId && setModal(null)}>
           <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
-                <h3 className="text-base font-semibold text-zinc-900">Registrar no histórico</h3>
+                <h3 className="text-base font-semibold text-zinc-900">{t('Dar baixa')}</h3>
                 <p className="text-xs text-zinc-500 mt-1 truncate">
                   {modal.descricao} • {modal.tipo === 'entrada' ? '+' : '-'} {formatarMoeda(Number(modal.valor))}
                 </p>
@@ -216,41 +314,68 @@ export const RecorrentesLista = forwardRef<
 
             {erroModal && <div className="mb-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded p-2">{erroModal}</div>}
 
+            <div className="mb-4 rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-xs">
+              <p className="font-medium text-zinc-800">
+                {freqModal === 'parcelado'
+                  ? `${t('Parcela')} ${stModal.parcelaAtual}/${stModal.totalParcelas} · ${t('vence')} ${formatarDataLocalidade(stModal.vencimento, localidade)}`
+                  : freqModal === 'unico'
+                    ? `${t('Única')} · ${t('vence')} ${formatarDataLocalidade(stModal.vencimento, localidade)}`
+                    : `${t('Competência')} ${(stModal.competencia ?? '').split('-').reverse().join('/')} · ${t('vence')} ${formatarDataLocalidade(stModal.vencimento, localidade)}`}
+              </p>
+              {stModal.estado === 'vencido' && (
+                <p className="text-red-600 font-medium mt-1">{rotuloVencido(stModal)}</p>
+              )}
+              <p className="text-zinc-500 mt-1">
+                {freqModal === 'parcelado'
+                  ? stModal.totalParcelas && pagasModal + 1 >= stModal.totalParcelas
+                    ? t('Após confirmar: Quitado')
+                    : t(`Após confirmar: ${pagasModal + 1}/${stModal.totalParcelas} pagas`)
+                  : freqModal === 'unico'
+                    ? t('Após confirmar: Quitado')
+                    : t(
+                        `Após confirmar: Próximo ${formatarDataLocalidade(
+                          addMonthsClamped(stModal.vencimento ?? hoje, 1),
+                          localidade
+                        )}`
+                      )}
+              </p>
+            </div>
+
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1">Data</label>
+                <label className="block text-xs font-medium text-zinc-700 mb-1">{t('Data do pagamento')}</label>
                 <DateField value={dataLanc} onChange={setDataLanc} className="w-full" />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1">Natureza</label>
+                <label className="block text-xs font-medium text-zinc-700 mb-1">{t('Natureza')}</label>
                 <div className="grid grid-cols-2 gap-2">
-                  <button type="button" onClick={() => setNatureza('negocio')} className={`h-9 rounded-lg text-sm font-medium border ${natureza === 'negocio' ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-zinc-200'}`}>Negócio</button>
-                  <button type="button" onClick={() => setNatureza('pessoal')} className={`h-9 rounded-lg text-sm font-medium border ${natureza === 'pessoal' ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-zinc-200'}`}>Pessoal</button>
+                  <button type="button" onClick={() => setNatureza('negocio')} className={`h-9 rounded-lg text-sm font-medium border ${natureza === 'negocio' ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-zinc-200'}`}>{t('Negócio')}</button>
+                  <button type="button" onClick={() => setNatureza('pessoal')} className={`h-9 rounded-lg text-sm font-medium border ${natureza === 'pessoal' ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-zinc-200'}`}>{t('Pessoal')}</button>
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1">Carteira (opcional)</label>
+                <label className="block text-xs font-medium text-zinc-700 mb-1">{t('Carteira (opcional)')}</label>
                 <select value={carteiraId} onChange={(e) => setCarteiraId(e.target.value)} className="w-full h-10 rounded-lg border border-zinc-300 px-3 text-sm bg-white">
-                  <option value="">Sem carteira</option>
+                  <option value="">{t('Sem carteira')}</option>
                   {carteiras.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
                 </select>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1">Categoria (opcional)</label>
+                <label className="block text-xs font-medium text-zinc-700 mb-1">{t('Categoria (opcional)')}</label>
                 <select value={categoria} onChange={(e) => setCategoria(e.target.value)} className="w-full h-10 rounded-lg border border-zinc-300 px-3 text-sm bg-white">
-                  <option value="">Sem categoria</option>
+                  <option value="">{t('Sem categoria')}</option>
                   {categorias.map((c) => <option key={c.id} value={c.nome}>{c.nome}</option>)}
                 </select>
               </div>
             </div>
 
             <div className="flex justify-end gap-2 mt-5">
-              <Button type="button" variant="outline" onClick={() => setModal(null)} disabled={!!registrandoId}>Cancelar</Button>
+              <Button type="button" variant="outline" onClick={() => setModal(null)} disabled={!!registrandoId}>{t('Cancelar')}</Button>
               <Button type="button" variant="brand" onClick={confirmarRegistro} disabled={!!registrandoId}>
-                {registrandoId ? 'Registrando...' : 'Confirmar'}
+                {registrandoId ? t('Registrando...') : t('Confirmar baixa')}
               </Button>
             </div>
           </div>

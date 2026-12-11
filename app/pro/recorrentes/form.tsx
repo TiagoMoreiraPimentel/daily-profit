@@ -209,7 +209,7 @@ export function RecorrentesForm({
         <p className="text-xs text-zinc-500">
           {frequencia === 'mensal' && 'Repete todo mês no mesmo dia.'}
           {frequencia === 'parcelado' && 'Repete por um número de parcelas (ex.: 130 em 7x).'}
-          {frequencia === 'unico' && 'Acontece só uma vez em uma data futura.'}
+          {frequencia === 'unico' && 'Acontece só uma vez, em qualquer data.'}
         </p>
       </div>
 

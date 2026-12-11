@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
 import { getStatusPlano } from '@/lib/plano'
+import { getHojeBR } from '@/lib/date'
+import { proximaOcorrenciaMensal } from '@/lib/recorrentes'
 
 const SUBSCRIPTION_REQUIRED_ERROR =
   'Seu período grátis de 7 dias terminou. Assine para continuar; sem assinatura ativa, o acesso fica desativado automaticamente.'
@@ -42,17 +44,23 @@ export async function POST(request: Request) {
     if (!body) return NextResponse.json({ error: 'Payload inválido' }, { status: 400 })
 
     const supabase = await createClient()
+    const frequencia = body.frequencia ?? 'mensal'
+    const diaDoMes = Number(body.dia_do_mes ?? 1)
     const { error } = await supabase.from('recurring').insert({
       tenant_id: ctx.tenantId,
       tipo: body.tipo,
       descricao: typeof body.descricao === 'string' ? body.descricao.trim() : '',
       valor: Number(body.valor),
       ativo: true,
-      frequencia: body.frequencia ?? 'mensal',
+      frequencia,
       dia_do_mes: body.dia_do_mes ?? 1,
       data_inicio: body.data_inicio ?? null,
       total_parcelas: body.total_parcelas ?? null,
       parcelas_pagas: body.parcelas_pagas ?? 0,
+      proximo_vencimento:
+        frequencia === 'mensal' && Number.isFinite(diaDoMes)
+          ? proximaOcorrenciaMensal(diaDoMes, getHojeBR())
+          : null,
     })
 
     if (error) {

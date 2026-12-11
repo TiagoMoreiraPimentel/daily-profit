@@ -1,6 +1,6 @@
 # 📘 Daily Profit — Documento do Projeto (PROMPT MESTRE)
 
-> **Última atualização:** 10/12/2026
+> **Última atualização:** 11/12/2026
 > **Stack:** Next.js 16.5.1 · React 19.3 · Tailwind v4 · TypeScript 5 · Supabase
 > **Domínio:** https://dailyprofit.com.br
 > **Este arquivo é a fonte da verdade do projeto.** Leia antes de implementar.
@@ -280,7 +280,7 @@ Resultado:
 - Navegação por data (setas + calendário localizado).
 - Lista de transações do dia com editar/excluir.
 - FABs de entrada/saída (mobile acima do bottom nav; desktop no canto).
-- Próximos lançamentos (7 e 30 dias) a partir das recorrências.
+- Próximos lançamentos (7 e 30 dias) a partir das recorrências, com bloco **Em atraso** para vencidos (dias de atraso, parcela e ocorrências em aberto), usando o mesmo status da página de recorrentes.
 - Saldos por carteira.
 - `RealtimeRefresh` para atualização via Supabase Realtime.
 - `AssinaturaInfo` (trial/Pro/Super/vencimento).
@@ -308,9 +308,17 @@ Resultado:
 
 ### 6.5 Recorrentes (`/pro/recorrentes`)
 - Frequências: **mensal**, **parcelado** (nº de parcelas) e **único**.
-- Campos: descrição, valor, tipo, dia do mês, data de início, total/pagas, ativo.
-- Registrar ocorrência gera transação.
-- Lista com edição/exclusão; modal de lançamento com data localizada.
+- Campos: descrição, valor, tipo, dia do mês, data de início, total/pagas, ativo, **`proximo_vencimento`** (mensal).
+- Cada item recebe um **status calculado pela data** (`lib/recorrentes.ts`): **Vencido há N dias**, **Vence hoje**, **Em dia** ou **Quitado**.
+  - **Único:** vencido quando a data prevista já passou sem baixa.
+  - **Parcelado:** a próxima parcela vence em `data_inicio + parcelas_pagas` meses; o app mostra `N/M`, quantas parcelas já venceram e uma barra de progresso.
+  - **Mensal:** usa `proximo_vencimento`; cada baixa avança +1 mês. O app mostra a competência pendente e quantas competências estão em atraso.
+- **Resumo no topo** quando há vencidos: quantidade de lançamentos e total vencido (valor × ocorrências). Lista ordenada com vencidos primeiro.
+- **Dar baixa** abre um modal com a parcela/competência que está sendo paga, o vencimento, os dias de atraso e a prévia do estado após confirmar. A baixa cria a transação no histórico e atualiza o recorrente:
+  - **Único:** quita e desativa.
+  - **Parcelado:** incrementa `parcelas_pagas`; desativa ao pagar a última.
+  - **Mensal:** mantém ativo e avança `proximo_vencimento` em 1 mês.
+- Lista com remoção; modal de baixa com data localizada, natureza, carteira e categoria.
 - Botão “Pausar” foi removido (bloqueio CORS no Supabase).
 
 ### 6.6 Previsão de caixa (`/pro/previsao`)
@@ -359,7 +367,7 @@ Projeto Supabase: `fagwraaypkluvpwqwbot` (região South America / São Paulo).
 | `categorias` | `id`, `tenant_id`, `nome`, `tipo`, `natureza`, `criado_em` | Categorias por tenant |
 | `categorias_padrao` | `id` (int), `nome`, **`nome_en`**, `tipo`, `natureza_sugerida` | Seed global (fonte única) |
 | `carteiras` | `id`, `tenant_id`, `nome`, `tipo`, `saldo_inicial`, `cor`, timestamps | Contas/bancos |
-| `recurring` | `id`, `tenant_id`, `descricao`, `valor`, `tipo`, `dia_do_mes`, `ativo`, `frequencia`, `data_inicio`, `total_parcelas`, `parcelas_pagas`, `criado_em` | Contas recorrentes |
+| `recurring` | `id`, `tenant_id`, `descricao`, `valor`, `tipo`, `dia_do_mes`, `ativo`, `frequencia`, `data_inicio`, `total_parcelas`, `parcelas_pagas`, **`proximo_vencimento`**, `criado_em` | Contas recorrentes |
 | `subscriptions` | `id`, `tenant_id`, `plano`, `status`, `proxima_cobranca`, `ultimo_pagamento`, `mp_preapproval_id`, timestamps | Legado de assinatura (0 linhas hoje) |
 | `payment_links` | `id`, `tenant_id`, `valor`, `descricao`, `status`, `transaction_id`, `mp_preference_id` | Legado Mercado Pago (0 linhas, sem uso) |
 | `vw_lucro_diario` | view `tenant_id`, `data`, `entrou`, `saiu`, `lucro` | Agregação auxiliar |
@@ -598,6 +606,7 @@ Ver seção 7.6.
 ### Fase 7 — Pro
 - [x] Previsão de caixa
 - [x] Recorrentes (mensal/parcelado/único)
+- [x] Status de vencimento + resumo de atrasos + baixa contextual
 - [x] Relatório por período + CSV
 - [x] Gráficos (evolução, donut, categorias)
 - [x] Saldos por carteira
@@ -851,3 +860,5 @@ npm start
 | 10/12/2026 | Documento reescrito e auditado |
 | 10/12/2026 | Landing detecta a localidade do visitante (headers): BR em PT/BRL, EUA em EN/USD |
 | 10/12/2026 | Auth (login, cadastro, recuperação, nova senha) segue a localidade detectada; seletor de região removido do cadastro; localidade removida das Configurações |
+| 11/12/2026 | Recorrentes com status de vencimento, resumo de atrasos e baixa contextual (`recurring.proximo_vencimento`) |
+| 11/12/2026 | Dashboard “Próximos lançamentos” com bloco Em atraso e vencimentos corretos (mensal/parcelado/único) |

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
 import { getHojeBR } from '@/lib/date'
 import { getStatusPlano } from '@/lib/plano'
+import { addMonthsClamped, proximaOcorrenciaMensal } from '@/lib/recorrentes'
 
 export async function POST(request: Request) {
   try {
@@ -117,8 +118,13 @@ export async function POST(request: Request) {
       if (totalParcelas && novasPagas >= totalParcelas) {
         updates.ativo = false
       }
+    } else {
+      // mensal: cada baixa quita a competência pendente e avança o próximo vencimento
+      const base = rec.proximo_vencimento
+        ? String(rec.proximo_vencimento).slice(0, 10)
+        : proximaOcorrenciaMensal(rec.dia_do_mes ?? 1, getHojeBR())
+      updates.proximo_vencimento = addMonthsClamped(base, 1)
     }
-    // mensal: mantém ativo
 
     if (Object.keys(updates).length > 0) {
       const { error: upErr } = await supabase
@@ -137,7 +143,7 @@ export async function POST(request: Request) {
       }
     }
 
-    return NextResponse.json({ ok: true, transaction_id: tx.id, frequencia })
+    return NextResponse.json({ ok: true, transaction_id: tx.id, frequencia, ...updates })
   } catch (error) {
     console.error('Erro ao registrar recorrente:', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
