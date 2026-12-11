@@ -756,20 +756,23 @@ Ver seção 7.6.
 ### 13.2 Riscos de segurança confirmados no banco (prioridade alta)
 > Todos foram verificados nas policies e grants reais do Supabase.
 
-1. **Escalada para `super` via `tenants_update`**
+1. **Escalada para `super` / Pro vitalício / teste infinito via `tenants_update`**
    - A policy permite ao usuário autenticado atualizar qualquer coluna do próprio tenant (o grant de UPDATE cobre as 7 colunas).
-   - Um usuário poderia alterar `plano` para `super` via API REST do Supabase.
+   - **Confirmado por exploração (11/12/2026)** com JWT de usuário comum: `plano = 'super'` (204) → acesso administrativo total; `plano = 'pro'` + `plano_vencimento = '2099-12-31'` (204) → Pro para sempre; `criado_em = now()` (200) → **reinicia os 7 dias de teste indefinidamente**.
    - `/admin` confia em `tenants.plano === 'super'` e usa `service_role` → impacto: **acesso administrativo total**.
-   - Correção recomendada: trigger `BEFORE UPDATE` bloqueando `plano`/`plano_vencimento` fora de `service_role`, ou remover a policy e mover edições de perfil para o servidor com `service_role`.
+   - Correção recomendada: revogar UPDATE amplo e conceder apenas `nome_negocio`/`tipo` (perfil) ao `authenticated`; manter `plano`, `plano_vencimento` e `criado_em` só para `service_role`. Em defesa extra, calcular o trial por `auth.users.created_at` (não editável) ou coluna dedicada não exposta.
+   - **CORRIGIDO em 11/12/2026:** `revoke all` de `tenants` para `authenticated`/`anon`, mantendo `SELECT` + `UPDATE (nome_negocio, tipo)`. Reteste: os 3 vetores retornaram **403** e a edição do nome do negócio continuou funcionando (204).
 
 2. **Autoassinatura via `subscriptions`**
    - Policies de INSERT/UPDATE permitem ao usuário gravar `status = 'authorized'` no próprio tenant.
+   - **Confirmado por exploração**: INSERT com `status='authorized'` retornou 201.
    - `getStatusPlano()` considera `authorized` como Pro.
-   - Correção recomendada: remover INSERT/UPDATE de `authenticated` (somente `service_role` escreve), mantendo SELECT.
+   - Correção recomendada: revogar INSERT/UPDATE/DELETE de `authenticated` (somente `service_role` escreve), mantendo SELECT.
+   - **CORRIGIDO em 11/12/2026:** INSERT/UPDATE/DELETE revogados de `authenticated` e todos os grants de `anon` removidos. Reteste do INSERT `authorized`: **403**.
 
 3. **Troca de tenant via `users_update`**
    - A policy permite atualizar o próprio registro em `public.users`, incluindo `tenant_id`.
-   - Isso pode quebrar o isolamento entre tenants.
+   - **Teste de exploração (11/12/2026) retornou 403** (novo row viola RLS), então na prática está bloqueado; manter monitorado caso a policy mude.
    - O app não usa UPDATE em `users`; correção recomendada: remover a policy `users_update`.
 
 ### 13.3 Bugs e inconsistências
@@ -904,6 +907,7 @@ npm start
 | 11/12/2026 | Conversor de moeda do i18n idempotente (não corrompe valores já em formato EN) |
 | 11/12/2026 | Metas: nova tela `/metas` (4 tipos, aportes, ritmo, RLS) liberada para todos com acesso |
 | 11/12/2026 | Landing ganha seção de Metas (ilustração, menu, planos e FAQ) |
+| 11/12/2026 | Segurança: grants de `tenants`/`subscriptions` restringidos (trial infinito, super e autoassinatura bloqueados e retestados) |
 | 10/12/2026 | Landing detecta a localidade do visitante (headers): BR em PT/BRL, EUA em EN/USD |
 | 10/12/2026 | Auth (login, cadastro, recuperação, nova senha) segue a localidade detectada; seletor de região removido do cadastro; localidade removida das Configurações |
 | 11/12/2026 | Recorrentes com status de vencimento, resumo de atrasos e baixa contextual (`recurring.proximo_vencimento`) |
