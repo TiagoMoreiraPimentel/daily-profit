@@ -49,6 +49,9 @@ export function LandingNav({ logado, localidade }: { logado: boolean; localidade
         <Link className="link" href="#recursos" onClick={close}>
           {c.nav.recursos}
         </Link>
+        <Link className="link" href="#metas" onClick={close}>
+          {c.nav.metas}
+        </Link>
         <Link className="link" href="#depoimentos" onClick={close}>
           {c.nav.depoimentos}
         </Link>

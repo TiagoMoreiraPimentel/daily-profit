@@ -29,6 +29,7 @@ export function SidebarNav({
     { href: '/dashboard', label: 'Início', icon: '🏠' },
     { href: '/pro/previsao', label: 'Previsão', icon: '📊' },
     { href: '/pro/recorrentes', label: 'Recorrentes', icon: '🔄', show: !ehFree },
+    { href: '/metas', label: 'Metas', icon: '🎯' },
     { href: '/pro/relatorio', label: 'Relatório', icon: '📄' },
     { href: '/configuracoes', label: 'Configurações', icon: '⚙️' },
     { href: '/admin', label: 'Admin', icon: '🔧', show: ehSuper },

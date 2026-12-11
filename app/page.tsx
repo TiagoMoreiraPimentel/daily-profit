@@ -110,8 +110,8 @@ async function HomeContent() {
     operatingSystem: 'Web',
     inLanguage: ehEUA ? 'en-US' : 'pt-BR',
     description: ehEUA
-      ? 'Simple finance for individuals and businesses, B2B and B2C, freelancers, sole proprietors, small businesses, retail, and services. Record income and expenses, separate personal and business, manage wallets, import OFX, track recurring entries, see forecasts, run period reports, and export CSV.'
-      : 'Finanças simples para pessoas e empresas, B2B e B2C, autônomos, MEIs, pequenos negócios, comércio e serviços. Registre entradas e saídas, separe pessoal e negócio, gerencie carteiras, importe OFX, acompanhe recorrências, veja previsões, gere relatórios por período e exporte CSV.',
+      ? 'Simple finance for individuals and businesses, B2B and B2C, freelancers, sole proprietors, small businesses, retail, and services. Record income and expenses, separate personal and business, manage wallets, import OFX, track recurring entries, set financial goals, see forecasts, run period reports, and export CSV.'
+      : 'Finanças simples para pessoas e empresas, B2B e B2C, autônomos, MEIs, pequenos negócios, comércio e serviços. Registre entradas e saídas, separe pessoal e negócio, gerencie carteiras, importe OFX, acompanhe recorrências, defina metas financeiras, veja previsões, gere relatórios por período e exporte CSV.',
     audience: ehEUA
       ? [
           { '@type': 'Audience', audienceType: 'Individuals / B2C' },

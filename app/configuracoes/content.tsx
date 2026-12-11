@@ -281,7 +281,7 @@ function PerfilPanel() {
       <div className="mt-8 border-t border-red-200 pt-6">
         <h3 className="text-base font-semibold text-red-700">Zona de perigo</h3>
         <p className="text-sm text-zinc-600 mt-1">
-          Redefinir o aplicativo apaga os dados deste usuário (transações, contas recorrentes, carteiras e categorias)
+          Redefinir o aplicativo apaga os dados deste usuário (transações, contas recorrentes, metas, carteiras e categorias)
           para você começar do zero. Sua conta, login e plano serão mantidos.
         </p>
 
@@ -311,7 +311,7 @@ function PerfilPanel() {
           disabled={resetando || confirmacaoReset !== 'RESETAR'}
           onClick={async () => {
             const ok = confirm(
-              'Tem certeza? Isso vai apagar transações, carteiras, categorias e contas recorrentes deste usuário. Essa ação não pode ser desfeita.'
+              'Tem certeza? Isso vai apagar transações, carteiras, categorias, metas e contas recorrentes deste usuário. Essa ação não pode ser desfeita.'
             )
             if (!ok) return
 

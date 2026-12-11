@@ -68,6 +68,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Erro ao apagar contas recorrentes' }, { status: 500 })
     }
 
+    const { error: metaError } = await supabase
+      .from('metas')
+      .delete()
+      .eq('tenant_id', tenantId)
+    if (metaError) {
+      console.error('Erro ao resetar metas:', metaError)
+      return NextResponse.json({ error: 'Erro ao apagar metas' }, { status: 500 })
+    }
+
     const { error: cartError } = await supabase
       .from('carteiras')
       .delete()

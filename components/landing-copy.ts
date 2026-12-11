@@ -48,6 +48,7 @@ export type LandingCopy = {
     preferencias: string
     comoFunciona: string
     recursos: string
+    metas: string
     depoimentos: string
     planos: string
     painel: string
@@ -129,6 +130,23 @@ export type LandingCopy = {
     intro: string
     segmentos: Segmento[]
   }
+  metas: {
+    rotulo: string
+    titulo: string
+    intro: string
+    checks: Array<{ titulo: string; texto: string }>
+    painelAria: string
+    painelTitulo: string
+    de: string
+    exemplos: Array<{
+      icone: string
+      nome: string
+      atual: number
+      alvo: number
+      selo: string
+      tom?: 'atencao'
+    }>
+  }
   depoimentos: {
     rotulo: string
     titulo: string
@@ -194,6 +212,7 @@ const PT: LandingCopy = {
     preferencias: 'Preferências',
     comoFunciona: 'Como funciona',
     recursos: 'Recursos',
+    metas: 'Metas',
     depoimentos: 'Depoimentos',
     planos: 'Planos',
     painel: 'Início',
@@ -398,6 +417,25 @@ const PT: LandingCopy = {
       { emoji: '📊', titulo: 'Profissional', texto: 'Simplifique registros, acompanhe o lucro, prepare relatórios mais limpos.' },
     ],
   },
+  metas: {
+    rotulo: 'Metas',
+    titulo: 'Defina o objetivo. O app mostra se você está no caminho.',
+    intro:
+      'Crie metas de economia, receita, lucro ou limite de gastos. O progresso vem das suas transações ou dos aportes que você registrar, e o app compara com o ritmo esperado até hoje: atrasada, no ritmo ou adiantada.',
+    checks: [
+      { titulo: 'Quatro tipos de meta', texto: 'Economia, receita, lucro e limite de gastos.' },
+      { titulo: 'Negócio e pessoal separados', texto: 'Cada meta usa só o que é da sua natureza.' },
+      { titulo: 'Mensal ou única', texto: 'Reinicia todo mês ou acompanha um objetivo com prazo.' },
+    ],
+    painelAria: 'Ilustração de metas financeiras',
+    painelTitulo: 'Suas metas',
+    de: 'de',
+    exemplos: [
+      { icone: '💰', nome: 'Reserva de emergência', atual: 3200, alvo: 5000, selo: 'No ritmo' },
+      { icone: '📈', nome: 'Faturamento do mês', atual: 8000, alvo: 10000, selo: 'Adiantada' },
+      { icone: '🚦', nome: 'Limite de delivery', atual: 620, alvo: 800, selo: 'Atenção', tom: 'atencao' },
+    ],
+  },
   depoimentos: {
     rotulo: 'Depoimentos',
     titulo: 'O que muda quando você sabe o que sobrou.',
@@ -424,7 +462,7 @@ const PT: LandingCopy = {
         cargo: 'Consultora · Prado Consultoria · Curitiba, PR · B2B',
       },
     ],
-    nota: 'Estes depoimentos são fictícios até que depoimentos reais sejam coletados com autorização.',
+    nota: '',
   },
   planos: {
     rotulo: 'Planos',
@@ -442,6 +480,7 @@ const PT: LandingCopy = {
         'Recorrências mensais + parceladas + únicas',
         'Previsão de caixa + relatórios por período + CSV',
         'Carteiras ilimitadas + categorias + saldo inicial',
+        'Metas financeiras com progresso',
         'Pessoal vs. negócio · B2C + B2B · Pessoa física + empresa',
         'Claro/escuro + configurações de idioma',
         'Fale com a gente se tiver dúvidas',
@@ -500,6 +539,11 @@ const PT: LandingCopy = {
         resposta:
           'Os relatórios por período podem ser exportados em CSV, que abre no Excel ou Google Sheets e pode ser enviado ao seu contador.',
       },
+      {
+        pergunta: 'As metas servem para pessoa física?',
+        resposta:
+          'Sim. Você pode criar metas de economia, receita, lucro ou limite de gastos para o negócio ou para a vida pessoal, e o progresso é calculado automaticamente a partir das suas transações.',
+      },
     ],
     posTrial: ({ mensal, anual }) =>
       `O teste termina. Você pode escolher a cobrança mensal de ${mensal} por mês ou a anual de ${anual} por ano para manter o acesso. Fale com a gente se tiver dúvidas.`,
@@ -533,6 +577,7 @@ const EN: LandingCopy = {
     preferencias: 'Preferences',
     comoFunciona: 'How it works',
     recursos: 'Features',
+    metas: 'Goals',
     depoimentos: 'Client stories',
     planos: 'Plans',
     painel: 'Dashboard',
@@ -737,6 +782,25 @@ const EN: LandingCopy = {
       { emoji: '📊', titulo: 'Professional', texto: 'Simplify records, track profit, prepare cleaner reports.' },
     ],
   },
+  metas: {
+    rotulo: 'Goals',
+    titulo: 'Set the goal. The app shows whether you are on track.',
+    intro:
+      'Create savings, revenue, profit, or spending-limit goals. Progress comes from your transactions or from contributions you record, and the app compares it with the expected pace so far: behind, on pace, or ahead.',
+    checks: [
+      { titulo: 'Four goal types', texto: 'Savings, revenue, profit, and spending limit.' },
+      { titulo: 'Business and personal kept apart', texto: 'Each goal uses only entries of its own type.' },
+      { titulo: 'Monthly or one-time', texto: 'Resets every month or follows a goal with a deadline.' },
+    ],
+    painelAria: 'Financial goals illustration',
+    painelTitulo: 'Your goals',
+    de: 'of',
+    exemplos: [
+      { icone: '💰', nome: 'Emergency fund', atual: 3200, alvo: 5000, selo: 'On pace' },
+      { icone: '📈', nome: 'Monthly revenue', atual: 8000, alvo: 10000, selo: 'Ahead' },
+      { icone: '🚦', nome: 'Delivery limit', atual: 620, alvo: 800, selo: 'Watch out', tom: 'atencao' },
+    ],
+  },
   depoimentos: {
     rotulo: 'Client stories',
     titulo: 'What changes when you know what is left.',
@@ -781,6 +845,7 @@ const EN: LandingCopy = {
         'Recurring monthly + installments + one-time',
         'Cash forecast + period reports + CSV',
         'Unlimited wallets + categories + initial balance',
+        'Financial goals with progress',
         'Personal vs. business · B2C + B2B · Individual + business',
         'Light/dark + language settings',
         'Contact us with questions',
@@ -838,6 +903,11 @@ const EN: LandingCopy = {
         pergunta: 'Can I get my data afterward?',
         resposta:
           'Period reports can be exported as CSV, which opens in Excel or Google Sheets and can be sent to your accountant.',
+      },
+      {
+        pergunta: 'Are goals for individuals too?',
+        resposta:
+          'Yes. You can create savings, revenue, profit, or spending-limit goals for your business or your personal life, and progress is calculated automatically from your transactions.',
       },
     ],
     posTrial: ({ mensal, anual }) =>

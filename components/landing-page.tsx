@@ -296,6 +296,60 @@ export function LandingPage({ logado, localidade }: { logado: boolean; localidad
           </div>
         </section>
 
+        {/* GOALS */}
+        <section className="secao" id="metas" aria-labelledby="t-metas">
+          <div className="wrap dupla">
+            <div>
+              <p className="rotulo">{c.metas.rotulo}</p>
+              <h2 id="t-metas">{c.metas.titulo}</h2>
+              <p className="intro">{c.metas.intro}</p>
+              <ul className="checks">
+                {c.metas.checks.map((check, i) => (
+                  <li key={i}>
+                    <div>
+                      <b>{check.titulo}</b>
+                      <span>{check.texto}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="painel" aria-label={c.metas.painelAria}>
+              <h3>{c.metas.painelTitulo}</h3>
+              <ul className="lista-metas">
+                {c.metas.exemplos.map((exemplo, i) => {
+                  const percentual = Math.min(100, (exemplo.atual / exemplo.alvo) * 100)
+                  return (
+                    <li className="meta-card" key={i}>
+                      <div className="topo-meta">
+                        <span className="nome-meta">
+                          <span aria-hidden="true">{exemplo.icone}</span>
+                          {exemplo.nome}
+                        </span>
+                        <span className={`selo-meta${exemplo.tom === 'atencao' ? ' atencao' : ''}`}>
+                          {exemplo.selo}
+                        </span>
+                      </div>
+                      <div className="meta-barra">
+                        <div
+                          className={exemplo.tom === 'atencao' ? 'barra-amber' : undefined}
+                          style={{ width: `${percentual}%` }}
+                        />
+                      </div>
+                      <div className="valores-meta">
+                        <span>
+                          <b>{money(exemplo.atual)}</b> {c.metas.de} {money(exemplo.alvo)}
+                        </span>
+                        <span>{Math.round(percentual)}%</span>
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          </div>
+        </section>
+
         {/* WHO IT'S FOR */}
         <section className="secao escura" aria-labelledby="t-quem">
           <div className="wrap">

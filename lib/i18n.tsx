@@ -101,6 +101,12 @@ const DYNAMIC_RULES: Array<[RegExp, string]> = [
   [/^(\d+) lançamento\(s\) vencido\(s\) somando (.+)\.$/, '$1 overdue item(s) totaling $2.'],
   [/^Baseada em (\d+) mês\(es\) de histórico\.$/, 'Based on $1 month(s) of history.'],
   [/^Parcela (\d+)\/(\d+)$/, 'Installment $1/$2'],
+  [/^Mostrar arquivadas \((\d+)\)$/, 'Show archived ($1)'],
+  [/^Estourou (.+)$/, 'Exceeded $1'],
+  [/^Restam (.+) do limite$/, 'Remaining $1 of the limit'],
+  [/^Esperado até hoje: (.+)$/, 'Expected by today: $1'],
+  [/^(\d+) dia restante$/, '$1 day left'],
+  [/^(\d+) dias restantes$/, '$1 days left'],
 ]
 
 const MONTH_REPLACEMENTS: Array<[RegExp, string]> = [

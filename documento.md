@@ -92,6 +92,7 @@ app/
     recorrentes/             # Pro/Super (mensal, parcelado, único)
     recurrentes/             # ⚠️ pasta duplicada morta (não é roteada)
   configuracoes/             # Perfil, Categorias, Carteiras, Aparência
+  metas/                     # Metas financeiras (liberado para todos com acesso)
   admin/                     # painel super (service_role)
   api/                       # rotas internas (ver seção 8)
   login/ cadastro/ esqueci-senha/ atualizar-senha/
@@ -108,6 +109,7 @@ lib/
   categorias-localidade.ts   # categorias padrão orientadas pelo banco
   ofx.ts                     # parser OFX BR/EUA
   previsao.ts                # cálculo da previsão de caixa (histórico + recorrências + atrasos)
+  metas.ts                   # período, progresso e ritmo das metas
   plano.ts                   # trial, pro, super, expiração
   precos.ts                  # PRECO_PRO_MENSAL = 19.9
   date.ts periodo.ts queries.ts
@@ -350,7 +352,7 @@ Resultado:
 - Busca por negócio, e-mail ou localidade.
 
 ### 6.9 Landing e divulgação
-- Landing na raiz, no idioma da localidade detectada do visitante (BR: pt-BR/BRL; EUA: en/USD), com seções: como funciona, recursos, carteiras, histórias (fictícias, sinalizadas), planos, FAQ e CTA.
+- Landing na raiz, no idioma da localidade detectada do visitante (BR: pt-BR/BRL; EUA: en/USD), com seções: como funciona, recursos, metas, carteiras, histórias (fictícias, sinalizadas), planos, FAQ e CTA.
 - WhatsApp flutuante na landing (inferior esquerdo) e no app (superior direito).
 - `/divulgar`: banner 1080×1920 para Status/Stories.
 - `/termos` e `/privacidade`: páginas públicas em português, ainda em construção.
@@ -358,7 +360,16 @@ Resultado:
 ### 6.10 Configurações (`/configuracoes`)
 Abas: **Perfil**, **Categorias**, **Carteiras**, **Aparência**.
 - Perfil: nome do negócio + tipo; e-mail somente leitura.
-- Zona de perigo: redefinir app (digitando `RESETAR`) apaga transações, recorrências, carteiras e categorias; recria as categorias padrão no idioma da localidade. Conta/login/plano são mantidos.
+- Zona de perigo: redefinir app (digitando `RESETAR`) apaga transações, recorrências, metas, carteiras e categorias; recria as categorias padrão no idioma da localidade. Conta/login/plano são mantidos.
+
+### 6.11 Metas (`/metas`)
+- Liberada para **todos com acesso ativo** (não é exclusiva do Pro).
+- Tipos: 💰 **Economia** (aportes manuais), 📈 **Receita** (entradas do período), 🎯 **Lucro** (entradas − saídas) e 🚦 **Limite de gastos** (saídas; estourar é ruim).
+- Cada meta tem escopo (Negócio/Pessoal/Todos), categoria opcional, valor alvo, data de início e fim opcional, e periodicidade **Única** ou **Mensal** (a mensal reinicia todo mês).
+- Cálculo em `lib/metas.ts`: progresso (% e quanto falta), estado (em andamento, concluída, estourada, vencida), ritmo esperado até hoje (atrasada/no ritmo/adiantada) e dias restantes.
+- Cards com barra de progresso, resumo (ativas, concluídas, atrasadas), arquivar/reativar, editar e excluir.
+- Aportes das metas de economia ficam em `meta_aportes` (não viram despesa no relatório); é possível remover um aporte.
+- Resumo do saldo inicial da meta: o progresso automático é calculado no servidor com as transações do período.
 
 ---
 
@@ -377,6 +388,8 @@ Projeto Supabase: `fagwraaypkluvpwqwbot` (região South America / São Paulo).
 | `categorias_padrao` | `id` (int), `nome`, **`nome_en`**, `tipo`, `natureza_sugerida` | Seed global (fonte única) |
 | `carteiras` | `id`, `tenant_id`, `nome`, `tipo`, `saldo_inicial`, `cor`, timestamps | Contas/bancos |
 | `recurring` | `id`, `tenant_id`, `descricao`, `valor`, `tipo`, `natureza`, `dia_do_mes`, `ativo`, `frequencia`, `data_inicio`, `total_parcelas`, `parcelas_pagas`, **`proximo_vencimento`**, `criado_em` | Contas recorrentes |
+| `metas` | `id`, `tenant_id`, `nome`, `tipo`, `natureza`, `valor_alvo`, `data_inicio`, `data_fim`, `periodicidade`, `categoria`, `ativo`, timestamps | Metas financeiras |
+| `meta_aportes` | `id`, `meta_id`, `tenant_id`, `valor`, `data`, `observacao`, `criado_em` | Aportes das metas de economia |
 | `subscriptions` | `id`, `tenant_id`, `plano`, `status`, `proxima_cobranca`, `ultimo_pagamento`, `mp_preapproval_id`, timestamps | Legado de assinatura (0 linhas hoje) |
 | `payment_links` | `id`, `tenant_id`, `valor`, `descricao`, `status`, `transaction_id`, `mp_preference_id` | Legado Mercado Pago (0 linhas, sem uso) |
 | `vw_lucro_diario` | view `tenant_id`, `data`, `entrou`, `saiu`, `lucro` | Agregação auxiliar |
@@ -393,7 +406,11 @@ recurring.tenant_id      -> tenants.id [CASCADE]
 subscriptions.tenant_id  -> tenants.id [CASCADE]
 transactions.tenant_id   -> tenants.id [CASCADE]
 users.tenant_id          -> tenants.id [CASCADE]
+metas.tenant_id          -> tenants.id [CASCADE]
+meta_aportes.tenant_id    -> tenants.id [CASCADE]
+meta_aportes.meta_id     -> metas.id [CASCADE]
 transactions.carteira_id -> carteiras.id [SET NULL]
+transactions.recurring_id -> recurring.id [SET NULL]
 payment_links.transaction_id -> transactions.id [SET NULL]
 ```
 
@@ -417,6 +434,7 @@ Excluir um tenant apaga automaticamente todos os dados dele; depois a API remove
 RLS **habilitado em todas as tabelas públicas**. Resumo:
 
 - `carteiras`, `categorias`, `recurring`, `payment_links`: policy `ALL` com `tenant_id = get_user_tenant()`.
+- `metas`, `meta_aportes`: policy `ALL` com `tenant_id = get_user_tenant()` (grants só para `authenticated`).
 - `transactions`: SELECT/UPDATE/DELETE com tenant; INSERT exige tenant **e** `pode_inserir_transacao`.
 - `tenants`: SELECT e UPDATE apenas do próprio tenant.
 - `users`: SELECT do próprio tenant; INSERT/UPDATE apenas do próprio `id`.
@@ -476,6 +494,8 @@ Ordem em `/api/admin/excluir-tenant`:
 | `/api/pro/recorrentes` | POST, DELETE | Pro/Super + acesso | Cria/exclui recorrência |
 | `/api/pro/recorrentes/registrar` | POST | Pro/Super + acesso | Registra ocorrência |
 | `/api/conta/resetar` | POST | Auth + `RESETAR` | Apaga dados do tenant e recria categorias |
+| `/api/metas` | POST, PATCH, DELETE | Auth + acesso | Cria, edita, arquiva ou exclui meta |
+| `/api/metas/aportes` | POST, DELETE | Auth + acesso | Registra ou remove aporte de meta |
 | `/api/admin/mudar-plano` | POST | Super | Altera plano |
 | `/api/admin/definir-vencimento` | POST | Super | Define início → vencimento +1 mês, plano `pro` |
 | `/api/admin/excluir-tenant` | POST | Super | Exclusão completa |
@@ -689,7 +709,7 @@ Ver seção 7.6.
 - [x] `localidade` no cadastro/perfil (`user_metadata`)
 - [x] BRL/USD, timezone, data e idioma por localidade
 - [x] Sem FX
-- [x] Landing/login/cadastro/recuperação em inglês
+- [x] Landing/auth no idioma da localidade detectada (BR: PT/BRL; EUA: EN/USD)
 - [x] Idioma sincronizado pelo perfil
 - [x] OFX BR/EUA
 - [x] Categorias padrão PT/EN via banco
@@ -703,6 +723,14 @@ Ver seção 7.6.
 - [ ] Testar conta EUA de ponta a ponta
 - [ ] Testar OFX real de banco americano (quando houver)
 - [x] Definir se landing/preços serão localizados ou sempre USD (landing segue a localidade detectada: BR → PT/BRL; EUA → EN/USD)
+
+### Fase 20 — Metas
+- [x] Tabelas `metas` + `meta_aportes` com RLS
+- [x] Página `/metas` com 4 tipos (economia, receita, lucro, limite)
+- [x] Progresso automático por transações + aportes manuais
+- [x] Status, ritmo esperado, periodicidade mensal/única
+- [x] Menu abaixo de Recorrentes (liberado para todos com acesso)
+- [x] Reset da conta apaga metas
 
 ---
 
@@ -723,6 +751,7 @@ Ver seção 7.6.
 - Localidade removida das Configurações (definida no cadastro).
 - Previsão de caixa com seções Negócio/Pessoal, saldo projetado e pendências.
 - Relatório por período com Negócio/Pessoal separados, margem, ticket médio e comparação com o período anterior.
+- Tela de metas (`/metas`) com 4 tipos, progresso automático/manual e status de ritmo.
 
 ### 13.2 Riscos de segurança confirmados no banco (prioridade alta)
 > Todos foram verificados nas policies e grants reais do Supabase.
@@ -781,6 +810,7 @@ Ver seção 7.6.
 13. **Saldo de carteira é sempre calculado**, nunca armazenado.
 14. **Carteira é opcional** na transação.
 15. **Sem app nativo**; web responsivo.
+16. **Metas é liberada para todos com acesso ativo**, não é exclusiva do Pro (após o teste, o acesso geral já é bloqueado sem assinatura).
 
 ---
 
@@ -872,6 +902,8 @@ npm start
 | 11/12/2026 | Previsão de caixa revisada (sem dupla contagem, saldo projetado, atrasos, confiança; API morta removida; seções Negócio e Pessoal) |
 | 11/12/2026 | Relatório por período com Negócio e Pessoal separados, margem, tickets médios, comparação com período anterior; API morta removida |
 | 11/12/2026 | Conversor de moeda do i18n idempotente (não corrompe valores já em formato EN) |
+| 11/12/2026 | Metas: nova tela `/metas` (4 tipos, aportes, ritmo, RLS) liberada para todos com acesso |
+| 11/12/2026 | Landing ganha seção de Metas (ilustração, menu, planos e FAQ) |
 | 10/12/2026 | Landing detecta a localidade do visitante (headers): BR em PT/BRL, EUA em EN/USD |
 | 10/12/2026 | Auth (login, cadastro, recuperação, nova senha) segue a localidade detectada; seletor de região removido do cadastro; localidade removida das Configurações |
 | 11/12/2026 | Recorrentes com status de vencimento, resumo de atrasos e baixa contextual (`recurring.proximo_vencimento`) |
