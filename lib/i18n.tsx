@@ -97,6 +97,10 @@ const DYNAMIC_RULES: Array<[RegExp, string]> = [
   [/^(\d+) dia em atraso$/, '$1 day overdue'],
   [/^(\d+) dias em atraso$/, '$1 days overdue'],
   [/^(\d+) em aberto$/, '$1 open'],
+  [/^Saldo hoje:\s*(.+)$/, 'Balance today: $1'],
+  [/^(\d+) lançamento\(s\) vencido\(s\) somando (.+)\.$/, '$1 overdue item(s) totaling $2.'],
+  [/^Baseada em (\d+) mês\(es\) de histórico\.$/, 'Based on $1 month(s) of history.'],
+  [/^Parcela (\d+)\/(\d+)$/, 'Installment $1/$2'],
 ]
 
 const MONTH_REPLACEMENTS: Array<[RegExp, string]> = [
@@ -135,12 +139,18 @@ function convertDatesPtBrToEn(value: string): string {
 }
 
 function convertCurrencyPtBrToEn(value: string): string {
-  // Converte `R$ 1.234,56` / `R$1.234,56` / `R$ 123,45` para `R$1,234.56`, preservando o resto
-  return value.replace(/R\$\s*(-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{2})?)/g, (_m, amount: string) => {
-    const normalized = amount.replace(/\./g, '').replace(',', '.')
-    const n = Number(normalized)
+  // Converte `R$ 1.234,56` / `R$1.234,56` / `R$ 123,45` para `R$1,234.56`, preservando o resto.
+  // Valores já em formato EN (ex.: `R$1,500.00`) são mantidos como estão.
+  return value.replace(/R\$\s*(-?\d(?:[\d.,]*\d)?)/g, (_m, amount: string) => {
+    const limpo = amount.replace(/^-/, '')
+    const jaEN =
+      /^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(limpo) || /^\d+\.\d{2}$/.test(limpo)
+    if (jaEN) return _m
+
+    const normalizado = limpo.replace(/\./g, '').replace(',', '.')
+    const n = Number(normalizado)
     if (!Number.isFinite(n)) return _m
-    return formatMoney(n, 'en').replace(/\s+/g, '')
+    return formatMoney(amount.startsWith('-') ? -n : n, 'en').replace(/\s+/g, '')
   })
 }
 

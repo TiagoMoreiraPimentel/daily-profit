@@ -107,6 +107,7 @@ lib/
   i18n-pure.ts
   categorias-localidade.ts   # categorias padrão orientadas pelo banco
   ofx.ts                     # parser OFX BR/EUA
+  previsao.ts                # cálculo da previsão de caixa (histórico + recorrências + atrasos)
   plano.ts                   # trial, pro, super, expiração
   precos.ts                  # PRECO_PRO_MENSAL = 19.9
   date.ts periodo.ts queries.ts
@@ -248,7 +249,7 @@ Aplicado em: navegador de data do dashboard, filtro de período do relatório, f
 - Ainda existem cálculos que usam data BR independentemente da localidade:
   - `getResumoMes()` (`lib/queries.ts`)
   - vencimento do plano (`lib/plano.ts`)
-  - defaults de data em algumas APIs (`transactions/criar`, `carteiras`, `pro/previsao`, `pro/relatorio`, `pro/recorrentes/registrar`)
+  - defaults de data em algumas APIs (`transactions/criar`, `carteiras`, `pro/relatorio`, `pro/recorrentes/registrar`)
   - a lista ativa de recorrentes (`app/pro/recorrentes/lista.tsx`) usa `getHojeBR()` como data padrão do lançamento
 - No `/admin`, a exibição de datas já usa a localidade de cada tenant; porém o input de edição de vencimento ainda é nativo e o alerta de confirmação formata em BR.
 - Não há teste com arquivo OFX real de banco americano; os testes com EUA são sintéticos.
@@ -308,7 +309,7 @@ Resultado:
 
 ### 6.5 Recorrentes (`/pro/recorrentes`)
 - Frequências: **mensal**, **parcelado** (nº de parcelas) e **único**.
-- Campos: descrição, valor, tipo, dia do mês, data de início, total/pagas, ativo, **`proximo_vencimento`** (mensal).
+- Campos: descrição, valor, tipo, **natureza (negócio/pessoal)**, dia do mês, data de início, total/pagas, ativo, **`proximo_vencimento`** (mensal).
 - Cada item recebe um **status calculado pela data** (`lib/recorrentes.ts`): **Vencido há N dias**, **Vence hoje**, **Em dia** ou **Quitado**.
   - **Único:** vencido quando a data prevista já passou sem baixa.
   - **Parcelado:** a próxima parcela vence em `data_inicio + parcelas_pagas` meses; o app mostra `N/M`, quantas parcelas já venceram e uma barra de progresso.
@@ -322,16 +323,24 @@ Resultado:
 - Botão “Pausar” foi removido (bloqueio CORS no Supabase).
 
 ### 6.6 Previsão de caixa (`/pro/previsao`)
-- Projeta o fechamento do mês com base nas recorrências e no saldo.
+- Projeta o **próximo mês** com a fórmula: `base histórica + ajuste de recorrências + pendências em atraso`.
+  - **Base histórica:** média dos 3 meses fechados (só meses após a criação da conta; se não houver nenhum, usa o ritmo do mês atual).
+  - **Ajuste de recorrências:** o que cada recorrente representa no próximo mês menos o que ele já pesa na média histórica (evita dupla contagem). O histórico de uma recorrência é reconhecido por `recurring_id`, ou por descrição + valor + tipo no mesmo mês.
+  - **Pendências em atraso:** parcelas/competências vencidas somadas pelo status de vencimento.
+- Mostra **duas seções separadas**: 💼 **Negócio** (entradas/saídas/lucro previstos) e 🏠 **Pessoal** (recebeu/gastou/saldo previstos), cada uma com seu próprio detalhamento, confiança e comparativo. O **saldo projetado** no topo soma o saldo atual das carteiras + lucro previsto das duas naturezas.
+- Base de cada natureza usa apenas transações e recorrências daquela natureza (`recurring.natureza`, definida no cadastro ou na baixa).
+- Implementação única em `lib/previsao.ts` (a rota `/api/pro/previsao` foi removida).
 - Pro/Super (trial também acessa).
 
 ### 6.7 Relatório (`/pro/relatorio`)
 - Filtro por período: este mês, mês passado, últimos 3/6 meses, este ano, personalizado.
 - Query params `?inicio=YYYY-MM-DD&fim=YYYY-MM-DD` com sanitização e fallback.
-- Indicadores: entradas/saídas, lucro do negócio, pessoal líquido, sobrou de verdade, por categoria, evolução mensal.
-- Gráficos: evolução, donut entradas/saídas, barras por categoria.
-- Saldos por carteira (não filtrados; valor atual).
-- Exportação CSV: BOM UTF-8, separador `;`, seções Resumo/Movimentações/Por Categoria, cabeçalhos e valores no idioma.
+- **Resumo separado por natureza:** 💼 Negócio (entradas, saídas, lucro, margem) e 🏠 Pessoal (recebeu, gastou, líquido), cada um com nº de transações e ticket médio.
+- **Sobrou de verdade** (negócio + pessoal) em destaque, com comparação ao período anterior de mesmo tamanho (variação %).
+- Gráficos: donuts de entradas/saídas para Negócio e Pessoal; evolução mensal com alternância Negócio/Pessoal; barras por categoria separadas por natureza.
+- Saldos por carteira (não filtrados; valor atual, com paginação das transações).
+- Exportação CSV: BOM UTF-8, separador `;`, seções Resumo (inclui margem e tickets médios), Movimentações de Negócio e Pessoais, e categorias separadas por natureza.
+- Consultas de transações paginadas (sem o limite silencioso de 1.000 linhas). A rota `/api/pro/relatorio` foi removida (não era usada).
 
 ### 6.8 Admin (`/admin`)
 - Exclusivo `super`; usa `service_role`.
@@ -363,11 +372,11 @@ Projeto Supabase: `fagwraaypkluvpwqwbot` (região South America / São Paulo).
 |---|---|---|
 | `tenants` | `id`, `nome_negocio`, `tipo`, `plano`, `plano_vencimento`, `criado_em`, `atualizado_em` | Um registro por cliente |
 | `users` | `id` (=auth uid), `tenant_id`, `nome`, `email`, `role` | Perfil público ligado ao Auth |
-| `transactions` | `id`, `tenant_id`, `tipo`, `valor`, `descricao`, `categoria` (texto), `natureza`, `data`, `origem`, `carteira_id`, `external_id`, timestamps | Lançamentos |
+| `transactions` | `id`, `tenant_id`, `tipo`, `valor`, `descricao`, `categoria` (texto), `natureza`, `data`, `origem`, `carteira_id`, `external_id`, **`recurring_id`**, timestamps | Lançamentos |
 | `categorias` | `id`, `tenant_id`, `nome`, `tipo`, `natureza`, `criado_em` | Categorias por tenant |
 | `categorias_padrao` | `id` (int), `nome`, **`nome_en`**, `tipo`, `natureza_sugerida` | Seed global (fonte única) |
 | `carteiras` | `id`, `tenant_id`, `nome`, `tipo`, `saldo_inicial`, `cor`, timestamps | Contas/bancos |
-| `recurring` | `id`, `tenant_id`, `descricao`, `valor`, `tipo`, `dia_do_mes`, `ativo`, `frequencia`, `data_inicio`, `total_parcelas`, `parcelas_pagas`, **`proximo_vencimento`**, `criado_em` | Contas recorrentes |
+| `recurring` | `id`, `tenant_id`, `descricao`, `valor`, `tipo`, `natureza`, `dia_do_mes`, `ativo`, `frequencia`, `data_inicio`, `total_parcelas`, `parcelas_pagas`, **`proximo_vencimento`**, `criado_em` | Contas recorrentes |
 | `subscriptions` | `id`, `tenant_id`, `plano`, `status`, `proxima_cobranca`, `ultimo_pagamento`, `mp_preapproval_id`, timestamps | Legado de assinatura (0 linhas hoje) |
 | `payment_links` | `id`, `tenant_id`, `valor`, `descricao`, `status`, `transaction_id`, `mp_preference_id` | Legado Mercado Pago (0 linhas, sem uso) |
 | `vw_lucro_diario` | view `tenant_id`, `data`, `entrou`, `saiu`, `lucro` | Agregação auxiliar |
@@ -464,8 +473,6 @@ Ordem em `/api/admin/excluir-tenant`:
 | `/api/transactions/editar` | POST | Auth + acesso ativo | Edita transação |
 | `/api/transactions/excluir` | POST | Auth + acesso ativo | Exclui transação |
 | `/api/transactions/importar-ofx` | POST | Auth + acesso ativo | Importa OFX (máx. 1.000) |
-| `/api/pro/previsao` | GET | Pro/Super + acesso | Previsão de caixa |
-| `/api/pro/relatorio` | GET | Pro/Super + acesso | Relatório por período |
 | `/api/pro/recorrentes` | POST, DELETE | Pro/Super + acesso | Cria/exclui recorrência |
 | `/api/pro/recorrentes/registrar` | POST | Pro/Super + acesso | Registra ocorrência |
 | `/api/conta/resetar` | POST | Auth + `RESETAR` | Apaga dados do tenant e recria categorias |
@@ -605,9 +612,11 @@ Ver seção 7.6.
 
 ### Fase 7 — Pro
 - [x] Previsão de caixa
+- [x] Previsão revisada: base histórica + ajuste de recorrências + atrasos + saldo projetado
 - [x] Recorrentes (mensal/parcelado/único)
 - [x] Status de vencimento + resumo de atrasos + baixa contextual
 - [x] Relatório por período + CSV
+- [x] Relatório com Negócio e Pessoal separados, margem, tickets médios, comparação com período anterior
 - [x] Gráficos (evolução, donut, categorias)
 - [x] Saldos por carteira
 - [x] Acesso Pro/Super
@@ -702,7 +711,7 @@ Ver seção 7.6.
 ### 13.1 Concluído recentemente (dez/2026)
 - Sistema de localidade BR/EUA (moeda, data, fuso, idioma, OFX).
 - Categorias padrão em inglês para contas EUA, com `categorias_padrao.nome_en` como fonte única.
-- Renomeação automática de categorias padrão ao trocar localidade e no reset.
+- Renomeação automática de categorias padrão mantida no dashboard; no reset as categorias são recriadas no idioma da conta.
 - Campo de data localizado (`components/date-field.tsx`) em dashboard, relatório e recorrentes.
 - Painel admin com localidade por tenant e datas no formato de cada tenant.
 - Exclusão de tenant com aviso quando o login não pode ser removido do Auth.
@@ -712,6 +721,8 @@ Ver seção 7.6.
 - Landing com detecção automática de localidade do visitante (BR: PT/BRL; EUA: EN/USD), sem cadastro.
 - Telas de login, cadastro, esqueci-senha e atualizar-senha no idioma da localidade detectada; localidade do cadastro automática.
 - Localidade removida das Configurações (definida no cadastro).
+- Previsão de caixa com seções Negócio/Pessoal, saldo projetado e pendências.
+- Relatório por período com Negócio/Pessoal separados, margem, ticket médio e comparação com o período anterior.
 
 ### 13.2 Riscos de segurança confirmados no banco (prioridade alta)
 > Todos foram verificados nas policies e grants reais do Supabase.
@@ -858,6 +869,9 @@ npm start
 | 12/2026 | Categorias padrão orientadas pelo banco (`nome_en`) |
 | 12/2026 | Exclusão de tenant com aviso de login pendente |
 | 10/12/2026 | Documento reescrito e auditado |
+| 11/12/2026 | Previsão de caixa revisada (sem dupla contagem, saldo projetado, atrasos, confiança; API morta removida; seções Negócio e Pessoal) |
+| 11/12/2026 | Relatório por período com Negócio e Pessoal separados, margem, tickets médios, comparação com período anterior; API morta removida |
+| 11/12/2026 | Conversor de moeda do i18n idempotente (não corrompe valores já em formato EN) |
 | 10/12/2026 | Landing detecta a localidade do visitante (headers): BR em PT/BRL, EUA em EN/USD |
 | 10/12/2026 | Auth (login, cadastro, recuperação, nova senha) segue a localidade detectada; seletor de região removido do cadastro; localidade removida das Configurações |
 | 11/12/2026 | Recorrentes com status de vencimento, resumo de atrasos e baixa contextual (`recurring.proximo_vencimento`) |

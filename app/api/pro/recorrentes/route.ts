@@ -53,6 +53,7 @@ export async function POST(request: Request) {
       valor: Number(body.valor),
       ativo: true,
       frequencia,
+      natureza: body.natureza === 'pessoal' ? 'pessoal' : 'negocio',
       dia_do_mes: body.dia_do_mes ?? 1,
       data_inicio: body.data_inicio ?? null,
       total_parcelas: body.total_parcelas ?? null,

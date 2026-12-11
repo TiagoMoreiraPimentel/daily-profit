@@ -23,13 +23,28 @@ async function buscarSaldos() {
 
   if (!carteiras || carteiras.length === 0) return null
 
-  const { data: transacoes } = await supabase
-    .from('transactions')
-    .select('carteira_id, tipo, valor')
-    .not('carteira_id', 'is', null)
+  const transacoes: Array<{ carteira_id: string | null; tipo: string; valor: number | string }> = []
+  const PAGINA = 1000
+  for (let from = 0; ; from += PAGINA) {
+    const { data, error } = await supabase
+      .from('transactions')
+      .select('carteira_id, tipo, valor')
+      .eq('tenant_id', profile.tenant_id)
+      .not('carteira_id', 'is', null)
+      .order('id')
+      .range(from, from + PAGINA - 1)
+
+    if (error) {
+      console.error('Erro ao buscar transações para saldos:', error)
+      break
+    }
+    if (!data?.length) break
+    transacoes.push(...data)
+    if (data.length < PAGINA) break
+  }
 
   const saldos = carteiras.map((c) => {
-    const txs = transacoes?.filter((t) => t.carteira_id === c.id) ?? []
+    const txs = transacoes.filter((t) => t.carteira_id === c.id)
     const entradas = txs
       .filter((t) => t.tipo === 'entrada')
       .reduce((acc, t) => acc + Number(t.valor), 0)

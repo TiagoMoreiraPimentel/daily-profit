@@ -2,14 +2,16 @@
 import { createClient } from '@/lib/supabase-server'
 import { WhatsAppButton } from '@/components/whatsapp-button'
 import { AppFooter } from '@/components/app-footer'
-import { formatMoneyLocalidade } from '@/lib/localidade'
+import { formatDateOnlyLocalidade, formatMoneyLocalidade } from '@/lib/localidade'
+import type { Localidade } from '@/lib/localidade'
 import { getLocale, getLocalidade } from '@/lib/i18n-server'
+import {
+  carregarPrevisao,
+  type ResultadoNatureza,
+  type ResultadoPrevisao,
+} from '@/lib/previsao'
 
-function monthDiff(anoA: number, mesA0: number, anoB: number, mesB0: number) {
-  return (anoB - anoA) * 12 + (mesB0 - mesA0)
-}
-
-async function buscarPrevisao() {
+async function buscarPrevisao(localidade: Localidade): Promise<ResultadoPrevisao | null> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return null
@@ -22,168 +24,280 @@ async function buscarPrevisao() {
 
   if (!profile?.tenant_id) return null
 
-  const hoje = new Date()
-  const anoAtual = hoje.getFullYear()
-  const mesAtual = hoje.getMonth()
-  const diaAtual = hoje.getDate()
-  const ultimoDiaMes = new Date(anoAtual, mesAtual + 1, 0).getDate()
+  return carregarPrevisao(supabase, profile.tenant_id, localidade)
+}
 
-  const prox = new Date(anoAtual, mesAtual + 1, 1)
-  const proxAno = prox.getFullYear()
-  const proxMes = prox.getMonth()
-  const proxMesNum = proxMes + 1
+function MiniTotais({
+  entradas,
+  saidas,
+  formatarMoeda,
+}: {
+  entradas: number
+  saidas: number
+  formatarMoeda: (valor: number) => string
+}) {
+  return (
+    <div className="grid grid-cols-3 gap-3">
+      <div className="bg-zinc-50 rounded-lg p-3">
+        <p className="text-xs text-zinc-500">Entradas</p>
+        <p className="text-sm font-semibold text-emerald-600 mt-1">{formatarMoeda(entradas)}</p>
+      </div>
+      <div className="bg-zinc-50 rounded-lg p-3">
+        <p className="text-xs text-zinc-500">Saídas</p>
+        <p className="text-sm font-semibold text-red-600 mt-1">{formatarMoeda(saidas)}</p>
+      </div>
+      <div className="bg-zinc-50 rounded-lg p-3">
+        <p className="text-xs text-zinc-500">Lucro</p>
+        <p className={`text-sm font-semibold mt-1 ${entradas - saidas >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+          {formatarMoeda(entradas - saidas)}
+        </p>
+      </div>
+    </div>
+  )
+}
 
-  const primeiroDiaMesAtual = new Date(anoAtual, mesAtual, 1)
-  const dataInicioAtual = primeiroDiaMesAtual.toISOString().split('T')[0]
+function BarraComparativa({
+  rotulo,
+  entradas,
+  saidas,
+  max,
+  formatarMoeda,
+}: {
+  rotulo: string
+  entradas: number
+  saidas: number
+  max: number
+  formatarMoeda: (valor: number) => string
+}) {
+  const largura = (valor: number) => `${Math.min(100, (Math.max(valor, 0) / max) * 100)}%`
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center gap-2">
+        <span className="w-32 shrink-0 text-xs text-zinc-500 truncate">{rotulo}</span>
+        <div className="flex-1 h-2 rounded bg-zinc-100 overflow-hidden">
+          <div className="h-full bg-emerald-500" style={{ width: largura(entradas) }} />
+        </div>
+        <span className="w-24 shrink-0 text-right text-xs text-emerald-700">{formatarMoeda(entradas)}</span>
+      </div>
+      <div className="flex items-center gap-2">
+        <span className="w-32 shrink-0" />
+        <div className="flex-1 h-2 rounded bg-zinc-100 overflow-hidden">
+          <div className="h-full bg-red-400" style={{ width: largura(saidas) }} />
+        </div>
+        <span className="w-24 shrink-0 text-right text-xs text-red-600">{formatarMoeda(saidas)}</span>
+      </div>
+    </div>
+  )
+}
 
-  const { data: transacoesMesAtual } = await supabase
-    .from('transactions')
-    .select('tipo, valor, natureza')
-    .gte('data', dataInicioAtual)
+function ResumoNatureza({
+  icone,
+  titulo,
+  rotulos,
+  r,
+  formatarMoeda,
+  tom,
+}: {
+  icone: string
+  titulo: string
+  rotulos: [string, string, string]
+  r: ResultadoNatureza
+  formatarMoeda: (valor: number) => string
+  tom: 'negocio' | 'pessoal'
+}) {
+  const destaque = r.previsao.lucro
+  const secundarios = [
+    { rotulo: rotulos[0], valor: r.previsao.entradas, cor: 'text-emerald-600' },
+    { rotulo: rotulos[1], valor: r.previsao.saidas, cor: 'text-red-600' },
+  ]
 
-  const entradasMesAtual =
-    transacoesMesAtual
-      ?.filter((t) => t.tipo === 'entrada' && t.natureza === 'negocio')
-      .reduce((acc, t) => acc + Number(t.valor), 0) ?? 0
+  return (
+    <div
+      className={`rounded-xl border p-4 ${
+        tom === 'negocio'
+          ? 'border-emerald-100 bg-emerald-50/30'
+          : 'border-violet-100 bg-violet-50/30'
+      }`}
+    >
+      <p className="text-sm font-semibold text-zinc-900">
+        {icone} {titulo}
+      </p>
+      <p className="text-xs text-zinc-500 mt-3">{rotulos[2]}</p>
+      <p
+        className={`text-2xl font-bold mt-0.5 tracking-tight ${
+          destaque >= 0 ? 'text-emerald-600' : 'text-red-600'
+        }`}
+      >
+        {formatarMoeda(destaque)}
+      </p>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        {secundarios.map((item, i) => (
+          <div key={i} className="rounded-lg bg-white/80 border border-zinc-100 px-2.5 py-2">
+            <p className="text-[10px] text-zinc-500 truncate">{item.rotulo}</p>
+            <p className={`text-xs font-semibold mt-0.5 whitespace-nowrap ${item.cor}`}>
+              {formatarMoeda(item.valor)}
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
 
-  const saidasMesAtual =
-    transacoesMesAtual
-      ?.filter((t) => t.tipo === 'saida' && t.natureza === 'negocio')
-      .reduce((acc, t) => acc + Number(t.valor), 0) ?? 0
+function DetalheCalculo({
+  r,
+  formatarMoeda,
+  localidade,
+}: {
+  r: ResultadoNatureza
+  formatarMoeda: (valor: number) => string
+  localidade: Localidade
+}) {
+  const max = Math.max(
+    r.mediaHistorica.entradas,
+    r.mediaHistorica.saidas,
+    r.ritmoAtual.entradas,
+    r.ritmoAtual.saidas,
+    r.recorrentesProximoMes.entradas,
+    r.recorrentesProximoMes.saidas,
+    r.previsao.entradas,
+    r.previsao.saidas,
+    1
+  )
 
-  const ritmoEntradas =
-    diaAtual > 0 ? (entradasMesAtual / diaAtual) * ultimoDiaMes : 0
-  const ritmoSaidas = diaAtual > 0 ? (saidasMesAtual / diaAtual) * ultimoDiaMes : 0
+  return (
+    <div className="space-y-6 pt-4">
+      <div>
+        <p className="text-sm font-medium text-zinc-900 mb-2">📚 Base histórica</p>
+        <p className="text-xs text-zinc-500 mb-3">
+          {r.mediaHistorica.meses > 0
+            ? `Consideramos ${r.mediaHistorica.meses} mês(es) com dados.`
+            : 'Ainda não temos histórico suficiente; usamos o ritmo do mês atual.'}
+        </p>
+        <MiniTotais
+          entradas={r.mediaHistorica.entradas}
+          saidas={r.mediaHistorica.saidas}
+          formatarMoeda={formatarMoeda}
+        />
+      </div>
 
-  const tresMesesAtras = new Date(anoAtual, mesAtual - 3, 1)
-  const dataInicio3Meses = tresMesesAtras.toISOString().split('T')[0]
-  const ultimoDiaMesAnterior = new Date(anoAtual, mesAtual, 0)
-  const dataFim3Meses = ultimoDiaMesAnterior.toISOString().split('T')[0]
+      <div>
+        <p className="text-sm font-medium text-zinc-900 mb-2">🔁 Ajuste de recorrências</p>
+        <p className="text-xs text-zinc-500 mb-3">
+          Comparamos o que os recorrentes representam no próximo mês com o que eles já
+          pesam na média histórica, para não contar duas vezes.
+        </p>
+        <MiniTotais
+          entradas={r.ajusteRecorrentes.entradas}
+          saidas={r.ajusteRecorrentes.saidas}
+          formatarMoeda={formatarMoeda}
+        />
+        {r.recorrentesProximoMes.itens.length > 0 ? (
+          <ul className="mt-3 divide-y divide-zinc-100 border border-zinc-100 rounded-lg">
+            {r.recorrentesProximoMes.itens.map((item) => (
+              <li key={item.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                <div className="min-w-0">
+                  <p className="text-zinc-800 truncate">{item.descricao}</p>
+                  <p className="text-[11px] text-zinc-500 flex flex-wrap items-center gap-x-2">
+                    {item.data && <span>{formatDateOnlyLocalidade(item.data, localidade)}</span>}
+                    {item.parcela && <span>{`Parcela ${item.parcela}`}</span>}
+                  </p>
+                </div>
+                <p className={`font-semibold whitespace-nowrap ${item.tipo === 'entrada' ? 'text-emerald-600' : 'text-red-600'}`}>
+                  {item.tipo === 'entrada' ? '+' : '-'} {formatarMoeda(item.valor)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-2 text-xs text-zinc-500">
+            Nenhum recorrente previsto para o próximo mês.
+          </p>
+        )}
+      </div>
 
-  const { data: transacoes3Meses } = await supabase
-    .from('transactions')
-    .select('tipo, valor, natureza, data')
-    .gte('data', dataInicio3Meses)
-    .lte('data', dataFim3Meses)
+      <div>
+        <p className="text-sm font-medium text-zinc-900 mb-2">⏰ Pendências em atraso</p>
+        <p className="text-xs text-zinc-500 mb-3">
+          {r.atrasos.itens > 0
+            ? `${r.atrasos.itens} lançamento(s) vencido(s) somando ${formatarMoeda(r.atrasos.entradas + r.atrasos.saidas)}.`
+            : 'Nenhuma pendência vencida.'}
+        </p>
+        <MiniTotais
+          entradas={r.atrasos.entradas}
+          saidas={r.atrasos.saidas}
+          formatarMoeda={formatarMoeda}
+        />
+      </div>
 
-  const porMes: Record<string, { entradas: number; saidas: number }> = {}
-  transacoes3Meses
-    ?.filter((t) => t.natureza === 'negocio')
-    .forEach((t) => {
-      const mes = t.data.substring(0, 7)
-      if (!porMes[mes]) porMes[mes] = { entradas: 0, saidas: 0 }
-      if (t.tipo === 'entrada') porMes[mes].entradas += Number(t.valor)
-      else porMes[mes].saidas += Number(t.valor)
-    })
+      <div>
+        <p className="text-sm font-medium text-zinc-900 mb-2">📊 Ritmo do mês atual</p>
+        <p className="text-xs text-zinc-500 mb-3">
+          {`Você está no dia ${r.ritmoAtual.diasDecorridos} de ${r.ritmoAtual.diasNoMes}. Se mantiver esse ritmo, o mês fechará em:`}
+        </p>
+        <MiniTotais
+          entradas={r.ritmoAtual.entradas}
+          saidas={r.ritmoAtual.saidas}
+          formatarMoeda={formatarMoeda}
+        />
+      </div>
 
-  const mesesComDados = Object.values(porMes)
-  const qtdMeses = mesesComDados.length
+      <div className="rounded-lg bg-zinc-50 border border-zinc-100 p-3 text-xs text-zinc-600">
+        <p className="font-medium text-zinc-800 mb-1">Fórmula</p>
+        <p>Previsão = base histórica + ajuste de recorrências + pendências em atraso</p>
+        <p className="mt-1 text-zinc-500">
+          {r.mediaHistorica.meses > 0
+            ? `Baseada em ${r.mediaHistorica.meses} mês(es) de histórico.`
+            : 'Sem meses fechados de histórico; usamos o ritmo do mês atual.'}
+        </p>
+      </div>
 
-  const mediaEntradas =
-    qtdMeses > 0
-      ? mesesComDados.reduce((acc, m) => acc + m.entradas, 0) / qtdMeses
-      : 0
-  const mediaSaidas =
-    qtdMeses > 0
-      ? mesesComDados.reduce((acc, m) => acc + m.saidas, 0) / qtdMeses
-      : 0
+      <div>
+        <p className="text-sm font-medium text-zinc-900 mb-3">Comparativo</p>
+        <div className="space-y-3">
+          <BarraComparativa rotulo="Média 3 meses" entradas={r.mediaHistorica.entradas} saidas={r.mediaHistorica.saidas} max={max} formatarMoeda={formatarMoeda} />
+          <BarraComparativa rotulo="Ritmo atual" entradas={r.ritmoAtual.entradas} saidas={r.ritmoAtual.saidas} max={max} formatarMoeda={formatarMoeda} />
+          <BarraComparativa rotulo="Recorrentes" entradas={r.recorrentesProximoMes.entradas} saidas={r.recorrentesProximoMes.saidas} max={max} formatarMoeda={formatarMoeda} />
+          <BarraComparativa rotulo="Previsão" entradas={r.previsao.entradas} saidas={r.previsao.saidas} max={max} formatarMoeda={formatarMoeda} />
+        </div>
+      </div>
+    </div>
+  )
+}
 
-  const { data: recorrentes } = await supabase
-    .from('recurring')
-    .select('*')
-    .eq('tenant_id', profile.tenant_id)
-    .eq('ativo', true)
-
-  const lista = recorrentes ?? []
-
-  const contaNoProximoMes = (r: any) => {
-    const freq = r.frequencia ?? 'mensal'
-    if (freq === 'mensal') return true
-    if (freq === 'unico') {
-      if (!r.data_inicio || typeof r.data_inicio !== 'string') return false
-      const [y, m] = r.data_inicio.split('-').map(Number)
-      return y === proxAno && m === proxMesNum
-    }
-    if (freq === 'parcelado') {
-      const total = Number(r.total_parcelas ?? 0)
-      const pagas = Number(r.parcelas_pagas ?? 0)
-      if (!total || total <= 0) return false
-      if (pagas >= total) return false
-      if (r.data_inicio && typeof r.data_inicio === 'string') {
-        const [y, m] = r.data_inicio.split('-').map(Number)
-        const diff = monthDiff(y, (m - 1), proxAno, proxMes)
-        const parcelaDoMes = pagas + diff + 1
-        return parcelaDoMes >= 1 && parcelaDoMes <= total
-      }
-      return pagas < total
-    }
-    return true
-  }
-
-  const recorrentesDoMes = lista.filter(contaNoProximoMes)
-
-  const recorrentesEntradas =
-    recorrentesDoMes
-      .filter((r: any) => r.tipo === 'entrada')
-      .reduce((acc: number, r: any) => acc + Number(r.valor), 0) ?? 0
-  const recorrentesSaidas =
-    recorrentesDoMes
-      .filter((r: any) => r.tipo === 'saida')
-      .reduce((acc: number, r: any) => acc + Number(r.valor), 0) ?? 0
-
-  const pesoMedia = qtdMeses >= 2 ? 0.7 : 0.3
-  const pesoRitmo = 1 - pesoMedia
-
-  const previsaoEntradas =
-    mediaEntradas * pesoMedia + ritmoEntradas * pesoRitmo + recorrentesEntradas
-  const previsaoSaidas =
-    mediaSaidas * pesoMedia + ritmoSaidas * pesoRitmo + recorrentesSaidas
-
-  return {
-    realizadoMes: {
-      entradas: entradasMesAtual,
-      saidas: saidasMesAtual,
-      lucro: entradasMesAtual - saidasMesAtual,
-    },
-    mediaHistorica: {
-      entradas: mediaEntradas,
-      saidas: mediaSaidas,
-      lucro: mediaEntradas - mediaSaidas,
-      mesesConsiderados: qtdMeses,
-    },
-    ritmoAtual: {
-      entradas: ritmoEntradas,
-      saidas: ritmoSaidas,
-      lucro: ritmoEntradas - ritmoSaidas,
-    },
-    recorrentes: {
-      entradas: recorrentesEntradas,
-      saidas: recorrentesSaidas,
-      lista: recorrentesDoMes,
-      totalCadastrados: lista.length,
-    },
-    previsaoProximoMes: {
-      entradas: previsaoEntradas,
-      saidas: previsaoSaidas,
-      lucro: previsaoEntradas - previsaoSaidas,
-    },
-    diasDecorridos: diaAtual,
-    diasNoMes: ultimoDiaMes,
-  }
+function Confianca({ r }: { r: ResultadoNatureza }) {
+  const texto =
+    r.confianca === 'alta'
+      ? 'Confiança alta'
+      : r.confianca === 'media'
+        ? 'Confiança média'
+        : 'Confiança baixa'
+  return (
+    <span
+      className={`text-xs font-medium px-2.5 py-1 rounded-full ${
+        r.confianca === 'alta'
+          ? 'bg-emerald-100 text-emerald-700'
+          : r.confianca === 'media'
+            ? 'bg-amber-100 text-amber-700'
+            : 'bg-zinc-100 text-zinc-600'
+      }`}
+    >
+      {texto}
+    </span>
+  )
 }
 
 export async function PrevisaoContent() {
-  const [dados, localidade, appLocale] = await Promise.all([buscarPrevisao(), getLocalidade(), getLocale()])
+  const [localidade, appLocale] = await Promise.all([getLocalidade(), getLocale()])
   const formatarMoeda = (valor: number) => formatMoneyLocalidade(valor, localidade, appLocale)
+  const dados = await buscarPrevisao(localidade)
 
   if (!dados) {
     return <p className="text-red-600">Erro ao carregar previsão.</p>
   }
 
-  const semDados =
-    dados.mediaHistorica.mesesConsiderados === 0 &&
-    dados.realizadoMes.entradas === 0 &&
-    dados.realizadoMes.saidas === 0
+  const semHistorico =
+    dados.negocio.mediaHistorica.meses === 0 && dados.pessoal.mediaHistorica.meses === 0
 
   return (
     <div className="max-w-4xl mx-auto p-4 md:p-8 pb-24 md:pb-8">
@@ -191,7 +305,7 @@ export async function PrevisaoContent() {
         <div>
           <h1 className="text-2xl font-bold text-zinc-900 mb-2">Previsão de Caixa</h1>
           <p className="text-zinc-500 text-sm">
-            Estimativa para o próximo mês com base no histórico + tendência atual
+            Estimativa para o próximo mês com base no histórico + recorrências + pendências
           </p>
         </div>
         <Link
@@ -202,10 +316,10 @@ export async function PrevisaoContent() {
         </Link>
       </div>
 
-      {semDados && (
+      {semHistorico && (
         <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6 text-sm text-amber-800">
-          💡 Ainda não temos dados suficientes para uma previsão precisa. Registre
-          transações e cadastre lançamentos futuros para ver resultados melhores.
+          💡 Poucos dados fechados para uma previsão precisa. Registre transações e
+          acompanhe os próximos meses para melhorar a estimativa.
         </div>
       )}
 
@@ -213,159 +327,99 @@ export async function PrevisaoContent() {
         <p className="text-xs text-zinc-500 uppercase tracking-wide mb-4">
           📈 Previsão para o próximo mês
         </p>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div>
-            <p className="text-xs text-zinc-500">Entradas previstas</p>
-            <p className="text-3xl font-bold text-emerald-600 mt-1 tracking-tight">
-              {formatarMoeda(dados.previsaoProximoMes.entradas)}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-zinc-500">Saídas previstas</p>
-            <p className="text-3xl font-bold text-red-600 mt-1 tracking-tight">
-              {formatarMoeda(dados.previsaoProximoMes.saidas)}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-zinc-500">Lucro previsto</p>
-            <p
-              className={`text-3xl font-bold mt-1 tracking-tight ${
-                dados.previsaoProximoMes.lucro >= 0 ? 'text-emerald-600' : 'text-red-600'
-              }`}
-            >
-              {formatarMoeda(dados.previsaoProximoMes.lucro)}
-            </p>
-          </div>
+
+        <div className="rounded-xl bg-zinc-900 text-white p-5 mb-6">
+          <p className="text-xs text-zinc-400">Saldo projetado ao fim do próximo mês</p>
+          <p
+            className={`text-4xl font-bold mt-1 tracking-tight ${
+              dados.saldoProjetado >= 0 ? 'text-white' : 'text-red-400'
+            }`}
+          >
+            {formatarMoeda(dados.saldoProjetado)}
+          </p>
+          <p className="text-xs text-zinc-400 mt-2">
+            Saldo hoje: {formatarMoeda(dados.saldoAtual)}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <ResumoNatureza
+            icone="💼"
+            titulo="Negócio"
+            rotulos={['Entradas previstas', 'Saídas previstas', 'Lucro previsto']}
+            r={dados.negocio}
+            formatarMoeda={formatarMoeda}
+            tom="negocio"
+          />
+          <ResumoNatureza
+            icone="🏠"
+            titulo="Pessoal"
+            rotulos={['Recebeu previsto', 'Gastou previsto', 'Saldo previsto']}
+            r={dados.pessoal}
+            formatarMoeda={formatarMoeda}
+            tom="pessoal"
+          />
         </div>
       </div>
 
       <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6 mb-8">
-        <p className="text-xs text-zinc-500 uppercase tracking-wide mb-4">
-          Como calculamos
-        </p>
+        <p className="text-xs text-zinc-500 uppercase tracking-wide mb-2">Como calculamos</p>
 
-        <div className="space-y-6">
-          <div>
-            <p className="text-sm font-medium text-zinc-900 mb-2">
-              📊 Ritmo do mês atual
-            </p>
-            <p className="text-xs text-zinc-500 mb-3">
-              {`Você está no dia ${dados.diasDecorridos} de ${dados.diasNoMes}. Se mantiver esse ritmo, o mês fechará em:`}
-            </p>
-            <div className="grid grid-cols-3 gap-3">
-              <div className="bg-zinc-50 rounded-lg p-3">
-                <p className="text-xs text-zinc-500">Entradas</p>
-                <p className="text-sm font-semibold text-emerald-600 mt-1">
-                  {formatarMoeda(dados.ritmoAtual.entradas)}
-                </p>
-              </div>
-              <div className="bg-zinc-50 rounded-lg p-3">
-                <p className="text-xs text-zinc-500">Saídas</p>
-                <p className="text-sm font-semibold text-red-600 mt-1">
-                  {formatarMoeda(dados.ritmoAtual.saidas)}
-                </p>
-              </div>
-              <div className="bg-zinc-50 rounded-lg p-3">
-                <p className="text-xs text-zinc-500">Lucro</p>
-                <p
-                  className={`text-sm font-semibold mt-1 ${
-                    dados.ritmoAtual.lucro >= 0 ? 'text-emerald-600' : 'text-red-600'
-                  }`}
-                >
-                  {formatarMoeda(dados.ritmoAtual.lucro)}
-                </p>
-              </div>
-            </div>
-          </div>
+        <details open className="border-b border-zinc-100 pb-4 mb-4">
+          <summary className="cursor-pointer flex items-center justify-between gap-3 py-2">
+            <span className="text-sm font-semibold text-zinc-900">💼 Negócio</span>
+            <Confianca r={dados.negocio} />
+          </summary>
+          <DetalheCalculo r={dados.negocio} formatarMoeda={formatarMoeda} localidade={localidade} />
+        </details>
 
-          <div>
-            <p className="text-sm font-medium text-zinc-900 mb-2">
-              📚 Média dos últimos 3 meses
-            </p>
-            <p className="text-xs text-zinc-500 mb-3">
-              {dados.mediaHistorica.mesesConsiderados > 0
-                ? `Consideramos ${dados.mediaHistorica.mesesConsiderados} mês(es) com dados.`
-                : 'Ainda não temos histórico suficiente.'}
-            </p>
-            <div className="grid grid-cols-3 gap-3">
-              <div className="bg-zinc-50 rounded-lg p-3">
-                <p className="text-xs text-zinc-500">Entradas</p>
-                <p className="text-sm font-semibold text-emerald-600 mt-1">
-                  {formatarMoeda(dados.mediaHistorica.entradas)}
-                </p>
-              </div>
-              <div className="bg-zinc-50 rounded-lg p-3">
-                <p className="text-xs text-zinc-500">Saídas</p>
-                <p className="text-sm font-semibold text-red-600 mt-1">
-                  {formatarMoeda(dados.mediaHistorica.saidas)}
-                </p>
-              </div>
-              <div className="bg-zinc-50 rounded-lg p-3">
-                <p className="text-xs text-zinc-500">Lucro</p>
-                <p
-                  className={`text-sm font-semibold mt-1 ${
-                    dados.mediaHistorica.lucro >= 0 ? 'text-emerald-600' : 'text-red-600'
-                  }`}
-                >
-                  {formatarMoeda(dados.mediaHistorica.lucro)}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <p className="text-sm font-medium text-zinc-900 mb-2">
-              🔁 Lançamentos futuros (próximo mês)
-            </p>
-            <p className="text-xs text-zinc-500 mb-3">
-              {dados.recorrentes.totalCadastrados > 0
-                ? `${dados.recorrentes.lista.length} lançamento(s) entram no próximo mês (${dados.recorrentes.totalCadastrados} cadastrado(s) no total).`
-                : 'Nenhum lançamento futuro cadastrado ainda.'}
-            </p>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="bg-zinc-50 rounded-lg p-3">
-                <p className="text-xs text-zinc-500">Entradas previstas</p>
-                <p className="text-sm font-semibold text-emerald-600 mt-1">
-                  +{formatarMoeda(dados.recorrentes.entradas)}
-                </p>
-              </div>
-              <div className="bg-zinc-50 rounded-lg p-3">
-                <p className="text-xs text-zinc-500">Saídas previstas</p>
-                <p className="text-sm font-semibold text-red-600 mt-1">
-                  -{formatarMoeda(dados.recorrentes.saidas)}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
+        <details>
+          <summary className="cursor-pointer flex items-center justify-between gap-3 py-2">
+            <span className="text-sm font-semibold text-zinc-900">🏠 Pessoal</span>
+            <Confianca r={dados.pessoal} />
+          </summary>
+          <DetalheCalculo r={dados.pessoal} formatarMoeda={formatarMoeda} localidade={localidade} />
+        </details>
       </div>
 
       <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6">
         <p className="text-xs text-zinc-500 uppercase tracking-wide mb-4">
           📅 Mês atual até agora
         </p>
-        <div className="grid grid-cols-3 gap-4">
+        <div className="space-y-6">
           <div>
-            <p className="text-xs text-zinc-500">Entrou</p>
-            <p className="text-xl font-bold text-emerald-600 mt-1 tracking-tight">
-              {formatarMoeda(dados.realizadoMes.entradas)}
-            </p>
+            <p className="text-sm font-semibold text-zinc-900 mb-2">💼 Negócio</p>
+            <div className="grid grid-cols-3 gap-4">
+              <div>
+                <p className="text-xs text-zinc-500">Entrou</p>
+                <p className="text-xl font-bold text-emerald-600 mt-1 tracking-tight">{formatarMoeda(dados.negocio.realizadoMes.entradas)}</p>
+              </div>
+              <div>
+                <p className="text-xs text-zinc-500">Saiu</p>
+                <p className="text-xl font-bold text-red-600 mt-1 tracking-tight">{formatarMoeda(dados.negocio.realizadoMes.saidas)}</p>
+              </div>
+              <div>
+                <p className="text-xs text-zinc-500">Lucro</p>
+                <p className={`text-xl font-bold mt-1 tracking-tight ${dados.negocio.realizadoMes.lucro >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>{formatarMoeda(dados.negocio.realizadoMes.lucro)}</p>
+              </div>
+            </div>
           </div>
           <div>
-            <p className="text-xs text-zinc-500">Saiu</p>
-            <p className="text-xl font-bold text-red-600 mt-1 tracking-tight">
-              {formatarMoeda(dados.realizadoMes.saidas)}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-zinc-500">Lucro</p>
-            <p
-              className={`text-xl font-bold mt-1 tracking-tight ${
-                dados.realizadoMes.lucro >= 0 ? 'text-emerald-600' : 'text-red-600'
-              }`}
-            >
-              {formatarMoeda(dados.realizadoMes.lucro)}
-            </p>
+            <p className="text-sm font-semibold text-zinc-900 mb-2">🏠 Pessoal</p>
+            <div className="grid grid-cols-3 gap-4">
+              <div>
+                <p className="text-xs text-zinc-500">Recebeu</p>
+                <p className="text-xl font-bold text-emerald-600 mt-1 tracking-tight">{formatarMoeda(dados.pessoal.realizadoMes.entradas)}</p>
+              </div>
+              <div>
+                <p className="text-xs text-zinc-500">Gastou</p>
+                <p className="text-xl font-bold text-red-600 mt-1 tracking-tight">{formatarMoeda(dados.pessoal.realizadoMes.saidas)}</p>
+              </div>
+              <div>
+                <p className="text-xs text-zinc-500">Saldo pessoal</p>
+                <p className={`text-xl font-bold mt-1 tracking-tight ${dados.pessoal.realizadoMes.lucro >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>{formatarMoeda(dados.pessoal.realizadoMes.lucro)}</p>
+              </div>
+            </div>
           </div>
         </div>
       </div>

@@ -24,6 +24,7 @@ export function RecorrentesForm({
   const currencySymbol = localidade === 'EUA' ? '$' : 'R$'
 
   const [tipo, setTipo] = useState<'entrada' | 'saida'>('saida')
+  const [natureza, setNatureza] = useState<'negocio' | 'pessoal'>('negocio')
   const [frequencia, setFrequencia] = useState<Frequencia>('mensal')
   const [descricao, setDescricao] = useState('')
   const [valor, setValor] = useState('')
@@ -58,6 +59,7 @@ export function RecorrentesForm({
 
     const payload: Record<string, any> = {
       tipo,
+      natureza,
       descricao: descricao.trim(),
       valor: valorNumerico,
       ativo: true,
@@ -167,6 +169,37 @@ export function RecorrentesForm({
         >
           ↓ Saída
         </button>
+      </div>
+
+      <div className="space-y-2">
+        <Label>Natureza</Label>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setNatureza('negocio')}
+            className={`py-2 px-3 rounded-md text-sm font-medium border transition-colors ${
+              natureza === 'negocio'
+                ? 'bg-emerald-600 text-white border-emerald-600'
+                : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'
+            }`}
+          >
+            💼 Negócio
+          </button>
+          <button
+            type="button"
+            onClick={() => setNatureza('pessoal')}
+            className={`py-2 px-3 rounded-md text-sm font-medium border transition-colors ${
+              natureza === 'pessoal'
+                ? 'bg-violet-600 text-white border-violet-600'
+                : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'
+            }`}
+          >
+            🏠 Pessoal
+          </button>
+        </div>
+        <p className="text-xs text-zinc-500">
+          Define em qual previsão o lançamento entra (negócio ou pessoal).
+        </p>
       </div>
 
       <div className="space-y-2">

@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/ui/button'
 import { formatMoneyLocalidade, translateString, useLanguage, type Locale } from '@/lib/i18n'
+import type { CategoriaResumo, RelatorioDados } from './tipos'
 
 function escaparCampo(valor: string) {
   if (valor.includes(';') || valor.includes('\n') || valor.includes('"')) {
@@ -15,7 +16,7 @@ export function ExportarCSV({
   mes,
   nomeNegocio,
 }: {
-  dados: any
+  dados: RelatorioDados
   mes: string
   nomeNegocio?: string
 }) {
@@ -29,15 +30,14 @@ export function ExportarCSV({
 
     // Cabeçalho
     linhas.push(escaparCampo(tr('Relatório Daily Profit')))
-    linhas.push(
-      `${escaparCampo(tr('Negócio'))};${escaparCampo(nomeNegocio || tr('Meu Negócio'))}`
-    )
+    linhas.push(`${escaparCampo(tr('Negócio'))};${escaparCampo(nomeNegocio || tr('Meu Negócio'))}`)
     linhas.push(`${escaparCampo(tr('Período'))};${escaparCampo(translateString(mes, locale))}`)
     linhas.push(
       `${escaparCampo(tr('Emitido em'))};${escaparCampo(
-        new Date().toLocaleString(localidade === 'EUA' ? 'en-US' : locale === 'en' ? 'en-US' : 'pt-BR', {
-          timeZone: localidade === 'EUA' ? 'America/New_York' : 'America/Sao_Paulo',
-        })
+        new Date().toLocaleString(
+          localidade === 'EUA' ? 'en-US' : locale === 'en' ? 'en-US' : 'pt-BR',
+          { timeZone: localidade === 'EUA' ? 'America/New_York' : 'America/Sao_Paulo' }
+        )
       )}`
     )
     linhas.push('')
@@ -45,76 +45,73 @@ export function ExportarCSV({
     // Resumo
     linhas.push(tr('RESUMO'))
     linhas.push(`${tr('Indicador')};${tr('Valor')}`)
-    linhas.push(`${tr('Lucro do negócio')};${escaparCampo(formatarMoeda(dados.negocio.lucro, locale))}`)
-    linhas.push(`${tr('Pessoal líquido')};${escaparCampo(formatarMoeda(dados.pessoal.liquido, locale))}`)
-    linhas.push(`${tr('Sobrou de verdade')};${escaparCampo(formatarMoeda(dados.sobrouDeVerdade, locale))}`)
+    linhas.push(`${tr('Sobrou de verdade')};${escaparCampo(formatarMoeda(dados.sobrouDeVerdade))}`)
+    linhas.push(`${tr('Lucro do negócio')};${escaparCampo(formatarMoeda(dados.negocio.resultado))}`)
+    linhas.push(`${tr('Pessoal líquido')};${escaparCampo(formatarMoeda(dados.pessoal.resultado))}`)
+    linhas.push(`${tr('Margem do negócio')};${escaparCampo(`${new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'pt-BR', { maximumFractionDigits: 1 }).format(dados.negocio.margem)}%`)}`)
+    linhas.push(`${tr('Ticket médio (negócio)')};${escaparCampo(formatarMoeda(dados.negocio.ticketMedio))}`)
+    linhas.push(`${tr('Ticket médio (pessoal)')};${escaparCampo(formatarMoeda(dados.pessoal.ticketMedio))}`)
     linhas.push('')
 
     // Movimentações do negócio
     linhas.push(tr('MOVIMENTAÇÕES DO NEGÓCIO'))
     linhas.push(`${tr('Indicador')};${tr('Valor')}`)
-    linhas.push(`${tr('Entradas')};${escaparCampo(formatarMoeda(dados.negocio.entrou, locale))}`)
-    linhas.push(`${tr('Saídas')};${escaparCampo(formatarMoeda(dados.negocio.saiu, locale))}`)
+    linhas.push(`${tr('Entradas')};${escaparCampo(formatarMoeda(dados.negocio.entradas))}`)
+    linhas.push(`${tr('Saídas')};${escaparCampo(formatarMoeda(dados.negocio.saidas))}`)
+    linhas.push(`${tr('Transações')};${dados.negocio.transacoes}`)
     linhas.push('')
 
     // Movimentações pessoais
     linhas.push(tr('MOVIMENTAÇÕES PESSOAIS'))
     linhas.push(`${tr('Indicador')};${tr('Valor')}`)
-    linhas.push(`${tr('Entradas')};${escaparCampo(formatarMoeda(dados.pessoal.entrou, locale))}`)
-    linhas.push(`${tr('Saídas')};${escaparCampo(formatarMoeda(dados.pessoal.saiu, locale))}`)
+    linhas.push(`${tr('Entradas')};${escaparCampo(formatarMoeda(dados.pessoal.entradas))}`)
+    linhas.push(`${tr('Saídas')};${escaparCampo(formatarMoeda(dados.pessoal.saidas))}`)
+    linhas.push(`${tr('Transações')};${dados.pessoal.transacoes}`)
     linhas.push('')
 
-    // Categorias — separadas por entrada e saída
-    const todasCategorias = Object.entries(dados.porCategoria).map(
-      ([nome, valores]: [string, any]) => ({
-        nome: nome === 'Sem categoria' ? tr('Sem categoria') : nome,
-        entrada: valores.entrada,
-        saida: valores.saida,
-        saldo: valores.entrada - valores.saida,
-      })
-    )
+    function categorias(titulo: string, lista: CategoriaResumo[]) {
+      const todas = lista.map((c) => ({
+        nome: c.nome === 'Sem categoria' ? tr('Sem categoria') : c.nome,
+        entrada: c.entrada,
+        saida: c.saida,
+      }))
 
-    const entradas = todasCategorias
-      .filter((c) => c.entrada > 0)
-      .sort((a, b) => b.entrada - a.entrada)
+      const entradas = todas.filter((c) => c.entrada > 0).sort((a, b) => b.entrada - a.entrada)
+      const saidas = todas.filter((c) => c.saida > 0).sort((a, b) => b.saida - a.saida)
 
-    const saidas = todasCategorias
-      .filter((c) => c.saida > 0)
-      .sort((a, b) => b.saida - a.saida)
-
-    // Seção de entradas por categoria
-    if (entradas.length > 0) {
-      linhas.push(tr('ENTRADAS POR CATEGORIA'))
-      linhas.push(`${tr('Categoria')};${tr('Valor')}`)
-      entradas.forEach((c) => {
+      if (entradas.length > 0) {
+        linhas.push(`${tr('ENTRADAS POR CATEGORIA')} — ${titulo}`)
+        linhas.push(`${tr('Categoria')};${tr('Valor')}`)
+        entradas.forEach((c) => {
+          linhas.push([escaparCampo(c.nome), escaparCampo(formatarMoeda(c.entrada))].join(';'))
+        })
         linhas.push(
-          [escaparCampo(c.nome), escaparCampo(formatarMoeda(c.entrada, locale))].join(';')
+          `${tr('Total')};${escaparCampo(
+            formatarMoeda(entradas.reduce((acc, c) => acc + c.entrada, 0))
+          )}`
         )
-      })
-      linhas.push(
-        `${tr('Total')};${escaparCampo(
-          formatarMoeda(entradas.reduce((acc, c) => acc + c.entrada, 0), locale)
-        )}`
-      )
-      linhas.push('')
+        linhas.push('')
+      }
+
+      if (saidas.length > 0) {
+        linhas.push(`${tr('SAÍDAS POR CATEGORIA')} — ${titulo}`)
+        linhas.push(`${tr('Categoria')};${tr('Valor')}`)
+        saidas.forEach((c) => {
+          linhas.push(
+            [escaparCampo(c.nome), escaparCampo(`-${formatarMoeda(c.saida)}`)].join(';')
+          )
+        })
+        linhas.push(
+          `${tr('Total')};${escaparCampo(
+            `-${formatarMoeda(saidas.reduce((acc, c) => acc + c.saida, 0))}`
+          )}`
+        )
+        linhas.push('')
+      }
     }
 
-    // Seção de saídas por categoria
-    if (saidas.length > 0) {
-      linhas.push(tr('SAÍDAS POR CATEGORIA'))
-      linhas.push(`${tr('Categoria')};${tr('Valor')}`)
-      saidas.forEach((c) => {
-        linhas.push(
-          [escaparCampo(c.nome), escaparCampo(`-${formatarMoeda(c.saida, locale)}`)].join(';')
-        )
-      })
-      linhas.push(
-        `${tr('Total')};${escaparCampo(
-          `-${formatarMoeda(saidas.reduce((acc, c) => acc + c.saida, 0), locale)}`
-        )}`
-      )
-      linhas.push('')
-    }
+    categorias(tr('Negócio'), dados.porCategoria.negocio)
+    categorias(tr('Pessoal'), dados.porCategoria.pessoal)
 
     // Rodapé
     linhas.push(tr('Gerado por Daily Profit — dailyprofit.com.br'))

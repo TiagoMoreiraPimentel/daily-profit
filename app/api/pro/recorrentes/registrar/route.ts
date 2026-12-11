@@ -99,6 +99,7 @@ export async function POST(request: Request) {
         categoria,
         carteira_id: carteiraId,
         data: dataLanc,
+        recurring_id: rec.id,
       })
       .select('id')
       .single()
@@ -108,7 +109,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Erro ao registrar no histórico.' }, { status: 500 })
     }
 
-    const updates: Record<string, any> = {}
+    const updates: Record<string, any> = { natureza }
     if (frequencia === 'unico') {
       updates.parcelas_pagas = 1
       updates.ativo = false
