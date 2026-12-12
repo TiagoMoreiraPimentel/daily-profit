@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label'
 import { DateField } from '@/components/date-field'
 import { formatDateOnlyLocalidade, formatMoneyLocalidade, useLanguage } from '@/lib/i18n'
 import { parseOfxAmountEUA } from '@/lib/ofx'
+import { EmptyState } from '@/components/empty-state'
 import type {
   AporteMeta,
   Meta,
@@ -278,7 +279,7 @@ export function MetasContent({
         </Button>
       </div>
 
-      <div className="grid grid-cols-3 gap-3 mb-6">
+      <div data-tour="metas-resumo" className="grid grid-cols-3 gap-3 mb-6">
         <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-4">
           <p className="text-xs text-zinc-500 uppercase tracking-wide">Ativas</p>
           <p className="text-xl font-bold text-zinc-900 mt-1">{ativas.length}</p>
@@ -294,15 +295,18 @@ export function MetasContent({
       </div>
 
       {metas.length === 0 ? (
-        <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-8 text-center">
-          <p className="text-3xl mb-3">🎯</p>
-          <p className="text-sm font-medium text-zinc-900">Nenhuma meta cadastrada ainda.</p>
-          <p className="text-sm text-zinc-500 mt-1">
-            Crie sua primeira meta para acompanhar seus objetivos.
-          </p>
-          <Button variant="brand" className="mt-5" onClick={abrirNova}>
-            + Nova meta
-          </Button>
+        <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm">
+          <EmptyState
+            icone="🎯"
+            titulo="Nenhuma meta cadastrada ainda."
+            descricao="Crie sua primeira meta para acompanhar seus objetivos."
+            acao={
+              <Button variant="brand" onClick={abrirNova}>
+                + Nova meta
+              </Button>
+            }
+            ajudaHref="/ajuda#metas"
+          />
         </div>
       ) : (
         <>

@@ -327,7 +327,7 @@ export async function RelatorioContent({
       <SaldosCarteiras />
 
       {/* Resumo por natureza */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+      <div data-tour="relatorio-resumo" className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
         <CardNatureza
           icone="💼"
           titulo="Negócio"

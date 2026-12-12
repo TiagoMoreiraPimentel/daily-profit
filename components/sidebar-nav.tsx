@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase-browser'
+import { AjudaBotao } from '@/components/ajuda/ajuda-botao'
 
 type NavItem = {
   href: string
@@ -31,6 +32,7 @@ export function SidebarNav({
     { href: '/pro/recorrentes', label: 'Recorrentes', icon: '🔄', show: !ehFree },
     { href: '/metas', label: 'Metas', icon: '🎯' },
     { href: '/pro/relatorio', label: 'Relatório', icon: '📄' },
+    { href: '/ajuda', label: 'Ajuda', icon: '❓' },
     { href: '/configuracoes', label: 'Configurações', icon: '⚙️' },
     { href: '/admin', label: 'Admin', icon: '🔧', show: ehSuper },
   ]
@@ -70,13 +72,14 @@ export function SidebarNav({
       </div>
 
       {/* Navegação */}
-      <nav className="flex-1 px-3 py-4 space-y-1">
+      <nav data-tour="menu" className="flex-1 px-3 py-4 space-y-1">
         {visiveis.map((item) => {
           const ativo = estaAtivo(item.href)
           return (
             <Link
               key={item.href}
               href={item.href}
+              data-tour={item.href === '/pro/recorrentes' ? 'recorrentes' : undefined}
               className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${ativo ? 'bg-emerald-50 text-emerald-700' : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900'}`}
             >
               <span className="text-base">{item.icon}</span>
@@ -104,7 +107,7 @@ export function SidebarNav({
   // BOTTOM NAV MOBILE (< md)
   // =====================================================
   const BottomNavMobile = (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-zinc-200 md:hidden">
+    <nav data-tour="menu" className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-zinc-200 md:hidden">
       <div className="flex justify-around items-center px-2 py-2">
         {visiveis.slice(0, 4).map((item) => {
           const ativo = estaAtivo(item.href)
@@ -112,6 +115,7 @@ export function SidebarNav({
             <Link
               key={item.href}
               href={item.href}
+              data-tour={item.href === '/pro/recorrentes' ? 'recorrentes' : undefined}
               className={`flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl transition-colors ${ativo ? 'text-emerald-600' : 'text-zinc-500'}`}
             >
               <span className="text-xl">{item.icon}</span>
@@ -153,6 +157,7 @@ export function SidebarNav({
                 key={item.href}
                 href={item.href}
                 onClick={() => setMenuAberto(false)}
+                data-tour={item.href === '/pro/recorrentes' ? 'recorrentes' : undefined}
                 className={`flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition-colors ${ativo ? 'bg-emerald-50 text-emerald-700' : 'text-zinc-700 hover:bg-zinc-50'}`}
               >
                 <span className="text-base">{item.icon}</span>
@@ -179,6 +184,7 @@ export function SidebarNav({
       {SidebarDesktop}
       {BottomNavMobile}
       {MenuMobile}
+      <AjudaBotao />
     </>
   )
 }

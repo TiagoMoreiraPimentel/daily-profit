@@ -323,7 +323,7 @@ export async function PrevisaoContent() {
         </div>
       )}
 
-      <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6 mb-8">
+      <div data-tour="previsao-main" className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6 mb-8">
         <p className="text-xs text-zinc-500 uppercase tracking-wide mb-4">
           📈 Previsão para o próximo mês
         </p>

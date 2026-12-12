@@ -110,12 +110,17 @@ lib/
   ofx.ts                     # parser OFX BR/EUA
   previsao.ts                # cálculo da previsão de caixa (histórico + recorrências + atrasos)
   metas.ts                   # período, progresso e ritmo das metas
+  onboarding.ts              # checklist de primeiros passos (derivado dos dados)
+  ajuda-conteudo.ts          # artigos de ajuda PT/EN por tela
   plano.ts                   # trial, pro, super, expiração
   precos.ts                  # PRECO_PRO_MENSAL = 19.9
   date.ts periodo.ts queries.ts
   admin.ts supabase-browser.ts supabase-server.ts
 components/
   date-field.tsx             # campo de data no formato da localidade
+  onboarding/                # boas-vindas, checklist e tour do dashboard
+  ajuda/                     # botão ? e drawer de ajuda contextual
+  empty-state.tsx            # estado vazio reutilizável com CTA e link de ajuda
   sidebar-nav.tsx language-toggle.tsx theme-toggle.tsx
   pro-bloqueio.tsx whatsapp-button.tsx app-footer.tsx
   landing-page.tsx landing-nav.tsx
@@ -371,6 +376,14 @@ Abas: **Perfil**, **Categorias**, **Carteiras**, **Aparência**.
 - Aportes das metas de economia ficam em `meta_aportes` (não viram despesa no relatório); é possível remover um aporte.
 - Resumo do saldo inicial da meta: o progresso automático é calculado no servidor com as transações do período.
 
+### 6.12 Onboarding e ajuda
+- **Boas-vindas:** modal no primeiro acesso ao dashboard, com opções “Fazer tour rápido” ou “Começar sozinho” (marcado em `users.welcome_visto_em`).
+- **Checklist de primeiros passos:** card no dashboard com 6 passos que se completam pelos dados reais (transação, carteira, categoria personalizada, aparência/idioma, meta, recorrente), barra de progresso e “Dispensar” (`users.onboarding_dispensado_em`).
+- **Tour spotlight:** 10 passos cobrindo dashboard (menu, lançamento, próximos, histórico), recorrentes, previsão, relatório, metas, configurações e ajuda. Vive no `TourProvider` do layout raiz (persiste entre navegações); concluído em `users.tour_concluido_em`.
+- **Empty states com CTA e link de ajuda** nas telas de transações, recorrências, metas, categorias e carteiras (`components/empty-state.tsx`).
+- **Ajuda contextual:** botão `?` flutuante em todas as telas autenticadas abre um drawer com o guia da tela atual; `/ajuda` reúne todos os guias. Conteúdo bilíngue em `lib/ajuda-conteudo.ts`.
+- Estado do onboarding é salvo pela rota `/api/onboarding`.
+
 ---
 
 ## 7. Banco de dados
@@ -382,7 +395,7 @@ Projeto Supabase: `fagwraaypkluvpwqwbot` (região South America / São Paulo).
 | Tabela | Colunas principais | Uso |
 |---|---|---|
 | `tenants` | `id`, `nome_negocio`, `tipo`, `plano`, `plano_vencimento`, `criado_em`, `atualizado_em` | Um registro por cliente |
-| `users` | `id` (=auth uid), `tenant_id`, `nome`, `email`, `role` | Perfil público ligado ao Auth |
+| `users` | `id` (=auth uid), `tenant_id`, `nome`, `email`, `role`, `welcome_visto_em`, `onboarding_dispensado_em`, `tour_concluido_em` | Perfil público ligado ao Auth |
 | `transactions` | `id`, `tenant_id`, `tipo`, `valor`, `descricao`, `categoria` (texto), `natureza`, `data`, `origem`, `carteira_id`, `external_id`, **`recurring_id`**, timestamps | Lançamentos |
 | `categorias` | `id`, `tenant_id`, `nome`, `tipo`, `natureza`, `criado_em` | Categorias por tenant |
 | `categorias_padrao` | `id` (int), `nome`, **`nome_en`**, `tipo`, `natureza_sugerida` | Seed global (fonte única) |
@@ -496,6 +509,7 @@ Ordem em `/api/admin/excluir-tenant`:
 | `/api/conta/resetar` | POST | Auth + `RESETAR` | Apaga dados do tenant e recria categorias |
 | `/api/metas` | POST, PATCH, DELETE | Auth + acesso | Cria, edita, arquiva ou exclui meta |
 | `/api/metas/aportes` | POST, DELETE | Auth + acesso | Registra ou remove aporte de meta |
+| `/api/onboarding` | POST | Auth | Marca boas-vindas/checklist/tour como vistos |
 | `/api/admin/mudar-plano` | POST | Super | Altera plano |
 | `/api/admin/definir-vencimento` | POST | Super | Define início → vencimento +1 mês, plano `pro` |
 | `/api/admin/excluir-tenant` | POST | Super | Exclusão completa |
@@ -732,6 +746,14 @@ Ver seção 7.6.
 - [x] Menu abaixo de Recorrentes (liberado para todos com acesso)
 - [x] Reset da conta apaga metas
 
+### Fase 21 — Onboarding e ajuda
+- [x] Modal de boas-vindas no primeiro acesso
+- [x] Checklist de primeiros passos derivado dos dados
+- [x] Tour spotlight de 4 passos
+- [x] Empty states com CTA e link de ajuda
+- [x] Drawer de ajuda contextual + central `/ajuda` (PT/EN)
+- [x] Flags de onboarding em `users` via `/api/onboarding`
+
 ---
 
 ## 13. Estado atual e pendências
@@ -752,6 +774,7 @@ Ver seção 7.6.
 - Previsão de caixa com seções Negócio/Pessoal, saldo projetado e pendências.
 - Relatório por período com Negócio/Pessoal separados, margem, ticket médio e comparação com o período anterior.
 - Tela de metas (`/metas`) com 4 tipos, progresso automático/manual e status de ritmo.
+- Onboarding pós-login: boas-vindas, checklist de primeiros passos, tour spotlight e ajuda contextual (`/ajuda`).
 
 ### 13.2 Riscos de segurança confirmados no banco (prioridade alta)
 > Todos foram verificados nas policies e grants reais do Supabase.
@@ -906,6 +929,7 @@ npm start
 | 11/12/2026 | Relatório por período com Negócio e Pessoal separados, margem, tickets médios, comparação com período anterior; API morta removida |
 | 11/12/2026 | Conversor de moeda do i18n idempotente (não corrompe valores já em formato EN) |
 | 11/12/2026 | Metas: nova tela `/metas` (4 tipos, aportes, ritmo, RLS) liberada para todos com acesso |
+| 11/12/2026 | Onboarding pós-login: boas-vindas, checklist, tour, empty states e ajuda contextual |
 | 11/12/2026 | Landing ganha seção de Metas (ilustração, menu, planos e FAQ) |
 | 11/12/2026 | Segurança: grants de `tenants`/`subscriptions` restringidos (trial infinito, super e autoassinatura bloqueados e retestados) |
 | 10/12/2026 | Landing detecta a localidade do visitante (headers): BR em PT/BRL, EUA em EN/USD |

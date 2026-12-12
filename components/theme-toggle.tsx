@@ -11,6 +11,7 @@ function applyTheme(theme: Theme) {
   root.classList.remove('light', 'dark')
   root.classList.add(theme)
   localStorage.setItem('theme', theme)
+  localStorage.setItem('theme-escolhido', '1')
 }
 
 export function ThemeToggle({

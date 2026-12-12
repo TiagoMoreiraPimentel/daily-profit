@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import './globals.css'
 import { LanguageProvider } from '@/lib/i18n'
+import { TourProvider } from '@/components/onboarding/tour-provider'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -75,7 +76,9 @@ export default function RootLayout({
         suppressHydrationWarning
         className="min-h-screen font-sans bg-zinc-50 text-zinc-900"
       >
-        <LanguageProvider>{children}</LanguageProvider>
+        <LanguageProvider>
+          <TourProvider>{children}</TourProvider>
+        </LanguageProvider>
       </body>
     </html>
   )

@@ -6,7 +6,9 @@ import { getStatusPlano } from '@/lib/plano'
 import { ProBloqueio } from '@/components/pro-bloqueio'
 import { ConfiguracoesContent } from './content'
 
-export default function ConfiguracoesPage() {
+type SearchParams = Promise<{ aba?: string }>
+
+export default function ConfiguracoesPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <Suspense
       fallback={
@@ -15,12 +17,12 @@ export default function ConfiguracoesPage() {
         </div>
       }
     >
-      <ConfiguracoesWrapper />
+      <ConfiguracoesWrapper searchParams={searchParams} />
     </Suspense>
   )
 }
 
-async function ConfiguracoesWrapper() {
+async function ConfiguracoesWrapper({ searchParams }: { searchParams: SearchParams }) {
   await connection()
 
   const supabase = await createClient()
@@ -39,5 +41,11 @@ async function ConfiguracoesWrapper() {
     )
   }
 
-  return <ConfiguracoesContent />
+  const params = (await searchParams) ?? {}
+  return (
+    <ConfiguracoesContent
+      key={params.aba ?? 'perfil'}
+      abaInicial={params.aba}
+    />
+  )
 }

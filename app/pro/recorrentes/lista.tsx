@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase-browser'
 import { Button } from '@/components/ui/button'
 import { DateField } from '@/components/date-field'
 import { getHojeLocalidade } from '@/lib/date'
+import { EmptyState } from '@/components/empty-state'
 import {
   addMonthsClamped,
   statusRecorrente,
@@ -166,9 +167,12 @@ export const RecorrentesLista = forwardRef<
 
   if (recorrentes.length === 0) {
     return (
-      <p className="text-sm text-zinc-500 text-center py-4">
-        Nenhum lançamento futuro cadastrado ainda.
-      </p>
+      <EmptyState
+        icone="🔄"
+        titulo="Nenhum lançamento futuro"
+        descricao="Cadastre aluguéis, assinaturas e parcelamentos para acompanhar vencimentos e previsões."
+        ajudaHref="/ajuda#recorrentes"
+      />
     )
   }
 

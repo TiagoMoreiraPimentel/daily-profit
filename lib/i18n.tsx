@@ -107,6 +107,7 @@ const DYNAMIC_RULES: Array<[RegExp, string]> = [
   [/^Esperado até hoje: (.+)$/, 'Expected by today: $1'],
   [/^(\d+) dia restante$/, '$1 day left'],
   [/^(\d+) dias restantes$/, '$1 days left'],
+  [/^(\d+) de (\d+) concluídos$/, '$1 of $2 completed'],
 ]
 
 const MONTH_REPLACEMENTS: Array<[RegExp, string]> = [
@@ -403,6 +404,7 @@ export function LanguageProvider({
       document.documentElement.lang = normalized
       try {
         localStorage.setItem(LOCALE_STORAGE_KEY, normalized)
+        localStorage.setItem('language-escolhido', '1')
       } catch {
         // noop
       }

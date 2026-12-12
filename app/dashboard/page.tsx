@@ -17,6 +17,8 @@ import { ProBloqueio } from '@/components/pro-bloqueio'
 import { DateNavigator } from './date-navigator'
 import { BotoesTransacao } from './botoes-transacao'
 import { AssinaturaInfo } from './assinatura-info'
+import { OnboardingDashboard } from '@/components/onboarding/onboarding-dashboard'
+import { carregarOnboarding } from '@/lib/onboarding'
 import { WhatsAppButton } from '@/components/whatsapp-button'
 import { AppFooter } from '@/components/app-footer'
 
@@ -153,6 +155,8 @@ async function DashboardContent({
   const ehPro = plano === 'pro' && !emTeste
   const ehFree = !accessStatus.acesso_ativo
 
+  const onboarding = await carregarOnboarding(supabase, profile.tenant_id, user.id)
+
   return (
     <div className="max-w-5xl mx-auto p-4 md:p-8 pb-32">
       <RealtimeRefresh tenantId={profile.tenant_id} />
@@ -182,11 +186,12 @@ async function DashboardContent({
         </div>
       </div>
 
+      <OnboardingDashboard dados={onboarding} />
+
       {/* DATE NAVIGATOR */}
       <div className="mb-6">
         <DateNavigator />
       </div>
-
       {/* CARDS — NEGÓCIO */}
       <div className="mb-2 flex items-center gap-2">
         <span className="text-lg">💼</span>
@@ -342,7 +347,7 @@ async function DashboardContent({
       </div>
 
       {/* PRÓXIMOS LANÇAMENTOS */}
-      <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6 mb-6">
+      <div data-tour="proximos" className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6 mb-6">
         <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
           <div className="flex items-center gap-2">
             <span className="text-lg">🗓️</span>
@@ -456,7 +461,7 @@ async function DashboardContent({
       )}
 
       {/* HISTÓRICO */}
-      <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6">
+      <div data-tour="historico" className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6">
         <div className="flex items-center gap-2 mb-5">
           <span className="text-lg">📋</span>
           <h2 className="text-base font-semibold text-zinc-900">

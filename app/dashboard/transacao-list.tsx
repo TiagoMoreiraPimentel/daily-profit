@@ -1,6 +1,7 @@
 import { getTransacoesPorData } from '@/lib/queries'
 import { createClient } from '@/lib/supabase-server'
 import { AcoesTransacao } from './acoes-transacao'
+import { EmptyState } from '@/components/empty-state'
 import { formatMoneyLocalidade, type Localidade } from '@/lib/localidade'
 import { getLocale, getLocalidade } from '@/lib/i18n-server'
 
@@ -38,10 +39,12 @@ export async function TransacaoList({
 
   if (transacoes.length === 0) {
     return (
-      <div className="text-center py-12 text-zinc-400 text-sm">
-        <p className="text-4xl mb-3">📭</p>
-        <p>Nenhuma transação registrada neste dia.</p>
-      </div>
+      <EmptyState
+        icone="📭"
+        titulo="Nenhuma transação neste dia"
+        descricao="Use os botões + e − para registrar. Você também pode navegar para outro dia ou importar um extrato OFX."
+        ajudaHref="/ajuda#dashboard"
+      />
     )
   }
 

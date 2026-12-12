@@ -37,7 +37,7 @@ export function RecorrentesContent({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6">
+        <div data-tour="recorrentes-form" className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6">
           <h2 className="text-lg font-semibold text-zinc-900 mb-4">
             Cadastrar novo
           </h2>

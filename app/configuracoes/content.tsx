@@ -9,6 +9,7 @@ import { ThemeToggle } from '@/components/theme-toggle'
 import { LanguageToggle } from '@/components/language-toggle'
 import { formatMoneyLocalidade, useLanguage } from '@/lib/i18n'
 import { parseOfxAmountEUA } from '@/lib/ofx'
+import { EmptyState } from '@/components/empty-state'
 
 type Categoria = {
   id: string
@@ -39,8 +40,13 @@ const TIPOS_NEGOCIO = [
   { value: 'outro', label: 'Outro' },
 ]
 
-export function ConfiguracoesContent() {
-  const [aba, setAba] = useState<'perfil' | 'categorias' | 'carteiras' | 'aparencia'>('perfil')
+const ABAS = ['perfil', 'categorias', 'carteiras', 'aparencia'] as const
+type Aba = (typeof ABAS)[number]
+
+export function ConfiguracoesContent({ abaInicial }: { abaInicial?: string }) {
+  const [aba, setAba] = useState<Aba>(
+    ABAS.includes(abaInicial as Aba) ? (abaInicial as Aba) : 'perfil'
+  )
 
   return (
     <div className="max-w-4xl mx-auto p-4 md:p-8 pb-24 md:pb-8">
@@ -52,7 +58,7 @@ export function ConfiguracoesContent() {
       </p>
 
       {/* Abas */}
-      <div className="border-b border-zinc-200 mb-6 flex gap-1 overflow-x-auto">
+      <div data-tour="configuracoes-abas" className="border-b border-zinc-200 mb-6 flex gap-1 overflow-x-auto">
         <button
           onClick={() => setAba('perfil')}
           className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 whitespace-nowrap ${
@@ -545,9 +551,12 @@ function CategoriasPanel() {
         {loading ? (
           <p className="text-sm text-zinc-500 text-center py-4">Carregando...</p>
         ) : categorias.length === 0 ? (
-          <p className="text-sm text-zinc-500 text-center py-4">
-            Nenhuma categoria cadastrada ainda.
-          </p>
+          <EmptyState
+            icone="🏷️"
+            titulo="Nenhuma categoria cadastrada ainda."
+            descricao="Crie categorias para classificar suas entradas e saídas."
+            ajudaHref="/ajuda#configuracoes"
+          />
         ) : (
           <div className="space-y-4 max-h-96 overflow-y-auto">
             <SecaoCategorias titulo="💼 Entradas de negócio" categorias={entradas} onRenomear={renomear} onExcluir={excluir} />
@@ -785,9 +794,12 @@ function CarteirasPanel() {
         {loading ? (
           <p className="text-sm text-zinc-500 text-center py-4">Carregando...</p>
         ) : carteiras.length === 0 ? (
-          <p className="text-sm text-zinc-500 text-center py-4">
-            Nenhuma carteira cadastrada ainda.
-          </p>
+          <EmptyState
+            icone="💳"
+            titulo="Nenhuma carteira cadastrada ainda."
+            descricao="Cadastre bancos, contas digitais ou dinheiro em espécie para acompanhar saldos."
+            ajudaHref="/ajuda#configuracoes"
+          />
         ) : (
           <ul className="divide-y divide-zinc-100">
             {carteiras.map((c) => (
