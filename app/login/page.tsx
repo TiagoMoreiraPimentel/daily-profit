@@ -5,6 +5,8 @@ import { LoginForm } from './form'
 import { getLocalidadeDoRequest } from '@/lib/localidade-servidor'
 import { authLocale, getLoginCopy } from '@/lib/auth-copy'
 
+type SearchParams = Promise<{ code?: string; error?: string; error_code?: string }>
+
 export async function generateMetadata(): Promise<Metadata> {
   const localidade = await getLocalidadeDoRequest()
   const c = getLoginCopy(localidade)
@@ -22,24 +24,34 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
-export default function LoginPage() {
+export default function LoginPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <Suspense fallback={<AuthSkeleton />}>
-      <LoginContent />
+      <LoginContent searchParams={searchParams} />
     </Suspense>
   )
 }
 
-async function LoginContent() {
+async function LoginContent({ searchParams }: { searchParams: SearchParams }) {
   await connection()
   const localidade = await getLocalidadeDoRequest()
+  const params = (await searchParams) ?? {}
+
+  // O link de confirmação do Supabase volta para cá com ?code=... (sucesso)
+  // ou ?error=...&error_code=... (link expirado/já usado).
+  const emailConfirmado = !!params.code && !params.error && !params.error_code
+  const linkExpirado = !!params.error || !!params.error_code
 
   return (
     <div
       data-page-locale={authLocale(localidade)}
       className="min-h-screen bg-zinc-50 flex items-center justify-center p-4"
     >
-      <LoginForm localidade={localidade} />
+      <LoginForm
+        localidade={localidade}
+        emailConfirmado={emailConfirmado}
+        linkExpirado={linkExpirado}
+      />
     </div>
   )
 }

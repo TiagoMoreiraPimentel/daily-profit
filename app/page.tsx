@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import { connection } from 'next/server'
+import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase-server'
 import { LandingPage } from '@/components/landing-page'
@@ -90,8 +91,20 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
-async function HomeContent() {
+type AuthRedirectParams = Promise<{ code?: string; error?: string; error_code?: string }>
+
+async function HomeContent({ searchParams }: { searchParams: AuthRedirectParams }) {
   await connection()
+
+  // Links antigos de confirmação caíam na landing; manda para o login.
+  const params = (await searchParams) ?? {}
+  if (params.code || params.error || params.error_code) {
+    const qs = new URLSearchParams()
+    if (params.code) qs.set('code', params.code)
+    if (params.error) qs.set('error', params.error)
+    if (params.error_code) qs.set('error_code', params.error_code)
+    redirect(`/login?${qs.toString()}`)
+  }
 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -157,7 +170,7 @@ async function HomeContent() {
   )
 }
 
-export default function Home() {
+export default function Home({ searchParams }: { searchParams: AuthRedirectParams }) {
   return (
     <Suspense
       fallback={
@@ -166,7 +179,7 @@ export default function Home() {
         </div>
       }
     >
-      <HomeContent />
+      <HomeContent searchParams={searchParams} />
     </Suspense>
   )
 }

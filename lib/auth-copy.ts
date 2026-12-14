@@ -22,6 +22,8 @@ export type LoginCopy = {
   erroCredenciais: string
   erroMuitasTentativas: string
   erroGenerico: (message: string) => string
+  emailConfirmado: string
+  linkExpirado: string
 }
 
 export type CadastroCopy = {
@@ -87,6 +89,8 @@ const LOGIN: Record<AuthLocale, LoginCopy> = {
     erroCredenciais: 'E-mail ou senha incorretos. Tente novamente.',
     erroMuitasTentativas: 'Muitas tentativas. Aguarde alguns minutos e tente de novo.',
     erroGenerico: (message) => `Erro ao entrar: ${message}`,
+    emailConfirmado: 'E-mail confirmado! Entre com sua senha.',
+    linkExpirado: 'O link expirou ou já foi usado. Entre ou solicite um novo e-mail.',
   },
   en: {
     title: 'Sign in to Daily Profit',
@@ -104,6 +108,8 @@ const LOGIN: Record<AuthLocale, LoginCopy> = {
     erroCredenciais: 'Incorrect email or password. Please try again.',
     erroMuitasTentativas: 'Too many attempts. Please wait a few minutes and try again.',
     erroGenerico: (message) => `Sign-in error: ${message}`,
+    emailConfirmado: 'Email confirmed! Sign in with your password.',
+    linkExpirado: 'The link expired or was already used. Sign in or request a new email.',
   },
 }
 

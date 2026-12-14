@@ -48,8 +48,8 @@ export function CadastroForm({ localidadeDetectada }: { localidadeDetectada: Loc
       email,
       password: senha,
       options: {
-        // O link de confirmação volta para o site em que o usuário está (produção ou localhost).
-        emailRedirectTo: `${window.location.origin}/`,
+        // O link de confirmação volta para o login: o e-mail já foi confirmado.
+        emailRedirectTo: `${window.location.origin}/login`,
         data: {
           nome_negocio: nomeNegocio,
           tipo: tipo,

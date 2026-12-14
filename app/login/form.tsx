@@ -19,7 +19,15 @@ import {
   CardFooter,
 } from '@/components/ui/card'
 
-export function LoginForm({ localidade }: { localidade: Localidade }) {
+export function LoginForm({
+  localidade,
+  emailConfirmado = false,
+  linkExpirado = false,
+}: {
+  localidade: Localidade
+  emailConfirmado?: boolean
+  linkExpirado?: boolean
+}) {
   const router = useRouter()
   const supabase = createClient()
   const c = getLoginCopy(localidade)
@@ -84,6 +92,16 @@ export function LoginForm({ localidade }: { localidade: Localidade }) {
 
       <form onSubmit={handleLogin}>
         <CardContent className="space-y-4">
+          {emailConfirmado && (
+            <div className="bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm p-3 rounded-lg">
+              ✅ {c.emailConfirmado}
+            </div>
+          )}
+          {linkExpirado && (
+            <div className="bg-amber-50 border border-amber-200 text-amber-800 text-sm p-3 rounded-lg">
+              {c.linkExpirado}
+            </div>
+          )}
           {erro && (
             <div className="bg-red-50 border border-red-200 text-red-700 text-sm p-3 rounded-lg">
               ❌ {erro}
