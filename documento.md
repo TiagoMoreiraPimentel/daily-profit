@@ -333,10 +333,12 @@ Resultado:
 - Botão “Pausar” foi removido (bloqueio CORS no Supabase).
 
 ### 6.6 Previsão de caixa (`/pro/previsao`)
-- Projeta o **próximo mês** com a fórmula: `base histórica + ajuste de recorrências + pendências em atraso`.
+- Projeta um **mês alvo selecionável** (este mês, próximo, +2… até +5) com a fórmula: `base histórica + ajuste de recorrências` por natureza.
   - **Base histórica:** média dos 3 meses fechados (só meses após a criação da conta; se não houver nenhum, usa o ritmo do mês atual).
-  - **Ajuste de recorrências:** o que cada recorrente representa no próximo mês menos o que ele já pesa na média histórica (evita dupla contagem). O histórico de uma recorrência é reconhecido por `recurring_id`, ou por descrição + valor + tipo no mesmo mês.
-  - **Pendências em atraso:** parcelas/competências vencidas somadas pelo status de vencimento.
+  - **Ajuste de recorrências:** o que cada recorrente representa no mês alvo menos o que ele já pesa na média histórica (evita dupla contagem). O histórico de uma recorrência é reconhecido por `recurring_id`, ou por descrição + valor + tipo no mesmo mês.
+  - **Pendências em atraso:** parcelas/competências vencidas entram uma única vez no saldo projetado (não no card do mês).
+- **Saldo projetado até o fim do mês alvo:** saldo atual + restante do mês atual (lançamentos cadastrados) + pendências em atraso + soma das previsões dos meses entre o próximo e o alvo.
+- No mês atual, o card mostra o **restante do mês** (entradas/saídas/resultado) por natureza; nos futuros, a previsão completa.
 - Mostra **duas seções separadas**: 💼 **Negócio** (entradas/saídas/lucro previstos) e 🏠 **Pessoal** (recebeu/gastou/resultado previstos), cada uma com seu próprio detalhamento, confiança e comparativo. O **saldo projetado** no topo soma o saldo atual das carteiras + o que ainda falta acontecer neste mês (lançamentos cadastrados e não vencidos) + lucro previsto das duas naturezas.
 - Base de cada natureza usa apenas transações e recorrências daquela natureza (`recurring.natureza`, definida no cadastro ou na baixa).
 - Implementação única em `lib/previsao.ts` (a rota `/api/pro/previsao` foi removida).
@@ -935,6 +937,7 @@ npm start
 | 11/12/2026 | Onboarding pós-login: boas-vindas, checklist, tour, empty states e ajuda contextual |
 | 19/12/2026 | OFX: PIX/transferências positivas deixaram de ser classificadas como saída (`XFER` não força débito), descrição combina NAME + MEMO, categorias filtradas pela natureza e criação inline na importação |
 | 19/12/2026 | Previsão: saldo projetado passa a incluir o restante do mês atual (lançamentos cadastrados ainda não vencidos) |
+| 19/12/2026 | Previsão ganha filtro de mês alvo (este mês, próximo, +2…) com saldo acumulado até o fim do mês escolhido |
 | 11/12/2026 | Landing ganha seção de Metas (ilustração, menu, planos e FAQ) |
 | 11/12/2026 | Segurança: grants de `tenants`/`subscriptions` restringidos (trial infinito, super e autoassinatura bloqueados e retestados) |
 | 10/12/2026 | Landing detecta a localidade do visitante (headers): BR em PT/BRL, EUA em EN/USD |

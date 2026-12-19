@@ -52,10 +52,13 @@ export type ResultadoNatureza = {
 }
 
 export type ResultadoPrevisao = {
+  mesAlvo: string
+  ehMesAtual: boolean
   saldoAtual: number
   saldoProjetado: number
   /** O que ainda falta acontecer neste mês (só lançamentos já cadastrados). */
   restoMesAtual: Totais
+  restoPorNatureza: Record<Natureza, Totais>
   negocio: ResultadoNatureza
   pessoal: ResultadoNatureza
 }
@@ -150,14 +153,14 @@ function calcularNatureza(args: {
   transacoes: TransacaoPrevisao[]
   recorrentes: RecorrentePrevisao[]
   natureza: Natureza
+  mesAlvo: string
 }): ResultadoNatureza {
-  const { hoje, criadoEm, transacoes, recorrentes, natureza } = args
+  const { hoje, criadoEm, transacoes, recorrentes, natureza, mesAlvo } = args
   const doTipo = transacoes.filter((t) => t.natureza === natureza)
 
   const [anoAtual, mesAtualNum, diaAtual] = hoje.split('-').map(Number)
   const ultimoDia = diasNoMes(anoAtual, mesAtualNum)
   const mesAtual = hoje.slice(0, 7)
-  const proximoMes = somarMesesMes(mesAtual, 1)
 
   // Totais por mês da natureza (ignorando lançamentos com data futura)
   const porMes = new Map<string, { entradas: number; saidas: number }>()
@@ -232,7 +235,7 @@ function calcularNatureza(args: {
     const histOcorrencias =
       n > 0 ? mesesValidos.reduce((acc, m) => acc + presencaHistorica(r, m), 0) / n : 0
     const histValor = histOcorrencias * valor
-    const futValor = ocorrenciasFuturas(r, proximoMes) * valor
+    const futValor = ocorrenciasFuturas(r, mesAlvo) * valor
 
     if (tipo === 'entrada') {
       histEntradas += histValor
@@ -258,8 +261,8 @@ function calcularNatureza(args: {
         descricao: r.descricao,
         tipo,
         valor: futValor,
-        data: dataDaOcorrencia(r, proximoMes),
-        parcela: rotuloParcela(r, proximoMes),
+        data: dataDaOcorrencia(r, mesAlvo),
+        parcela: rotuloParcela(r, mesAlvo),
       })
     }
   }
@@ -268,8 +271,8 @@ function calcularNatureza(args: {
 
   const ajusteRecorrentes = totais(futEntradas - histEntradas, futSaidas - histSaidas)
 
-  const previsaoEntradas = Math.max(0, baseEntradas + ajusteRecorrentes.entradas) + atrasoEntradas
-  const previsaoSaidas = Math.max(0, baseSaidas + ajusteRecorrentes.saidas) + atrasoSaidas
+  const previsaoEntradas = Math.max(0, baseEntradas + ajusteRecorrentes.entradas)
+  const previsaoSaidas = Math.max(0, baseSaidas + ajusteRecorrentes.saidas)
 
   const confianca: ResultadoNatureza['confianca'] =
     n >= 3 ? 'alta' : n === 2 ? 'media' : 'baixa'
@@ -296,24 +299,32 @@ export function calcularPrevisao(entrada: {
   transacoes: TransacaoPrevisao[]
   saldoInicialCarteiras: number
   recorrentes: RecorrentePrevisao[]
+  mesAlvo?: string
 }): ResultadoPrevisao {
   const { hoje, criadoEm, transacoes, saldoInicialCarteiras, recorrentes } = entrada
+  const mesAtual = hoje.slice(0, 7)
+  const proximoMes = somarMesesMes(mesAtual, 1)
+  const mesAlvo =
+    entrada.mesAlvo && /^\d{4}-\d{2}$/.test(entrada.mesAlvo) && entrada.mesAlvo >= mesAtual
+      ? entrada.mesAlvo
+      : proximoMes
+  const ehMesAtual = mesAlvo === mesAtual
 
   let saldoAtual = saldoInicialCarteiras
   for (const t of transacoes) {
     saldoAtual += t.tipo === 'entrada' ? t.valor : -t.valor
   }
 
-  const negocio = calcularNatureza({ hoje, criadoEm, transacoes, recorrentes, natureza: 'negocio' })
-  const pessoal = calcularNatureza({ hoje, criadoEm, transacoes, recorrentes, natureza: 'pessoal' })
+  const negocio = calcularNatureza({ hoje, criadoEm, transacoes, recorrentes, natureza: 'negocio', mesAlvo })
+  const pessoal = calcularNatureza({ hoje, criadoEm, transacoes, recorrentes, natureza: 'pessoal', mesAlvo })
 
-  // O saldo projetado é para o fim do próximo mês, então inclui o que ainda
-  // falta acontecer neste mês (só lançamentos já cadastrados e não vencidos,
-  // que estes já entram nas pendências do próximo mês).
-  const mesAtual = hoje.slice(0, 7)
+  // Restante do mês atual (só lançamentos cadastrados, ainda não vencidos:
+  // os vencidos entram nas pendências e não podem ser contados duas vezes).
   const fimMesAtual = `${mesAtual}-${String(ultimoDiaDoMes(mesAtual)).padStart(2, '0')}`
-  let restoEntradas = 0
-  let restoSaidas = 0
+  const restoPorNatureza: Record<Natureza, { entradas: number; saidas: number }> = {
+    negocio: { entradas: 0, saidas: 0 },
+    pessoal: { entradas: 0, saidas: 0 },
+  }
 
   for (const r of recorrentes) {
     if (r.ativo === false) continue
@@ -330,17 +341,43 @@ export function calcularPrevisao(entrada: {
 
     if (!data || data <= hoje || data > fimMesAtual) continue
     const valor = Number(r.valor) || 0
-    if (r.tipo === 'entrada') restoEntradas += valor
-    else restoSaidas += valor
+    const nat: Natureza = (r.natureza ?? 'negocio') === 'pessoal' ? 'pessoal' : 'negocio'
+    if (r.tipo === 'entrada') restoPorNatureza[nat].entradas += valor
+    else restoPorNatureza[nat].saidas += valor
   }
 
-  const restoMesAtual = totais(restoEntradas, restoSaidas)
+  const restoMesAtual = totais(
+    restoPorNatureza.negocio.entradas + restoPorNatureza.pessoal.entradas,
+    restoPorNatureza.negocio.saidas + restoPorNatureza.pessoal.saidas
+  )
+
+  // Soma a previsão de cada mês entre o próximo e o mês alvo
+  let lucroAcumulado = 0
+  let cursor = proximoMes
+  for (let i = 0; i < 12 && cursor <= mesAlvo; i++) {
+    const n = calcularNatureza({ hoje, criadoEm, transacoes, recorrentes, natureza: 'negocio', mesAlvo: cursor })
+    const p = calcularNatureza({ hoje, criadoEm, transacoes, recorrentes, natureza: 'pessoal', mesAlvo: cursor })
+    lucroAcumulado += n.previsao.lucro + p.previsao.lucro
+    cursor = somarMesesMes(cursor, 1)
+  }
+
+  // Pendências entram uma única vez no saldo (podem ser pagas em qualquer mês do horizonte)
+  const atrasosLucro =
+    negocio.atrasos.entradas -
+    negocio.atrasos.saidas +
+    pessoal.atrasos.entradas -
+    pessoal.atrasos.saidas
 
   return {
+    mesAlvo,
+    ehMesAtual,
     saldoAtual,
-    saldoProjetado:
-      saldoAtual + restoMesAtual.lucro + negocio.previsao.lucro + pessoal.previsao.lucro,
+    saldoProjetado: saldoAtual + restoMesAtual.lucro + atrasosLucro + lucroAcumulado,
     restoMesAtual,
+    restoPorNatureza: {
+      negocio: totais(restoPorNatureza.negocio.entradas, restoPorNatureza.negocio.saidas),
+      pessoal: totais(restoPorNatureza.pessoal.entradas, restoPorNatureza.pessoal.saidas),
+    },
     negocio,
     pessoal,
   }
@@ -385,7 +422,8 @@ async function buscarTodasTransacoes(
 export async function carregarPrevisao(
   supabase: SupabaseClient,
   tenantId: string,
-  localidade: Localidade
+  localidade: Localidade,
+  mesAlvo?: string
 ): Promise<ResultadoPrevisao> {
   const hoje = getHojeLocalidade(localidade)
 
@@ -410,5 +448,6 @@ export async function carregarPrevisao(
     transacoes,
     saldoInicialCarteiras,
     recorrentes: (recorrentesRes.data ?? []) as RecorrentePrevisao[],
+    mesAlvo,
   })
 }

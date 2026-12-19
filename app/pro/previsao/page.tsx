@@ -6,7 +6,9 @@ import { getStatusPlano } from '@/lib/plano'
 import { ProBloqueio } from '@/components/pro-bloqueio'
 import { PrevisaoContent } from './content'
 
-export default function PrevisaoPage() {
+type SearchParams = Promise<{ mes?: string }>
+
+export default function PrevisaoPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <Suspense
       fallback={
@@ -15,12 +17,12 @@ export default function PrevisaoPage() {
         </div>
       }
     >
-      <PrevisaoWrapper />
+      <PrevisaoWrapper searchParams={searchParams} />
     </Suspense>
   )
 }
 
-async function PrevisaoWrapper() {
+async function PrevisaoWrapper({ searchParams }: { searchParams: SearchParams }) {
   await connection()
 
   const supabase = await createClient()
@@ -41,5 +43,5 @@ async function PrevisaoWrapper() {
     )
   }
 
-  return <PrevisaoContent />
+  return <PrevisaoContent mesSolicitado={((await searchParams) ?? {}).mes} />
 }

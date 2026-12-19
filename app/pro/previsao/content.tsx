@@ -5,13 +5,25 @@ import { AppFooter } from '@/components/app-footer'
 import { formatDateOnlyLocalidade, formatMoneyLocalidade } from '@/lib/localidade'
 import type { Localidade } from '@/lib/localidade'
 import { getLocale, getLocalidade } from '@/lib/i18n-server'
+import { getHojeLocalidade } from '@/lib/date'
 import {
   carregarPrevisao,
   type ResultadoNatureza,
   type ResultadoPrevisao,
+  type Totais,
 } from '@/lib/previsao'
+import { MesFilter } from './mes-filter'
 
-async function buscarPrevisao(localidade: Localidade): Promise<ResultadoPrevisao | null> {
+function somarMeses(mesISO: string, meses: number): string {
+  const [ano, mes] = mesISO.split('-').map(Number)
+  const total = ano * 12 + (mes - 1) + meses
+  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`
+}
+
+async function buscarPrevisao(
+  localidade: Localidade,
+  mesAlvo: string
+): Promise<ResultadoPrevisao | null> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return null
@@ -24,7 +36,7 @@ async function buscarPrevisao(localidade: Localidade): Promise<ResultadoPrevisao
 
   if (!profile?.tenant_id) return null
 
-  return carregarPrevisao(supabase, profile.tenant_id, localidade)
+  return carregarPrevisao(supabase, profile.tenant_id, localidade, mesAlvo)
 }
 
 function MiniTotais({
@@ -94,21 +106,21 @@ function ResumoNatureza({
   icone,
   titulo,
   rotulos,
-  r,
+  previsao,
   formatarMoeda,
   tom,
 }: {
   icone: string
   titulo: string
   rotulos: [string, string, string]
-  r: ResultadoNatureza
+  previsao: Totais
   formatarMoeda: (valor: number) => string
   tom: 'negocio' | 'pessoal'
 }) {
-  const destaque = r.previsao.lucro
+  const destaque = previsao.lucro
   const secundarios = [
-    { rotulo: rotulos[0], valor: r.previsao.entradas, cor: 'text-emerald-600' },
-    { rotulo: rotulos[1], valor: r.previsao.saidas, cor: 'text-red-600' },
+    { rotulo: rotulos[0], valor: previsao.entradas, cor: 'text-emerald-600' },
+    { rotulo: rotulos[1], valor: previsao.saidas, cor: 'text-red-600' },
   ]
 
   return (
@@ -287,14 +299,24 @@ function Confianca({ r }: { r: ResultadoNatureza }) {
   )
 }
 
-export async function PrevisaoContent() {
+export async function PrevisaoContent({ mesSolicitado }: { mesSolicitado?: string }) {
   const [localidade, appLocale] = await Promise.all([getLocalidade(), getLocale()])
   const formatarMoeda = (valor: number) => formatMoneyLocalidade(valor, localidade, appLocale)
-  const dados = await buscarPrevisao(localidade)
+  const hoje = getHojeLocalidade(localidade)
+  const mesAtual = hoje.slice(0, 7)
+  const meses = Array.from({ length: 6 }, (_, i) => somarMeses(mesAtual, i))
+  const mesAlvo = mesSolicitado && meses.includes(mesSolicitado) ? mesSolicitado : meses[1]
+  const dados = await buscarPrevisao(localidade, mesAlvo)
 
   if (!dados) {
     return <p className="text-red-600">Erro ao carregar previsão.</p>
   }
+
+  const mesLabel = new Intl.DateTimeFormat(appLocale === 'en' ? 'en-US' : 'pt-BR', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${mesAlvo}-01T00:00:00Z`))
 
   const semHistorico =
     dados.negocio.mediaHistorica.meses === 0 && dados.pessoal.mediaHistorica.meses === 0
@@ -308,12 +330,15 @@ export async function PrevisaoContent() {
             Estimativa para o próximo mês com base no histórico + recorrências + pendências
           </p>
         </div>
-        <Link
-          href="/pro/recorrentes"
-          className="text-xs font-medium px-3 py-2 rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 hover:border-zinc-300 transition"
-        >
-          ⚙️ Gerenciar lançamentos futuros
-        </Link>
+        <div className="flex items-center gap-3 flex-wrap">
+          <MesFilter mesAlvo={mesAlvo} meses={meses} />
+          <Link
+            href="/pro/recorrentes"
+            className="text-xs font-medium px-3 py-2 rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 hover:border-zinc-300 transition"
+          >
+            ⚙️ Gerenciar lançamentos futuros
+          </Link>
+        </div>
       </div>
 
       {semHistorico && (
@@ -325,11 +350,15 @@ export async function PrevisaoContent() {
 
       <div data-tour="previsao-main" className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6 mb-8">
         <p className="text-xs text-zinc-500 uppercase tracking-wide mb-4">
-          📈 Previsão para o próximo mês
+          <span aria-hidden="true">📈</span>{' '}
+          {dados.ehMesAtual ? 'Restante de' : 'Previsão para'}{' '}
+          <span className="normal-case text-zinc-700">{mesLabel}</span>
         </p>
 
         <div className="rounded-xl bg-zinc-900 text-white p-5 mb-6">
-          <p className="text-xs text-zinc-400">Saldo projetado ao fim do próximo mês</p>
+          <p className="text-xs text-zinc-400">
+            Saldo projetado ao fim de <span className="text-zinc-300">{mesLabel}</span>
+          </p>
           <p
             className={`text-4xl font-bold mt-1 tracking-tight ${
               dados.saldoProjetado >= 0 ? 'text-white' : 'text-red-400'
@@ -354,41 +383,59 @@ export async function PrevisaoContent() {
           <ResumoNatureza
             icone="💼"
             titulo="Negócio"
-            rotulos={['Entradas previstas', 'Saídas previstas', 'Lucro previsto']}
-            r={dados.negocio}
+            rotulos={
+              dados.ehMesAtual
+                ? ['Entradas restantes', 'Saídas restantes', 'Resultado restante']
+                : ['Entradas previstas', 'Saídas previstas', 'Lucro previsto']
+            }
+            previsao={dados.ehMesAtual ? dados.restoPorNatureza.negocio : dados.negocio.previsao}
             formatarMoeda={formatarMoeda}
             tom="negocio"
           />
           <ResumoNatureza
             icone="🏠"
             titulo="Pessoal"
-            rotulos={['Recebeu previsto', 'Gastou previsto', 'Resultado previsto']}
-            r={dados.pessoal}
+            rotulos={
+              dados.ehMesAtual
+                ? ['Entradas restantes', 'Saídas restantes', 'Resultado restante']
+                : ['Recebeu previsto', 'Gastou previsto', 'Resultado previsto']
+            }
+            previsao={dados.ehMesAtual ? dados.restoPorNatureza.pessoal : dados.pessoal.previsao}
             formatarMoeda={formatarMoeda}
             tom="pessoal"
           />
         </div>
       </div>
 
-      <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6 mb-8">
-        <p className="text-xs text-zinc-500 uppercase tracking-wide mb-2">Como calculamos</p>
+      {dados.ehMesAtual ? (
+        <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6 mb-8">
+          <p className="text-xs text-zinc-500 uppercase tracking-wide mb-2">Como calculamos</p>
+          <p className="text-sm text-zinc-500">
+            No mês atual mostramos só o que já está cadastrado e ainda vai acontecer. Escolha um
+            mês futuro para ver a previsão completa.
+          </p>
+        </div>
+      ) : (
+        <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6 mb-8">
+          <p className="text-xs text-zinc-500 uppercase tracking-wide mb-2">Como calculamos</p>
 
-        <details open className="border-b border-zinc-100 pb-4 mb-4">
-          <summary className="cursor-pointer flex items-center justify-between gap-3 py-2">
-            <span className="text-sm font-semibold text-zinc-900">💼 Negócio</span>
-            <Confianca r={dados.negocio} />
-          </summary>
-          <DetalheCalculo r={dados.negocio} formatarMoeda={formatarMoeda} localidade={localidade} />
-        </details>
+          <details open className="border-b border-zinc-100 pb-4 mb-4">
+            <summary className="cursor-pointer flex items-center justify-between gap-3 py-2">
+              <span className="text-sm font-semibold text-zinc-900">💼 Negócio</span>
+              <Confianca r={dados.negocio} />
+            </summary>
+            <DetalheCalculo r={dados.negocio} formatarMoeda={formatarMoeda} localidade={localidade} />
+          </details>
 
-        <details>
-          <summary className="cursor-pointer flex items-center justify-between gap-3 py-2">
-            <span className="text-sm font-semibold text-zinc-900">🏠 Pessoal</span>
-            <Confianca r={dados.pessoal} />
-          </summary>
-          <DetalheCalculo r={dados.pessoal} formatarMoeda={formatarMoeda} localidade={localidade} />
-        </details>
-      </div>
+          <details>
+            <summary className="cursor-pointer flex items-center justify-between gap-3 py-2">
+              <span className="text-sm font-semibold text-zinc-900">🏠 Pessoal</span>
+              <Confianca r={dados.pessoal} />
+            </summary>
+            <DetalheCalculo r={dados.pessoal} formatarMoeda={formatarMoeda} localidade={localidade} />
+          </details>
+        </div>
+      )}
 
       <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6">
         <p className="text-xs text-zinc-500 uppercase tracking-wide mb-4">
