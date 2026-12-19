@@ -3,12 +3,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { readOfxFile, parseOfx, type OfxTransacao } from '@/lib/ofx'
 import { formatDateOnlyLocalidade, formatMoneyLocalidade, useLanguage } from '@/lib/i18n'
 
 type Carteira = { id: string; nome: string }
-type Categoria = { id: string; nome: string }
+type Categoria = { id: string; nome: string; natureza?: string | null }
 
 export function ImportarOfx({ carteiras, categorias }: { carteiras: Carteira[]; categorias: Categoria[] }) {
   const router = useRouter()
@@ -21,7 +22,13 @@ export function ImportarOfx({ carteiras, categorias }: { carteiras: Carteira[]; 
   const [erro, setErro] = useState<string | null>(null)
   const [carteiraId, setCarteiraId] = useState('')
   const [natureza, setNatureza] = useState<'negocio' | 'pessoal'>('negocio')
+  const [listaCategorias, setListaCategorias] = useState<Categoria[]>(categorias)
   const [categoriaPadrao, setCategoriaPadrao] = useState('')
+  const [criandoCategoria, setCriandoCategoria] = useState(false)
+  const [novaCategoriaNome, setNovaCategoriaNome] = useState('')
+  const [novaCategoriaTipo, setNovaCategoriaTipo] = useState<'entrada' | 'saida'>('saida')
+  const [erroCategoria, setErroCategoria] = useState<string | null>(null)
+  const [salvandoCategoria, setSalvandoCategoria] = useState(false)
   const [loading, setLoading] = useState(false)
   const [resultado, setResultado] = useState<{ inseridas: number; duplicadas: number; ignoradas: number; periodo_importado?: { inicio: string; fim: string } | null } | null>(null)
 
@@ -38,6 +45,58 @@ export function ImportarOfx({ carteiras, categorias }: { carteiras: Carteira[]; 
     const saidas = itens.filter((i) => i.tipo === 'saida').reduce((a, b) => a + b.valor, 0)
     return { entradas, saidas }
   }, [itens])
+
+  const categoriasFiltradas = useMemo(
+    () => listaCategorias.filter((c) => (c.natureza ?? 'negocio') === natureza),
+    [listaCategorias, natureza]
+  )
+
+  function mudarNatureza(nova: 'negocio' | 'pessoal') {
+    setNatureza(nova)
+    const validos = new Set(
+      listaCategorias
+        .filter((c) => (c.natureza ?? 'negocio') === nova)
+        .map((c) => c.nome)
+    )
+    setCategoriaPadrao((atual) => (validos.has(atual) ? atual : ''))
+    setItens((prev) =>
+      prev.map((i) => ({
+        ...i,
+        categoria: i.categoria && validos.has(i.categoria) ? i.categoria : null,
+      }))
+    )
+    setCriandoCategoria(false)
+    setErroCategoria(null)
+  }
+
+  async function criarCategoria() {
+    const nome = novaCategoriaNome.trim()
+    if (!nome) {
+      setErroCategoria('Digite o nome da categoria.')
+      return
+    }
+    setSalvandoCategoria(true)
+    setErroCategoria(null)
+    try {
+      const res = await fetch('/api/categorias', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nome, tipo: novaCategoriaTipo, natureza }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setErroCategoria(data.error || 'Erro ao criar a categoria.')
+        return
+      }
+      const criada: Categoria = data.categoria ?? { id: nome, nome, natureza }
+      setListaCategorias((prev) => [...prev, criada])
+      setCategoriaPadrao(criada.nome)
+      setCriandoCategoria(false)
+      setNovaCategoriaNome('')
+    } finally {
+      setSalvandoCategoria(false)
+    }
+  }
 
   async function onFile(file: File | null) {
     setErro(null)
@@ -184,8 +243,8 @@ export function ImportarOfx({ carteiras, categorias }: { carteiras: Carteira[]; 
               <div className="space-y-2">
                 <Label>Natureza dos lançamentos</Label>
                 <div className="grid grid-cols-2 gap-2 p-1 bg-zinc-100 rounded-xl max-w-xs">
-                  <button type="button" onClick={() => setNatureza('negocio')} className={`py-2 px-3 rounded-lg text-sm font-semibold transition-all ${natureza === 'negocio' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600 hover:text-zinc-900'}`}>💼 Negócio</button>
-                  <button type="button" onClick={() => setNatureza('pessoal')} className={`py-2 px-3 rounded-lg text-sm font-semibold transition-all ${natureza === 'pessoal' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600 hover:text-zinc-900'}`}>🏠 Pessoal</button>
+                  <button type="button" onClick={() => mudarNatureza('negocio')} className={`py-2 px-3 rounded-lg text-sm font-semibold transition-all ${natureza === 'negocio' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600 hover:text-zinc-900'}`}>💼 Negócio</button>
+                  <button type="button" onClick={() => mudarNatureza('pessoal')} className={`py-2 px-3 rounded-lg text-sm font-semibold transition-all ${natureza === 'pessoal' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600 hover:text-zinc-900'}`}>🏠 Pessoal</button>
                 </div>
               </div>
 
@@ -199,8 +258,42 @@ export function ImportarOfx({ carteiras, categorias }: { carteiras: Carteira[]; 
                   className="flex h-11 w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                 >
                   <option value="">Sem categoria</option>
-                  {categorias.map((c) => <option key={c.id} value={c.nome}>{c.nome}</option>)}
+                  {categoriasFiltradas.map((c) => <option key={c.id} value={c.nome}>{c.nome}</option>)}
                 </select>
+                {categoriasFiltradas.length === 0 && (
+                  <p className="text-xs text-zinc-500">Nenhuma categoria desta natureza ainda.</p>
+                )}
+
+                {!criandoCategoria ? (
+                  <button
+                    type="button"
+                    onClick={() => { setCriandoCategoria(true); setErroCategoria(null) }}
+                    className="text-xs font-medium text-emerald-600 hover:underline"
+                  >
+                    + Nova categoria
+                  </button>
+                ) : (
+                  <div className="mt-1 rounded-lg border border-zinc-200 p-3 space-y-2">
+                    <Input
+                      value={novaCategoriaNome}
+                      onChange={(e) => setNovaCategoriaNome(e.target.value)}
+                      placeholder="Nome da categoria"
+                      disabled={salvandoCategoria}
+                    />
+                    <div className="grid grid-cols-2 gap-2">
+                      <button type="button" onClick={() => setNovaCategoriaTipo('entrada')} className={`h-9 rounded-lg text-sm font-medium border ${novaCategoriaTipo === 'entrada' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-zinc-700 border-zinc-200'}`}>Entrada</button>
+                      <button type="button" onClick={() => setNovaCategoriaTipo('saida')} className={`h-9 rounded-lg text-sm font-medium border ${novaCategoriaTipo === 'saida' ? 'bg-red-600 text-white border-red-600' : 'bg-white text-zinc-700 border-zinc-200'}`}>Saída</button>
+                    </div>
+                    {erroCategoria && <p className="text-xs text-red-600">{erroCategoria}</p>}
+                    <div className="flex justify-end gap-2">
+                      <Button type="button" size="sm" variant="outline" onClick={() => setCriandoCategoria(false)} disabled={salvandoCategoria}>Cancelar</Button>
+                      <Button type="button" size="sm" variant="brand" onClick={criarCategoria} disabled={salvandoCategoria}>
+                        {salvandoCategoria ? 'Criando...' : 'Criar'}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
                 <p className="text-xs text-zinc-500">Você pode ajustar categoria por lançamento na prévia.</p>
               </div>
             </div>
@@ -249,7 +342,7 @@ export function ImportarOfx({ carteiras, categorias }: { carteiras: Carteira[]; 
                               className="w-full h-8 rounded border border-zinc-200 bg-white px-2 text-xs"
                             >
                               <option value="">Sem categoria</option>
-                              {categorias.map((c) => <option key={c.id} value={c.nome}>{c.nome}</option>)}
+                              {categoriasFiltradas.map((c) => <option key={c.id} value={c.nome}>{c.nome}</option>)}
                             </select>
                           </td>
                           <td className={`px-3 py-2 text-right whitespace-nowrap font-medium ${t.tipo === 'entrada' ? 'text-emerald-600' : 'text-red-600'}`}>

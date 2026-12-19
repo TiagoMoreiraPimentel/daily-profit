@@ -252,6 +252,7 @@ Aplicado em: navegador de data do dashboard, filtro de período do relatório, f
 - O sinal de `TRNAMT` define entrada/saída; `TRNTYPE` só desempata débitos claros quando o banco manda tudo positivo (`XFER` e `CREDIT_CARD` não forçam saída, pois PIX recebido também é `XFER`).
 - A descrição combina `NAME` + `MEMO` + `CHECKNUM`/`REFNUM` (sem repetir texto), mantendo o hash antigo para não duplicar importações já feitas.
 - Importação limita a 1.000 transações por arquivo; exige carteira.
+- Na importação, as categorias são filtradas pela natureza escolhida (Negócio/Pessoal) e podem ser criadas na própria tela, sem fechar o modal.
 
 ### 5.7 Limitações conhecidas de localidade
 
@@ -932,7 +933,7 @@ npm start
 | 11/12/2026 | Conversor de moeda do i18n idempotente (não corrompe valores já em formato EN) |
 | 11/12/2026 | Metas: nova tela `/metas` (4 tipos, aportes, ritmo, RLS) liberada para todos com acesso |
 | 11/12/2026 | Onboarding pós-login: boas-vindas, checklist, tour, empty states e ajuda contextual |
-| 19/12/2026 | OFX: PIX/transferências positivas deixaram de ser classificadas como saída (`XFER` não força débito) e descrição passa a combinar NAME + MEMO |
+| 19/12/2026 | OFX: PIX/transferências positivas deixaram de ser classificadas como saída (`XFER` não força débito), descrição combina NAME + MEMO, categorias filtradas pela natureza e criação inline na importação |
 | 11/12/2026 | Landing ganha seção de Metas (ilustração, menu, planos e FAQ) |
 | 11/12/2026 | Segurança: grants de `tenants`/`subscriptions` restringidos (trial infinito, super e autoassinatura bloqueados e retestados) |
 | 10/12/2026 | Landing detecta a localidade do visitante (headers): BR em PT/BRL, EUA em EN/USD |

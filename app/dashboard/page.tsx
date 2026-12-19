@@ -84,7 +84,7 @@ async function DashboardContent({
     getResumoPorData(dataSelecionada),
     getResumoMes(),
     supabase.from('carteiras').select('id, nome, tipo, saldo_inicial, cor').order('nome'),
-    supabase.from('categorias').select('id, nome').eq('tenant_id', profile.tenant_id).order('nome'),
+    supabase.from('categorias').select('id, nome, natureza').eq('tenant_id', profile.tenant_id).order('nome'),
     supabase.from('transactions').select('carteira_id, tipo, valor').not('carteira_id', 'is', null),
     supabase.from('recurring').select('id, descricao, valor, tipo, dia_do_mes, ativo, frequencia, data_inicio, total_parcelas, parcelas_pagas, proximo_vencimento').eq('tenant_id', profile.tenant_id).eq('ativo', true).order('dia_do_mes'),
   ])
@@ -471,7 +471,7 @@ async function DashboardContent({
         <div className="mb-4 flex justify-end">
           <ImportarOfx
             carteiras={(carteiras ?? []).map((c) => ({ id: c.id, nome: c.nome }))}
-            categorias={(categorias ?? []).map((c) => ({ id: c.id, nome: c.nome }))}
+            categorias={(categorias ?? []).map((c) => ({ id: c.id, nome: c.nome, natureza: c.natureza }))}
           />
         </div>
         <TransacaoList data={dataSelecionada} tenantId={profile.tenant_id} />
