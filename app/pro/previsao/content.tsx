@@ -340,6 +340,14 @@ export async function PrevisaoContent() {
           <p className="text-xs text-zinc-400 mt-2">
             Saldo hoje: {formatarMoeda(dados.saldoAtual)}
           </p>
+          {(dados.restoMesAtual.entradas > 0 || dados.restoMesAtual.saidas > 0) && (
+            <p className="text-xs text-zinc-400 mt-1">
+              Ainda neste mês:{' '}
+              <span className="text-emerald-400">+{formatarMoeda(dados.restoMesAtual.entradas)}</span>
+              {' · '}
+              <span className="text-red-400">−{formatarMoeda(dados.restoMesAtual.saidas)}</span>
+            </p>
+          )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -354,7 +362,7 @@ export async function PrevisaoContent() {
           <ResumoNatureza
             icone="🏠"
             titulo="Pessoal"
-            rotulos={['Recebeu previsto', 'Gastou previsto', 'Saldo previsto']}
+            rotulos={['Recebeu previsto', 'Gastou previsto', 'Resultado previsto']}
             r={dados.pessoal}
             formatarMoeda={formatarMoeda}
             tom="pessoal"

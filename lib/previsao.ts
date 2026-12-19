@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getHojeLocalidade } from './date'
 import type { Localidade } from './localidade'
-import { statusRecorrente } from './recorrentes'
+import { addMonthsClamped, statusRecorrente } from './recorrentes'
 
 export type Totais = { entradas: number; saidas: number; lucro: number }
 export type Natureza = 'negocio' | 'pessoal'
@@ -54,6 +54,8 @@ export type ResultadoNatureza = {
 export type ResultadoPrevisao = {
   saldoAtual: number
   saldoProjetado: number
+  /** O que ainda falta acontecer neste mês (só lançamentos já cadastrados). */
+  restoMesAtual: Totais
   negocio: ResultadoNatureza
   pessoal: ResultadoNatureza
 }
@@ -305,9 +307,40 @@ export function calcularPrevisao(entrada: {
   const negocio = calcularNatureza({ hoje, criadoEm, transacoes, recorrentes, natureza: 'negocio' })
   const pessoal = calcularNatureza({ hoje, criadoEm, transacoes, recorrentes, natureza: 'pessoal' })
 
+  // O saldo projetado é para o fim do próximo mês, então inclui o que ainda
+  // falta acontecer neste mês (só lançamentos já cadastrados e não vencidos,
+  // que estes já entram nas pendências do próximo mês).
+  const mesAtual = hoje.slice(0, 7)
+  const fimMesAtual = `${mesAtual}-${String(ultimoDiaDoMes(mesAtual)).padStart(2, '0')}`
+  let restoEntradas = 0
+  let restoSaidas = 0
+
+  for (const r of recorrentes) {
+    if (r.ativo === false) continue
+    const frequencia = r.frequencia ?? 'mensal'
+    let data: string | null = null
+
+    if (frequencia === 'mensal') {
+      data = r.proximo_vencimento ? r.proximo_vencimento.slice(0, 10) : null
+    } else if (frequencia === 'unico') {
+      data = (r.parcelas_pagas ?? 0) < 1 && r.data_inicio ? r.data_inicio.slice(0, 10) : null
+    } else if (r.data_inicio && r.total_parcelas) {
+      data = addMonthsClamped(r.data_inicio.slice(0, 10), r.parcelas_pagas ?? 0)
+    }
+
+    if (!data || data <= hoje || data > fimMesAtual) continue
+    const valor = Number(r.valor) || 0
+    if (r.tipo === 'entrada') restoEntradas += valor
+    else restoSaidas += valor
+  }
+
+  const restoMesAtual = totais(restoEntradas, restoSaidas)
+
   return {
     saldoAtual,
-    saldoProjetado: saldoAtual + negocio.previsao.lucro + pessoal.previsao.lucro,
+    saldoProjetado:
+      saldoAtual + restoMesAtual.lucro + negocio.previsao.lucro + pessoal.previsao.lucro,
+    restoMesAtual,
     negocio,
     pessoal,
   }
