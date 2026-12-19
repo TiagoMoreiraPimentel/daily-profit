@@ -119,6 +119,20 @@ function hashFallback(parts: string[]): string {
   return `ofx_${(h >>> 0).toString(16)}`
 }
 
+/** Junta os campos descritivos do OFX sem repetir o mesmo texto. */
+function montarDescricao(...partes: Array<string | undefined>): string {
+  const vistas: string[] = []
+  for (const parte of partes) {
+    const valor = (parte ?? '').trim()
+    if (!valor) continue
+    const normalizado = valor.toLowerCase()
+    if (vistas.some((v) => v.toLowerCase() === normalizado)) continue
+    if (vistas.some((v) => v.toLowerCase().includes(normalizado))) continue
+    vistas.push(valor)
+  }
+  return vistas.join(' · ')
+}
+
 function decodeOfxText(buffer: ArrayBuffer): string {
   const bytes = new Uint8Array(buffer)
 
@@ -174,17 +188,23 @@ function parseBlock(block: string, localidade: Localidade = 'BR'): OfxTransacao 
   const valorNum = localidade === 'EUA' ? parseOfxAmountEUA(trnAmt) : parseOfxAmount(trnAmt)
   if (!data || valorNum === null) return null
 
-  const tiposSaida = ['DEBIT', 'CHECK', 'PAYMENT', 'FEE', 'SRVCHG', 'ATM', 'POS', 'XFER', 'DIRECTDEBIT', 'REPEATPMT', 'CREDIT_CARD']
+  // O sinal de TRNAMT é a fonte principal. TRNTYPE só desempata tipos
+  // claramente de débito quando o banco manda tudo positivo.
+  // XFER/CREDIT_CARD são ambíguos (PIX recebido também é XFER), então ficam de fora.
+  const tiposSaida = ['DEBIT', 'CHECK', 'PAYMENT', 'FEE', 'SRVCHG', 'ATM', 'POS', 'DIRECTDEBIT']
   const tipo: 'entrada' | 'saida' =
     valorNum < 0 || (valorNum > 0 && tiposSaida.includes(trnType)) ? 'saida' : 'entrada'
   const valor = Math.abs(valorNum)
-  const descricaoBase = (memo || name || checkNum || refNum || 'Transação importada (OFX)').trim()
-  const descricao = (descricaoBase || 'Transação importada (OFX)').slice(0, 200)
+
+  // Descrição rica: nome do favorecido + memo do banco + nº do cheque/referência.
+  const descricaoLegada = (memo || name || checkNum || refNum || 'Transação importada (OFX)').trim()
+  const descricao =
+    (montarDescricao(name, memo, checkNum, refNum) || descricaoLegada).slice(0, 200)
 
   const fit = (fitId || checkNum || refNum || '').trim()
   const external_id = fit
     ? `ofx_${fit.slice(0, 120)}`
-    : hashFallback([data, String(valorNum), descricao, tipo])
+    : hashFallback([data, String(valorNum), descricaoLegada, tipo])
 
   return { external_id, data, valor, tipo, descricao, categoria: null }
 }
