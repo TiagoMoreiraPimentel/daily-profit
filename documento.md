@@ -338,7 +338,7 @@ Resultado:
   - **Ajuste de recorrências:** o que cada recorrente representa no mês alvo menos o que ele já pesa na média histórica (evita dupla contagem). O histórico de uma recorrência é reconhecido por `recurring_id`, ou por descrição + valor + tipo no mesmo mês.
   - **Pendências em atraso:** parcelas/competências vencidas entram uma única vez no saldo projetado (não no card do mês).
 - **Saldo projetado até o fim do mês alvo:** saldo atual + restante do mês atual (lançamentos cadastrados) + pendências em atraso + soma das previsões dos meses entre o próximo e o alvo.
-- No mês atual, o card mostra o **restante do mês** (entradas/saídas/resultado) por natureza; nos futuros, a previsão completa.
+- No mês atual, o card soma o **realizado até hoje + o restante já cadastrado** e os detalhes mostram essa composição (realizado, restante agendado, pendências e ritmo).
 - Mostra **duas seções separadas**: 💼 **Negócio** (entradas/saídas/lucro previstos) e 🏠 **Pessoal** (recebeu/gastou/resultado previstos), cada uma com seu próprio detalhamento, confiança e comparativo. O **saldo projetado** no topo soma o saldo atual das carteiras + o que ainda falta acontecer neste mês (lançamentos cadastrados e não vencidos) + lucro previsto das duas naturezas.
 - Base de cada natureza usa apenas transações e recorrências daquela natureza (`recurring.natureza`, definida no cadastro ou na baixa).
 - Implementação única em `lib/previsao.ts` (a rota `/api/pro/previsao` foi removida).

@@ -102,6 +102,76 @@ function BarraComparativa({
   )
 }
 
+function somarTotais(a: Totais, b: Totais): Totais {
+  return {
+    entradas: a.entradas + b.entradas,
+    saidas: a.saidas + b.saidas,
+    lucro: a.lucro + b.lucro,
+  }
+}
+
+function DetalheMesAtual({
+  r,
+  resto,
+  formatarMoeda,
+}: {
+  r: ResultadoNatureza
+  resto: Totais
+  formatarMoeda: (valor: number) => string
+}) {
+  return (
+    <div className="space-y-6 pt-4">
+      <div>
+        <p className="text-sm font-medium text-zinc-900 mb-2">📅 Realizado até hoje</p>
+        <MiniTotais
+          entradas={r.realizadoMes.entradas}
+          saidas={r.realizadoMes.saidas}
+          formatarMoeda={formatarMoeda}
+        />
+      </div>
+
+      <div>
+        <p className="text-sm font-medium text-zinc-900 mb-2">⏳ Restante agendado</p>
+        <p className="text-xs text-zinc-500 mb-3">
+          Lançamentos já cadastrados que ainda vão acontecer até o fim do mês.
+        </p>
+        <MiniTotais entradas={resto.entradas} saidas={resto.saidas} formatarMoeda={formatarMoeda} />
+      </div>
+
+      <div>
+        <p className="text-sm font-medium text-zinc-900 mb-2">⏰ Pendências em atraso</p>
+        <p className="text-xs text-zinc-500 mb-3">
+          {r.atrasos.itens > 0
+            ? `${r.atrasos.itens} lançamento(s) vencido(s) somando ${formatarMoeda(r.atrasos.entradas + r.atrasos.saidas)}.`
+            : 'Nenhuma pendência vencida.'}
+        </p>
+        <MiniTotais
+          entradas={r.atrasos.entradas}
+          saidas={r.atrasos.saidas}
+          formatarMoeda={formatarMoeda}
+        />
+      </div>
+
+      <div>
+        <p className="text-sm font-medium text-zinc-900 mb-2">📊 Ritmo do mês atual</p>
+        <p className="text-xs text-zinc-500 mb-3">
+          {`Você está no dia ${r.ritmoAtual.diasDecorridos} de ${r.ritmoAtual.diasNoMes}. Se mantiver esse ritmo, o mês fechará em:`}
+        </p>
+        <MiniTotais
+          entradas={r.ritmoAtual.entradas}
+          saidas={r.ritmoAtual.saidas}
+          formatarMoeda={formatarMoeda}
+        />
+      </div>
+
+      <div className="rounded-lg bg-zinc-50 border border-zinc-100 p-3 text-xs text-zinc-600">
+        O mês atual soma o realizado até hoje + o restante já cadastrado. A previsão completa
+        (base histórica + ajuste de recorrências) vale para meses futuros.
+      </div>
+    </div>
+  )
+}
+
 function ResumoNatureza({
   icone,
   titulo,
@@ -351,7 +421,7 @@ export async function PrevisaoContent({ mesSolicitado }: { mesSolicitado?: strin
       <div data-tour="previsao-main" className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6 mb-8">
         <p className="text-xs text-zinc-500 uppercase tracking-wide mb-4">
           <span aria-hidden="true">📈</span>{' '}
-          {dados.ehMesAtual ? 'Restante de' : 'Previsão para'}{' '}
+          {'Previsão para'}{' '}
           <span className="normal-case text-zinc-700">{mesLabel}</span>
         </p>
 
@@ -383,59 +453,65 @@ export async function PrevisaoContent({ mesSolicitado }: { mesSolicitado?: strin
           <ResumoNatureza
             icone="💼"
             titulo="Negócio"
-            rotulos={
+            rotulos={['Entradas previstas', 'Saídas previstas', 'Lucro previsto']}
+            previsao={
               dados.ehMesAtual
-                ? ['Entradas restantes', 'Saídas restantes', 'Resultado restante']
-                : ['Entradas previstas', 'Saídas previstas', 'Lucro previsto']
+                ? somarTotais(dados.negocio.realizadoMes, dados.restoPorNatureza.negocio)
+                : dados.negocio.previsao
             }
-            previsao={dados.ehMesAtual ? dados.restoPorNatureza.negocio : dados.negocio.previsao}
             formatarMoeda={formatarMoeda}
             tom="negocio"
           />
           <ResumoNatureza
             icone="🏠"
             titulo="Pessoal"
-            rotulos={
+            rotulos={['Recebeu previsto', 'Gastou previsto', 'Resultado previsto']}
+            previsao={
               dados.ehMesAtual
-                ? ['Entradas restantes', 'Saídas restantes', 'Resultado restante']
-                : ['Recebeu previsto', 'Gastou previsto', 'Resultado previsto']
+                ? somarTotais(dados.pessoal.realizadoMes, dados.restoPorNatureza.pessoal)
+                : dados.pessoal.previsao
             }
-            previsao={dados.ehMesAtual ? dados.restoPorNatureza.pessoal : dados.pessoal.previsao}
             formatarMoeda={formatarMoeda}
             tom="pessoal"
           />
         </div>
       </div>
 
-      {dados.ehMesAtual ? (
-        <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6 mb-8">
-          <p className="text-xs text-zinc-500 uppercase tracking-wide mb-2">Como calculamos</p>
-          <p className="text-sm text-zinc-500">
-            No mês atual mostramos só o que já está cadastrado e ainda vai acontecer. Escolha um
-            mês futuro para ver a previsão completa.
-          </p>
-        </div>
-      ) : (
-        <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6 mb-8">
-          <p className="text-xs text-zinc-500 uppercase tracking-wide mb-2">Como calculamos</p>
+      <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6 mb-8">
+        <p className="text-xs text-zinc-500 uppercase tracking-wide mb-2">Como calculamos</p>
 
-          <details open className="border-b border-zinc-100 pb-4 mb-4">
-            <summary className="cursor-pointer flex items-center justify-between gap-3 py-2">
-              <span className="text-sm font-semibold text-zinc-900">💼 Negócio</span>
-              <Confianca r={dados.negocio} />
-            </summary>
+        <details open className="border-b border-zinc-100 pb-4 mb-4">
+          <summary className="cursor-pointer flex items-center justify-between gap-3 py-2">
+            <span className="text-sm font-semibold text-zinc-900">💼 Negócio</span>
+            <Confianca r={dados.negocio} />
+          </summary>
+          {dados.ehMesAtual ? (
+            <DetalheMesAtual
+              r={dados.negocio}
+              resto={dados.restoPorNatureza.negocio}
+              formatarMoeda={formatarMoeda}
+            />
+          ) : (
             <DetalheCalculo r={dados.negocio} formatarMoeda={formatarMoeda} localidade={localidade} />
-          </details>
+          )}
+        </details>
 
-          <details>
-            <summary className="cursor-pointer flex items-center justify-between gap-3 py-2">
-              <span className="text-sm font-semibold text-zinc-900">🏠 Pessoal</span>
-              <Confianca r={dados.pessoal} />
-            </summary>
+        <details>
+          <summary className="cursor-pointer flex items-center justify-between gap-3 py-2">
+            <span className="text-sm font-semibold text-zinc-900">🏠 Pessoal</span>
+            <Confianca r={dados.pessoal} />
+          </summary>
+          {dados.ehMesAtual ? (
+            <DetalheMesAtual
+              r={dados.pessoal}
+              resto={dados.restoPorNatureza.pessoal}
+              formatarMoeda={formatarMoeda}
+            />
+          ) : (
             <DetalheCalculo r={dados.pessoal} formatarMoeda={formatarMoeda} localidade={localidade} />
-          </details>
-        </div>
-      )}
+          )}
+        </details>
+      </div>
 
       <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6">
         <p className="text-xs text-zinc-500 uppercase tracking-wide mb-4">
