@@ -339,7 +339,8 @@ export function calcularPrevisao(entrada: {
       data = addMonthsClamped(r.data_inicio.slice(0, 10), r.parcelas_pagas ?? 0)
     }
 
-    if (!data || data <= hoje || data > fimMesAtual) continue
+    // `data < hoje` (e não <=): o que vence hoje ainda não foi pago e não está vencido.
+    if (!data || data < hoje || data > fimMesAtual) continue
     const valor = Number(r.valor) || 0
     const nat: Natureza = (r.natureza ?? 'negocio') === 'pessoal' ? 'pessoal' : 'negocio'
     if (r.tipo === 'entrada') restoPorNatureza[nat].entradas += valor

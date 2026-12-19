@@ -391,6 +391,16 @@ export async function PrevisaoContent({ mesSolicitado }: { mesSolicitado?: strin
   const semHistorico =
     dados.negocio.mediaHistorica.meses === 0 && dados.pessoal.mediaHistorica.meses === 0
 
+  const atrasosNet =
+    dados.negocio.atrasos.entradas -
+    dados.negocio.atrasos.saidas +
+    dados.pessoal.atrasos.entradas -
+    dados.pessoal.atrasos.saidas
+  const acumuladoMeses =
+    dados.saldoProjetado - dados.saldoAtual - dados.restoMesAtual.lucro - atrasosNet
+  const assinado = (valor: number) =>
+    `${valor >= 0 ? '+' : '−'}${formatarMoeda(Math.abs(valor))}`
+
   return (
     <div className="max-w-4xl mx-auto p-4 md:p-8 pb-24 md:pb-8">
       <div className="flex justify-between items-start mb-8 flex-wrap gap-4">
@@ -436,17 +446,36 @@ export async function PrevisaoContent({ mesSolicitado }: { mesSolicitado?: strin
           >
             {formatarMoeda(dados.saldoProjetado)}
           </p>
-          <p className="text-xs text-zinc-400 mt-2">
-            Saldo hoje: {formatarMoeda(dados.saldoAtual)}
-          </p>
-          {(dados.restoMesAtual.entradas > 0 || dados.restoMesAtual.saidas > 0) && (
-            <p className="text-xs text-zinc-400 mt-1">
-              Ainda neste mês:{' '}
-              <span className="text-emerald-400">+{formatarMoeda(dados.restoMesAtual.entradas)}</span>
-              {' · '}
-              <span className="text-red-400">−{formatarMoeda(dados.restoMesAtual.saidas)}</span>
-            </p>
-          )}
+          <div className="mt-3 space-y-1 text-xs text-zinc-400">
+            <div className="flex justify-between gap-4">
+              <span>Saldo hoje</span>
+              <span className="text-zinc-200">{formatarMoeda(dados.saldoAtual)}</span>
+            </div>
+            {(dados.restoMesAtual.entradas > 0 || dados.restoMesAtual.saidas > 0) && (
+              <div className="flex justify-between gap-4">
+                <span>Ainda neste mês</span>
+                <span className={dados.restoMesAtual.lucro >= 0 ? 'text-emerald-400' : 'text-red-400'}>
+                  {assinado(dados.restoMesAtual.lucro)}
+                </span>
+              </div>
+            )}
+            {atrasosNet !== 0 && (
+              <div className="flex justify-between gap-4">
+                <span>Pendências em atraso</span>
+                <span className={atrasosNet >= 0 ? 'text-emerald-400' : 'text-red-400'}>
+                  {assinado(atrasosNet)}
+                </span>
+              </div>
+            )}
+            {acumuladoMeses !== 0 && (
+              <div className="flex justify-between gap-4">
+                <span>Previsão do mês</span>
+                <span className={acumuladoMeses >= 0 ? 'text-emerald-400' : 'text-red-400'}>
+                  {assinado(acumuladoMeses)}
+                </span>
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
