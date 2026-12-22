@@ -9,6 +9,9 @@ import { getLocale, getLocalidade } from '@/lib/i18n-server'
 import { localizarCategoriasPadrao } from '@/lib/categorias-localidade'
 import { formatDateOnlyLocalidade, formatMoneyLocalidade } from '@/lib/localidade'
 import { statusRecorrente } from '@/lib/recorrentes'
+import { aplicarTransferencias } from '@/lib/transferencias'
+import { proximaData, resumoCartao } from '@/lib/cartoes'
+import { TransferenciaAcoes } from './transferencia-acoes'
 import { TransacaoList } from './transacao-list'
 import { ImportarOfx } from './importar-ofx'
 import { RealtimeRefresh } from './realtime'
@@ -80,7 +83,7 @@ async function DashboardContent({
       ? 'pro'
       : 'free'
 
-  const [resumoDia, resumoMes, carteirasRes, categoriasRes, saldosRes, recorrentesRes, ultimaRes] = await Promise.all([
+  const [resumoDia, resumoMes, carteirasRes, categoriasRes, saldosRes, recorrentesRes, ultimaRes, transferenciasRes, cartoesRes] = await Promise.all([
     getResumoPorData(dataSelecionada),
     getResumoMes(),
     supabase.from('carteiras').select('id, nome, tipo, saldo_inicial, cor').order('nome'),
@@ -88,18 +91,43 @@ async function DashboardContent({
     supabase.from('transactions').select('carteira_id, tipo, valor').not('carteira_id', 'is', null),
     supabase.from('recurring').select('id, descricao, valor, tipo, dia_do_mes, ativo, frequencia, data_inicio, total_parcelas, parcelas_pagas, proximo_vencimento').eq('tenant_id', profile.tenant_id).eq('ativo', true).order('dia_do_mes'),
     supabase.from('transactions').select('data').eq('tenant_id', profile.tenant_id).order('data', { ascending: false }).limit(1),
+    supabase.from('transferencias').select('id, valor, data, descricao, carteira_origem_id, carteira_destino_id').eq('tenant_id', profile.tenant_id).order('criado_em', { ascending: false }),
+    supabase.from('cartoes').select('*').eq('tenant_id', profile.tenant_id).order('nome'),
   ])
   const ultimaData = ((ultimaRes.data ?? [])[0]?.data as string | undefined) ?? null
+  const transferencias = transferenciasRes.data ?? []
+  const cartoes = cartoesRes.data ?? []
   const carteiras = carteirasRes.data ?? []
   const categorias = categoriasRes.data ?? []
-  const saldosCarteiras = (carteiras ?? []).map((c: any) => {
+  const saldoBase: Record<string, number> = {}
+  for (const c of (carteiras ?? []) as any[]) {
     const txs = (saldosRes.data ?? []).filter((t: any) => t.carteira_id === c.id)
-    const entradas = txs.filter((t: any) => t.tipo === 'entrada').reduce((acc: number, t: any) => acc + Number(t.valor), 0)
-    const saidas = txs.filter((t: any) => t.tipo === 'saida').reduce((acc: number, t: any) => acc + Number(t.valor), 0)
-    const saldo = Number(c.saldo_inicial ?? 0) + entradas - saidas
-    return { id: c.id, nome: c.nome, tipo: c.tipo, cor: c.cor, saldo }
-  })
+    const entradas = txs
+      .filter((t: any) => t.tipo === 'entrada')
+      .reduce((acc: number, t: any) => acc + Number(t.valor), 0)
+    const saidas = txs
+      .filter((t: any) => t.tipo === 'saida')
+      .reduce((acc: number, t: any) => acc + Number(t.valor), 0)
+    saldoBase[c.id] = Number(c.saldo_inicial ?? 0) + entradas - saidas
+  }
+  const saldosAjustados = aplicarTransferencias(saldoBase, transferencias)
+  const saldosCarteiras = ((carteiras ?? []) as any[]).map((c: any) => ({
+    id: c.id,
+    nome: c.nome,
+    tipo: c.tipo,
+    cor: c.cor,
+    saldo: saldosAjustados[c.id] ?? 0,
+  }))
   const totalSaldosCarteiras = saldosCarteiras.reduce((acc: number, c: any) => acc + c.saldo, 0)
+
+  const saldoPorCarteira: Record<string, number> = {}
+  for (const c of saldosCarteiras) saldoPorCarteira[c.id] = c.saldo
+  const cartoesResumo = (cartoes as any[]).map((c: any) => {
+    const saldo = c.carteira_id ? saldoPorCarteira[c.carteira_id] ?? 0 : 0
+    const resumo = resumoCartao({ limite: Number(c.limite ?? 0), saldoCarteira: saldo })
+    return { ...c, ...resumo, proximoVencimento: proximaData(Number(c.dia_vencimento ?? 10), hoje) }
+  })
+  const carteirasParaTransferir = ((carteiras ?? []) as any[]).map((c: any) => ({ id: c.id, nome: c.nome }))
 
   const recorrentes = recorrentesRes.data ?? []
   const hojeDate = new Date(`${hoje}T00:00:00`)
@@ -448,17 +476,69 @@ async function DashboardContent({
         )}
       </div>
 
+      {/* CARTÕES */}
+      {cartoesResumo.length > 0 && (
+        <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6 mb-6">
+          <div className="flex items-center gap-2 mb-4">
+            <span className="text-lg">💳</span>
+            <h2 className="text-base font-semibold text-zinc-900">Cartões</h2>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {cartoesResumo.map((c: any) => (
+              <div key={c.id} className="rounded-lg border border-zinc-200 p-3 bg-zinc-50/50">
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <p className="text-sm font-medium text-zinc-800 truncate">{c.nome}</p>
+                  <span className="text-[10px] uppercase tracking-wide text-zinc-400 whitespace-nowrap">
+                    <span>{`${Math.round(c.uso)}%`}</span> <span>do limite</span>
+                  </span>
+                </div>
+                <p className={`text-lg font-bold ${c.divida > 0 ? 'text-red-600' : 'text-emerald-600'}`}>
+                  {formatarMoeda(c.divida)}
+                </p>
+                <div className="h-1.5 bg-zinc-200 rounded-full mt-1 overflow-hidden">
+                  <div className="h-full bg-red-500 rounded-full" style={{ width: `${Math.min(100, c.uso)}%` }} />
+                </div>
+                <p className="text-[11px] text-zinc-500 mt-1.5 flex flex-wrap gap-x-2">
+                  <span>Disponível: <b>{formatarMoeda(c.disponivel)}</b></span>
+                  <span>Vence em <b>{formatDateOnlyLocalidade(c.proximoVencimento, localidade)}</b></span>
+                </p>
+                {c.divida > 0 && c.carteira_id && (
+                  <div className="mt-2">
+                    <TransferenciaAcoes
+                      carteiras={carteirasParaTransferir}
+                      transferencias={transferencias}
+                      rotulo="Pagar fatura"
+                      destinoInicial={c.carteira_id}
+                      valorInicial={c.divida}
+                    />
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* CARTEIRAS */}
       {saldosCarteiras.length > 0 && (
         <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6 mb-6">
-          <div className="flex items-center justify-between gap-3 mb-4">
+          <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
             <div className="flex items-center gap-2">
               <span className="text-lg">💳</span>
               <h2 className="text-base font-semibold text-zinc-900">Saldos por carteira</h2>
             </div>
-            <p className={`text-sm font-semibold ${totalSaldosCarteiras >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
-              Total: {formatarMoeda(totalSaldosCarteiras)}
-            </p>
+            <div className="flex items-center gap-3 flex-wrap">
+              <p className={`text-sm font-semibold ${totalSaldosCarteiras >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                Total: {formatarMoeda(totalSaldosCarteiras)}
+              </p>
+              {carteirasParaTransferir.length >= 2 && (
+                <TransferenciaAcoes
+                  carteiras={carteirasParaTransferir}
+                  transferencias={transferencias}
+                  rotulo="Transferir"
+                />
+              )}
+            </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {saldosCarteiras.map((c) => (

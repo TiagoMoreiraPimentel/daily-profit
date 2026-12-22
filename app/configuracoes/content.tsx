@@ -30,6 +30,7 @@ const TIPOS_CARTEIRA = [
   { value: 'banco', label: '🏦 Banco' },
   { value: 'digital', label: '📱 Conta digital' },
   { value: 'dinheiro', label: '💵 Dinheiro' },
+  { value: 'cartao', label: '💳 Cartão' },
   { value: 'outro', label: '📦 Outro' },
 ]
 
@@ -40,7 +41,7 @@ const TIPOS_NEGOCIO = [
   { value: 'outro', label: 'Outro' },
 ]
 
-const ABAS = ['perfil', 'categorias', 'carteiras', 'aparencia'] as const
+const ABAS = ['perfil', 'categorias', 'carteiras', 'cartoes', 'aparencia'] as const
 type Aba = (typeof ABAS)[number]
 
 export function ConfiguracoesContent({ abaInicial }: { abaInicial?: string }) {
@@ -87,7 +88,17 @@ export function ConfiguracoesContent({ abaInicial }: { abaInicial?: string }) {
               : 'border-transparent text-zinc-500 hover:text-zinc-900'
           }`}
         >
-          💳 Carteiras
+          🏦 Carteiras
+        </button>
+        <button
+          onClick={() => setAba('cartoes')}
+          className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 whitespace-nowrap ${
+            aba === 'cartoes'
+              ? 'border-emerald-600 text-emerald-700'
+              : 'border-transparent text-zinc-500 hover:text-zinc-900'
+          }`}
+        >
+          💳 Cartões
         </button>
         <button
           onClick={() => setAba('aparencia')}
@@ -104,6 +115,7 @@ export function ConfiguracoesContent({ abaInicial }: { abaInicial?: string }) {
       {aba === 'perfil' && <PerfilPanel />}
       {aba === 'categorias' && <CategoriasPanel />}
       {aba === 'carteiras' && <CarteirasPanel />}
+      {aba === 'cartoes' && <CartoesPanel />}
       {aba === 'aparencia' && <AparenciaPanel />}
     </div>
   )
@@ -877,6 +889,192 @@ function SecaoCategorias({
           </li>
         ))}
       </ul>
+    </div>
+  )
+}
+
+// =====================================================
+// CARTÕES DE CRÉDITO
+// =====================================================
+type CartaoConfig = {
+  id: string
+  nome: string
+  limite: number
+  dia_fechamento: number
+  dia_vencimento: number
+  carteira_id: string | null
+  carteiras?: { nome?: string } | null
+}
+
+function CartoesPanel() {
+  const { locale, localidade } = useLanguage()
+  const formatarMoeda = (valor: number) => formatMoneyLocalidade(valor, localidade, locale)
+  const [cartoes, setCartoes] = useState<CartaoConfig[]>([])
+  const [loading, setLoading] = useState(true)
+  const [editando, setEditando] = useState<string | null>(null)
+  const [nome, setNome] = useState('')
+  const [limite, setLimite] = useState('')
+  const [fechamento, setFechamento] = useState('1')
+  const [vencimento, setVencimento] = useState('10')
+  const [salvando, setSalvando] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+
+  const carregar = useCallback(async () => {
+    setLoading(true)
+    try {
+      const res = await fetch('/api/cartoes')
+      const data = await res.json().catch(() => ({}))
+      if (res.ok) setCartoes(data.cartoes ?? [])
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    const id = window.setTimeout(() => { void carregar() }, 0)
+    return () => window.clearTimeout(id)
+  }, [carregar])
+
+  function limpar() {
+    setEditando(null)
+    setNome('')
+    setLimite('')
+    setFechamento('1')
+    setVencimento('10')
+    setErro(null)
+  }
+
+  function editar(c: CartaoConfig) {
+    setEditando(c.id)
+    setNome(c.nome)
+    setLimite(String(c.limite).replace('.', localidade === 'EUA' ? '.' : ','))
+    setFechamento(String(c.dia_fechamento))
+    setVencimento(String(c.dia_vencimento))
+    setErro(null)
+  }
+
+  async function salvar(e: React.FormEvent) {
+    e.preventDefault()
+    const valor =
+      localidade === 'EUA' ? parseOfxAmountEUA(limite) : parseFloat(limite.replace(',', '.'))
+
+    if (!nome.trim()) { setErro('Informe o nome do cartão.'); return }
+    if (valor === null || !Number.isFinite(valor) || valor < 0) { setErro('Informe um limite válido.'); return }
+
+    const diaF = Number(fechamento)
+    const diaV = Number(vencimento)
+    if (!Number.isInteger(diaF) || diaF < 1 || diaF > 31 || !Number.isInteger(diaV) || diaV < 1 || diaV > 31) {
+      setErro('Dias de fechamento e vencimento devem ser entre 1 e 31.')
+      return
+    }
+
+    setSalvando(true)
+    setErro(null)
+    try {
+      const res = await fetch('/api/cartoes', {
+        method: editando ? 'PATCH' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: editando ?? undefined,
+          nome: nome.trim(),
+          limite: valor,
+          dia_fechamento: diaF,
+          dia_vencimento: diaV,
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) { setErro(data.error || 'Erro ao salvar o cartão.'); return }
+      limpar()
+      await carregar()
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  async function excluir(id: string) {
+    if (!confirm('Excluir este cartão? A carteira vinculada e os lançamentos são mantidos.')) return
+    await fetch(`/api/cartoes?id=${id}`, { method: 'DELETE' })
+    if (editando === id) limpar()
+    await carregar()
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6">
+        <h2 className="text-lg font-semibold text-zinc-900 mb-1">Cartões de crédito</h2>
+        <p className="text-sm text-zinc-500 mb-4">
+          Cada cartão cria uma carteira própria para acompanhar a fatura, o limite e o vencimento.
+        </p>
+
+        {erro && (
+          <div className="bg-red-50 border border-red-200 text-red-700 text-sm p-3 rounded-lg mb-4">{erro}</div>
+        )}
+
+        <form onSubmit={salvar} className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="space-y-2 md:col-span-2">
+            <Label htmlFor="cartaoNome">Nome do cartão</Label>
+            <Input id="cartaoNome" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Nubank" disabled={salvando} required />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="cartaoLimite">Limite</Label>
+            <Input id="cartaoLimite" inputMode="decimal" value={limite} onChange={(e) => setLimite(e.target.value)} placeholder={localidade === 'EUA' ? '0.00' : '0,00'} disabled={salvando} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label htmlFor="cartaoFechamento">Fechamento</Label>
+              <Input id="cartaoFechamento" type="number" min={1} max={31} value={fechamento} onChange={(e) => setFechamento(e.target.value)} disabled={salvando} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="cartaoVencimento">Vencimento</Label>
+              <Input id="cartaoVencimento" type="number" min={1} max={31} value={vencimento} onChange={(e) => setVencimento(e.target.value)} disabled={salvando} />
+            </div>
+          </div>
+          <div className="md:col-span-2 flex justify-end gap-2">
+            {editando && (
+              <Button type="button" variant="outline" onClick={limpar} disabled={salvando}>
+                Cancelar edição
+              </Button>
+            )}
+            <Button type="submit" disabled={salvando}>
+              {salvando ? 'Salvando...' : editando ? 'Salvar cartão' : 'Adicionar cartão'}
+            </Button>
+          </div>
+        </form>
+      </div>
+
+      <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6">
+        <h2 className="text-lg font-semibold text-zinc-900 mb-4">
+          Seus cartões ({cartoes.length})
+        </h2>
+
+        {loading ? (
+          <p className="text-sm text-zinc-500 text-center py-4">Carregando...</p>
+        ) : cartoes.length === 0 ? (
+          <EmptyState
+            icone="💳"
+            titulo="Nenhum cartão cadastrado ainda."
+            descricao="Cadastre um cartão para acompanhar fatura, limite e vencimento."
+            ajudaHref="/ajuda#cartoes"
+          />
+        ) : (
+          <ul className="divide-y divide-zinc-100">
+            {cartoes.map((c) => (
+              <li key={c.id} className="py-3 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-zinc-900 truncate">💳 {c.nome}</p>
+                  <p className="text-xs text-zinc-500 truncate">
+                    {c.carteiras?.nome ?? 'Sem carteira vinculada'} · limite {formatarMoeda(Number(c.limite))} · fecha dia {c.dia_fechamento} · vence dia {c.dia_vencimento}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <Button variant="ghost" size="sm" onClick={() => editar(c)}>Editar</Button>
+                  <Button variant="ghost" size="sm" onClick={() => excluir(c.id)}>Excluir</Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   )
 }

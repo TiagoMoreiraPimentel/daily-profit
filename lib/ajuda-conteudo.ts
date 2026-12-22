@@ -174,9 +174,38 @@ export const ARTIGOS_AJUDA: ArtigoAjuda[] = [
     ],
   },
   {
+    id: 'cartoes',
+    rotas: [],
+    icone: '💳',
+    titulo: t('Cartões de crédito', 'Credit cards'),
+    resumo: t('Fatura, limite e vencimento do cartão.', 'Card invoice, limit, and due date.'),
+    topicos: [
+      {
+        titulo: t('Criar um cartão', 'Create a card'),
+        texto: t(
+          'Em Configurações → Cartões, informe nome, limite, dia de fechamento e vencimento. O app cria uma carteira própria para o cartão.',
+          'In Settings → Cards, enter the name, limit, closing day, and due date. The app creates a dedicated wallet for the card.'
+        ),
+      },
+      {
+        titulo: t('Compras e fatura', 'Purchases and invoice'),
+        texto: t(
+          'Use a carteira do cartão ao lançar uma compra (ou escolha-a na baixa de uma recorrência). A fatura em aberto aparece no dashboard.',
+          'Use the card wallet when recording a purchase (or pick it when paying a recurring entry). The open invoice shows on the dashboard.'
+        ),
+      },
+      {
+        titulo: t('Pagar a fatura', 'Pay the invoice'),
+        texto: t(
+          'No dashboard, use “Pagar fatura”: é uma transferência da sua conta para a carteira do cartão, então a despesa não é contada duas vezes.',
+          'On the dashboard, use “Pay invoice”: it is a transfer from your account to the card wallet, so the expense is not counted twice.'
+        ),
+      },
+    ],
+  },
+  {
     id: 'configuracoes',
-    rotas: ['/configuracoes'],
-    icone: '⚙️',
+    rotas: ['/configuracoes'],    icone: '⚙️',
     titulo: t('Configurações', 'Settings'),
     resumo: t('Perfil, categorias, carteiras e aparência.', 'Profile, categories, wallets, and appearance.'),
     topicos: [

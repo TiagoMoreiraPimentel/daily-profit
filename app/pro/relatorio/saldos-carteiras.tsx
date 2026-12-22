@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase-server'
 import { formatMoneyLocalidade } from '@/lib/localidade'
 import { getLocale, getLocalidade } from '@/lib/i18n-server'
+import { aplicarTransferencias } from '@/lib/transferencias'
 
 async function buscarSaldos() {
   const supabase = await createClient()
@@ -43,7 +44,13 @@ async function buscarSaldos() {
     if (data.length < PAGINA) break
   }
 
-  const saldos = carteiras.map((c) => {
+  const { data: transferencias } = await supabase
+    .from('transferencias')
+    .select('carteira_origem_id, carteira_destino_id, valor')
+    .eq('tenant_id', profile.tenant_id)
+
+  const base: Record<string, number> = {}
+  for (const c of carteiras) {
     const txs = transacoes.filter((t) => t.carteira_id === c.id)
     const entradas = txs
       .filter((t) => t.tipo === 'entrada')
@@ -51,16 +58,17 @@ async function buscarSaldos() {
     const saidas = txs
       .filter((t) => t.tipo === 'saida')
       .reduce((acc, t) => acc + Number(t.valor), 0)
-    const saldoAtual = Number(c.saldo_inicial) + entradas - saidas
+    base[c.id] = Number(c.saldo_inicial) + entradas - saidas
+  }
+  const ajustados = aplicarTransferencias(base, transferencias ?? [])
 
-    return {
-      id: c.id,
-      nome: c.nome,
-      tipo: c.tipo,
-      cor: c.cor,
-      saldo_atual: saldoAtual,
-    }
-  })
+  const saldos = carteiras.map((c) => ({
+    id: c.id,
+    nome: c.nome,
+    tipo: c.tipo,
+    cor: c.cor,
+    saldo_atual: ajustados[c.id] ?? 0,
+  }))
 
   const total = saldos.reduce((acc, s) => acc + s.saldo_atual, 0)
 

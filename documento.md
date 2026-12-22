@@ -389,6 +389,14 @@ Abas: **Perfil**, **Categorias**, **Carteiras**, **Aparência**.
 - **Ajuda contextual:** botão `?` flutuante em todas as telas autenticadas abre um drawer com o guia da tela atual; `/ajuda` reúne todos os guias. Conteúdo bilíngue em `lib/ajuda-conteudo.ts`.
 - Estado do onboarding é salvo pela rota `/api/onboarding`.
 
+### 6.13 Transferências e cartões
+- **Transferência entre carteiras** (`transferencias`): move dinheiro entre duas carteiras sem virar receita/despesa. Os saldos por carteira (dashboard, `/api/carteiras/saldos` e relatório) descontam da origem e somam no destino; o total geral não muda. Modal no card “Saldos por carteira”, com histórico das últimas transferências e exclusão. Tipos de carteira agora aceitam `cartao`.
+- **Cartões de crédito** (`cartoes`): nome, limite, dia de fechamento e dia de vencimento. Cada cartão cria automaticamente uma carteira do tipo `cartao` (ex.: “Cartão Nubank”) que guarda a dívida da fatura.
+  - Compras no cartão são lançamentos normais nessa carteira (saída); pagamentos da fatura são transferências da conta para a carteira do cartão (não contam a despesa duas vezes).
+  - O dashboard mostra, por cartão: dívida em aberto, % do limite usado, limite disponível, próximo vencimento e o botão “Pagar fatura” (abre a transferência preenchida).
+  - Gerenciamento em Configurações → Cartões (criar, editar, excluir; a carteira e os lançamentos são mantidos ao excluir o cartão).
+  - `lib/cartoes.ts` calcula próxima data e resumo; `lib/transferencias.ts` ajusta saldos.
+
 ---
 
 ## 7. Banco de dados
@@ -408,6 +416,8 @@ Projeto Supabase: `fagwraaypkluvpwqwbot` (região South America / São Paulo).
 | `recurring` | `id`, `tenant_id`, `descricao`, `valor`, `tipo`, `natureza`, `dia_do_mes`, `ativo`, `frequencia`, `data_inicio`, `total_parcelas`, `parcelas_pagas`, **`proximo_vencimento`**, `criado_em` | Contas recorrentes |
 | `metas` | `id`, `tenant_id`, `nome`, `tipo`, `natureza`, `valor_alvo`, `data_inicio`, `data_fim`, `periodicidade`, `categoria`, `ativo`, timestamps | Metas financeiras |
 | `meta_aportes` | `id`, `meta_id`, `tenant_id`, `valor`, `data`, `observacao`, `criado_em` | Aportes das metas de economia |
+| `transferencias` | `id`, `tenant_id`, `carteira_origem_id`, `carteira_destino_id`, `valor`, `data`, `descricao`, `criado_em` | Transferências entre carteiras |
+| `cartoes` | `id`, `tenant_id`, `carteira_id`, `nome`, `limite`, `dia_fechamento`, `dia_vencimento`, `cor`, `ativo`, timestamps | Cartões de crédito |
 | `subscriptions` | `id`, `tenant_id`, `plano`, `status`, `proxima_cobranca`, `ultimo_pagamento`, `mp_preapproval_id`, timestamps | Legado de assinatura (0 linhas hoje) |
 | `payment_links` | `id`, `tenant_id`, `valor`, `descricao`, `status`, `transaction_id`, `mp_preference_id` | Legado Mercado Pago (0 linhas, sem uso) |
 | `vw_lucro_diario` | view `tenant_id`, `data`, `entrou`, `saiu`, `lucro` | Agregação auxiliar |
@@ -427,6 +437,11 @@ users.tenant_id          -> tenants.id [CASCADE]
 metas.tenant_id          -> tenants.id [CASCADE]
 meta_aportes.tenant_id    -> tenants.id [CASCADE]
 meta_aportes.meta_id     -> metas.id [CASCADE]
+transferencias.tenant_id -> tenants.id [CASCADE]
+transferencias.carteira_origem_id  -> carteiras.id [CASCADE]
+transferencias.carteira_destino_id -> carteiras.id [CASCADE]
+cartoes.tenant_id       -> tenants.id [CASCADE]
+cartoes.carteira_id     -> carteiras.id [SET NULL]
 transactions.carteira_id -> carteiras.id [SET NULL]
 transactions.recurring_id -> recurring.id [SET NULL]
 payment_links.transaction_id -> transactions.id [SET NULL]
@@ -453,6 +468,7 @@ RLS **habilitado em todas as tabelas públicas**. Resumo:
 
 - `carteiras`, `categorias`, `recurring`, `payment_links`: policy `ALL` com `tenant_id = get_user_tenant()`.
 - `metas`, `meta_aportes`: policy `ALL` com `tenant_id = get_user_tenant()` (grants só para `authenticated`).
+- `transferencias`, `cartoes`: policy `ALL` com `tenant_id = get_user_tenant()` (grants só para `authenticated`).
 - `transactions`: SELECT/UPDATE/DELETE com tenant; INSERT exige tenant **e** `pode_inserir_transacao`.
 - `tenants`: SELECT e UPDATE apenas do próprio tenant.
 - `users`: SELECT do próprio tenant; INSERT/UPDATE apenas do próprio `id`.
@@ -515,6 +531,8 @@ Ordem em `/api/admin/excluir-tenant`:
 | `/api/metas` | POST, PATCH, DELETE | Auth + acesso | Cria, edita, arquiva ou exclui meta |
 | `/api/metas/aportes` | POST, DELETE | Auth + acesso | Registra ou remove aporte de meta |
 | `/api/onboarding` | POST | Auth | Marca boas-vindas/checklist/tour como vistos |
+| `/api/transferencias` | POST, DELETE | Auth + acesso | Cria/exclui transferência entre carteiras |
+| `/api/cartoes` | GET, POST, PATCH, DELETE | Auth + acesso | Gerencia cartões (cria a carteira vinculada) |
 | `/api/admin/mudar-plano` | POST | Super | Altera plano |
 | `/api/admin/definir-vencimento` | POST | Super | Define início → vencimento +1 mês, plano `pro` |
 | `/api/admin/excluir-tenant` | POST | Super | Exclusão completa |
@@ -759,6 +777,14 @@ Ver seção 7.6.
 - [x] Drawer de ajuda contextual + central `/ajuda` (PT/EN)
 - [x] Flags de onboarding em `users` via `/api/onboarding`
 
+### Fase 22 — Transferências e cartões
+- [x] Tabelas `transferencias` e `cartoes` com RLS
+- [x] Transferência entre carteiras com ajuste de saldos (dashboard, API e relatório)
+- [x] Cartões com carteira própria, limite, fechamento, vencimento e fatura no dashboard
+- [x] Pagar fatura via transferência (sem contar a despesa duas vezes)
+- [x] Gerenciamento de cartões em Configurações
+- [x] Reset da conta apaga transferências e cartões
+
 ---
 
 ## 13. Estado atual e pendências
@@ -780,6 +806,7 @@ Ver seção 7.6.
 - Relatório por período com Negócio/Pessoal separados, margem, ticket médio e comparação com o período anterior.
 - Tela de metas (`/metas`) com 4 tipos, progresso automático/manual e status de ritmo.
 - Onboarding pós-login: boas-vindas, checklist de primeiros passos, tour spotlight e ajuda contextual (`/ajuda`).
+- Transferências entre carteiras e cartões de crédito com fatura no dashboard.
 
 ### 13.2 Riscos de segurança confirmados no banco (prioridade alta)
 > Todos foram verificados nas policies e grants reais do Supabase.
@@ -940,6 +967,7 @@ npm start
 | 19/12/2026 | Previsão ganha filtro de mês alvo (este mês, próximo, +2…) com saldo acumulado até o fim do mês escolhido |
 | 22/12/2026 | Recorrentes: lista carregada no servidor (corrige lista vazia quando o client não tinha sessão); vencidas sempre visíveis com Dar baixa |
 | 22/12/2026 | Categorias filtradas pela natureza no modal de baixa, no formulário de metas e no modal de transação (limpa a seleção ao trocar) |
+| 22/12/2026 | Transferências entre carteiras e cartões de crédito (carteira própria, fatura, limite, vencimento e pagamento por transferência) |
 | 11/12/2026 | Landing ganha seção de Metas (ilustração, menu, planos e FAQ) |
 | 11/12/2026 | Segurança: grants de `tenants`/`subscriptions` restringidos (trial infinito, super e autoassinatura bloqueados e retestados) |
 | 10/12/2026 | Landing detecta a localidade do visitante (headers): BR em PT/BRL, EUA em EN/USD |

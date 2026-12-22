@@ -77,6 +77,24 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Erro ao apagar metas' }, { status: 500 })
     }
 
+    const { error: transfError } = await supabase
+      .from('transferencias')
+      .delete()
+      .eq('tenant_id', tenantId)
+    if (transfError) {
+      console.error('Erro ao resetar transferências:', transfError)
+      return NextResponse.json({ error: 'Erro ao apagar transferências' }, { status: 500 })
+    }
+
+    const { error: cartoesError } = await supabase
+      .from('cartoes')
+      .delete()
+      .eq('tenant_id', tenantId)
+    if (cartoesError) {
+      console.error('Erro ao resetar cartões:', cartoesError)
+      return NextResponse.json({ error: 'Erro ao apagar cartões' }, { status: 500 })
+    }
+
     const { error: cartError } = await supabase
       .from('carteiras')
       .delete()

@@ -1,6 +1,7 @@
 import { NextResponse, connection } from 'next/server'
 
 import { createClient } from '@/lib/supabase-server'
+import { aplicarTransferencias } from '@/lib/transferencias'
 
 export async function GET() {
   await connection()
@@ -39,6 +40,20 @@ export async function GET() {
       .select('carteira_id, tipo, valor')
       .not('carteira_id', 'is', null)
 
+    const { data: transferencias } = await supabase
+      .from('transferencias')
+      .select('carteira_origem_id, carteira_destino_id, valor')
+      .eq('tenant_id', profile.tenant_id)
+
+    const base: Record<string, number> = {}
+    for (const c of carteiras) {
+      const txs = transacoes?.filter((t) => t.carteira_id === c.id) ?? []
+      const entradas = txs.filter((t) => t.tipo === 'entrada').reduce((acc, t) => acc + Number(t.valor), 0)
+      const saidas = txs.filter((t) => t.tipo === 'saida').reduce((acc, t) => acc + Number(t.valor), 0)
+      base[c.id] = Number(c.saldo_inicial) + entradas - saidas
+    }
+    const ajustados = aplicarTransferencias(base, transferencias ?? [])
+
     const saldos = carteiras.map((c) => {
       const txs = transacoes?.filter((t) => t.carteira_id === c.id) ?? []
       const entradas = txs
@@ -48,8 +63,6 @@ export async function GET() {
         .filter((t) => t.tipo === 'saida')
         .reduce((acc, t) => acc + Number(t.valor), 0)
 
-      const saldoAtual = Number(c.saldo_inicial) + entradas - saidas
-
       return {
         id: c.id,
         nome: c.nome,
@@ -58,7 +71,7 @@ export async function GET() {
         saldo_inicial: Number(c.saldo_inicial),
         entradas,
         saidas,
-        saldo_atual: saldoAtual,
+        saldo_atual: ajustados[c.id] ?? 0,
       }
     })
 
