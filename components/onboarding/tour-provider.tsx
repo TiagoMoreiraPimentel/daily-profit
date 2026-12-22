@@ -15,7 +15,7 @@ const PASSOS: TourPasso[] = [
   {
     alvo: '[data-tour="nova-transacao"]',
     titulo: 'Lance em 5 segundos',
-    texto: 'Use o + para registrar uma entrada e o − para uma saída. Depois marque se é pessoal ou negócio.',
+    texto: 'Toque no + e escolha entrada ou saída. Depois marque se é pessoal ou negócio.',
     rota: '/dashboard',
   },
   {

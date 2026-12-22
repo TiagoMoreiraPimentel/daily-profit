@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
-import { getHojeBR } from '@/lib/date'
+import { getHojeUsuario } from '@/lib/i18n-server'
 import { getStatusPlano } from '@/lib/plano'
 import { addMonthsClamped, proximaOcorrenciaMensal } from '@/lib/recorrentes'
 
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
       categoria?: string | null
     } | null
     const id = body?.id
-    const dataLanc = (body?.data && /^\d{4}-\d{2}-\d{2}$/.test(body.data)) ? body.data : getHojeBR()
+    const dataLanc = (body?.data && /^\d{4}-\d{2}-\d{2}$/.test(body.data)) ? body.data : (await getHojeUsuario())
     const natureza = body?.natureza === 'pessoal' ? 'pessoal' : 'negocio'
     const carteiraId = (body?.carteira_id ?? '').toString().trim() || null
     const categoria = (body?.categoria ?? '').toString().trim().slice(0, 80) || null
@@ -123,7 +123,7 @@ export async function POST(request: Request) {
       // mensal: cada baixa quita a competência pendente e avança o próximo vencimento
       const base = rec.proximo_vencimento
         ? String(rec.proximo_vencimento).slice(0, 10)
-        : proximaOcorrenciaMensal(rec.dia_do_mes ?? 1, getHojeBR())
+        : proximaOcorrenciaMensal(rec.dia_do_mes ?? 1, (await getHojeUsuario()))
       updates.proximo_vencimento = addMonthsClamped(base, 1)
     }
 

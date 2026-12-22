@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
-import { getHojeBR } from '@/lib/date'
+import { getHojeUsuario } from '@/lib/i18n-server'
 
 export async function GET() {
   try {
@@ -98,7 +98,7 @@ export async function POST(request: Request) {
         natureza: naturezaSaldo,
         categoria: 'Saldo inicial',
         carteira_id: data.id,
-        data: getHojeBR(),
+        data: (await getHojeUsuario()),
       })
 
       if (txError) {

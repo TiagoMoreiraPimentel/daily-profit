@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase-server'
-import { getInicioMesBR } from '@/lib/date'
+import { getHojeUsuario } from '@/lib/i18n-server'
 
 export async function getResumoPorData(data: string) {
   const supabase = await createClient()
@@ -41,7 +41,7 @@ export async function getResumoPorData(data: string) {
 export async function getResumoMes() {
   const supabase = await createClient()
 
-  const dataInicio = getInicioMesBR()
+  const dataInicio = `${(await getHojeUsuario()).slice(0, 7)}-01`
 
   const { data, error } = await supabase
     .from('transactions')

@@ -10,4 +10,7 @@ export type Recorrente = {
   total_parcelas?: number | null
   parcelas_pagas?: number | null
   proximo_vencimento?: string | null
+  natureza?: 'negocio' | 'pessoal' | null
+  carteira_id?: string | null
+  categoria?: string | null
 }

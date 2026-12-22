@@ -5,8 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase-server'
 import { getStatusPlano } from '@/lib/plano'
 import { ProBloqueio } from '@/components/pro-bloqueio'
-import { getLocalidade } from '@/lib/i18n-server'
-import { getHojeLocalidade } from '@/lib/date'
+import { getHojeUsuario, getLocalidade } from '@/lib/i18n-server'
 import {
   calcularProgresso,
   periodoDaMeta,
@@ -99,7 +98,7 @@ async function MetasWrapper() {
   }
 
   const localidade = await getLocalidade()
-  const hoje = getHojeLocalidade(localidade)
+  const hoje = await getHojeUsuario()
 
   const [metasRes, aportesRes, categoriasRes] = await Promise.all([
     supabase

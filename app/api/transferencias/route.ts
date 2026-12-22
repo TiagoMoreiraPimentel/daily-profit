@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
 import { getStatusPlano } from '@/lib/plano'
-import { getHojeBR } from '@/lib/date'
+import { getHojeUsuario } from '@/lib/i18n-server'
 import { isValidISODate } from '@/lib/periodo'
 
 async function checkAcesso() {
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     const origem = typeof body?.carteira_origem_id === 'string' ? body.carteira_origem_id : ''
     const destino = typeof body?.carteira_destino_id === 'string' ? body.carteira_destino_id : ''
     const valor = Number(body?.valor)
-    const data = isValidISODate(body?.data) ? body!.data! : getHojeBR()
+    const data = isValidISODate(body?.data) ? body!.data! : await getHojeUsuario()
     const descricao = (body?.descricao ?? '').toString().trim().slice(0, 120) || null
 
     if (!origem || !destino) {

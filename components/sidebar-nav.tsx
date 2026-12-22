@@ -32,6 +32,7 @@ export function SidebarNav({
     { href: '/pro/recorrentes', label: 'Recorrentes', icon: '🔄', show: !ehFree },
     { href: '/metas', label: 'Metas', icon: '🎯' },
     { href: '/pro/relatorio', label: 'Relatório', icon: '📄' },
+    { href: '/lancamentos', label: 'Lançamentos', icon: '🧾' },
     { href: '/ajuda', label: 'Ajuda', icon: '❓' },
     { href: '/configuracoes', label: 'Configurações', icon: '⚙️' },
     { href: '/admin', label: 'Admin', icon: '🔧', show: ehSuper },
@@ -119,7 +120,7 @@ export function SidebarNav({
               className={`flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl transition-colors ${ativo ? 'text-emerald-600' : 'text-zinc-500'}`}
             >
               <span className="text-xl">{item.icon}</span>
-              <span className="text-[10px] font-medium">{item.label}</span>
+              <span className="text-[11px] font-medium">{item.label}</span>
             </Link>
           )
         })}
@@ -131,7 +132,7 @@ export function SidebarNav({
             className="flex flex-col items-center gap-1 px-3 py-1.5 text-zinc-500"
           >
             <span className="text-xl">⋯</span>
-            <span className="text-[10px] font-medium">Mais</span>
+            <span className="text-[11px] font-medium">Mais</span>
           </button>
         )}
       </div>

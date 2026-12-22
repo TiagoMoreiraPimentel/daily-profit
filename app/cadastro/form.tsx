@@ -23,6 +23,11 @@ export function CadastroForm({ localidadeDetectada }: { localidadeDetectada: Loc
   const router = useRouter()
   const supabase = createClient()
   const c = getCadastroCopy(localidadeDetectada)
+  // SOX 19/12: cadastro só com e-mail e senha. Nome e tipo do negócio ficam para o Perfil, dentro do app.
+  const en = localidadeDetectada === 'EUA'
+  const extra = en
+    ? { emailPlaceholder: 'you@email.com', trial: '7-day free trial. No credit card.', nomePadrao: 'My business' }
+    : { emailPlaceholder: 'voce@email.com', trial: '7 dias grátis. Sem cartão.', nomePadrao: 'Meu negócio' }
 
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
@@ -51,9 +56,11 @@ export function CadastroForm({ localidadeDetectada }: { localidadeDetectada: Loc
         // O link de confirmação volta para o login: o e-mail já foi confirmado.
         emailRedirectTo: `${window.location.origin}/login`,
         data: {
-          nome_negocio: nomeNegocio,
+          nome_negocio: nomeNegocio.trim() || extra.nomePadrao,
           tipo: tipo,
           localidade: localidadeDetectada,
+          // Fuso do aparelho: o "hoje" do app passa a seguir o relógio da pessoa (ver lib/date.ts)
+          fuso: Intl.DateTimeFormat().resolvedOptions().timeZone,
           idioma: localidadeDetectada === 'EUA' ? 'en' : 'pt-BR',
         },
       },
@@ -104,6 +111,9 @@ export function CadastroForm({ localidadeDetectada }: { localidadeDetectada: Loc
       <CardHeader>
         <CardTitle>{c.title}</CardTitle>
         <CardDescription>{c.description}</CardDescription>
+        <p className="mt-2 inline-flex w-fit rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+          {extra.trial}
+        </p>
       </CardHeader>
 
       <form onSubmit={handleCadastro}>
@@ -121,41 +131,13 @@ export function CadastroForm({ localidadeDetectada }: { localidadeDetectada: Loc
           )}
 
           <div className="space-y-2">
-            <Label htmlFor="nomeNegocio">{c.businessName}</Label>
-            <Input
-              id="nomeNegocio"
-              value={nomeNegocio}
-              onChange={(e) => setNomeNegocio(e.target.value)}
-              placeholder={c.businessPlaceholder}
-              required
-              disabled={loading}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="tipo">{c.type}</Label>
-            <select
-              id="tipo"
-              value={tipo}
-              onChange={(e) => setTipo(e.target.value)}
-              disabled={loading}
-              className="flex h-11 w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent disabled:opacity-50"
-            >
-              <option value="autonomo">{c.tipos.autonomo}</option>
-              <option value="mei">{c.tipos.mei}</option>
-              <option value="informal">{c.tipos.informal}</option>
-              <option value="outro">{c.tipos.outro}</option>
-            </select>
-          </div>
-
-          <div className="space-y-2">
             <Label htmlFor="email">{c.email}</Label>
             <Input
               id="email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@email.com"
+              placeholder={extra.emailPlaceholder}
               required
               disabled={loading}
             />

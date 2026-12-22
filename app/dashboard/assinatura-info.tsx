@@ -55,7 +55,8 @@ export async function AssinaturaInfo() {
           ⏳ Período grátis ativo
         </p>
         <p className="text-xs text-emerald-700 mt-1">
-          {dias} dia{dias === 1 ? '' : 's'} restante{dias === 1 ? '' : 's'}. Todas as funcionalidades liberadas por 7 dias.
+          <span>{`${dias} ${dias === 1 ? 'dia restante' : 'dias restantes'}`}</span>.{' '}
+          <span>Todas as funcionalidades liberadas por 7 dias.</span>
         </p>
         <div className="mt-3 max-w-xs">
           <AssinarButton />

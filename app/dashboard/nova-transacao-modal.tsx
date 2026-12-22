@@ -6,6 +6,7 @@ import { getHojeLocalidade } from '@/lib/date'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { DateField } from '@/components/date-field'
 import { formatDateOnlyLocalidade, useLanguage } from '@/lib/i18n'
 import { parseOfxAmountEUA } from '@/lib/ofx'
 import { type Localidade } from '@/lib/localidade'
@@ -18,6 +19,7 @@ type Transacao = {
   natureza: 'negocio' | 'pessoal'
   categoria: string | null
   carteira_id: string | null
+  data?: string
 }
 
 type Carteira = {
@@ -27,8 +29,8 @@ type Carteira = {
   cor: string | null
 }
 
-function ehHoje(dataISO: string, localidade: Localidade = 'BR') {
-  return dataISO === getHojeLocalidade(localidade)
+function ehHoje(dataISO: string, localidade: Localidade = 'BR', fuso?: string) {
+  return dataISO === getHojeLocalidade(localidade, new Date(), fuso)
 }
 
 export function NovaTransacaoModal({
@@ -45,7 +47,7 @@ export function NovaTransacaoModal({
   onFechar: () => void
 }) {
   const router = useRouter()
-  const { localidade } = useLanguage()
+  const { localidade, fuso } = useLanguage()
   const currencySymbol = localidade === 'EUA' ? '$' : 'R$'
 
   const modoEdicao = !!transacaoExistente
@@ -61,6 +63,8 @@ export function NovaTransacaoModal({
       : ''
   )
   const [descricao, setDescricao] = useState(transacaoExistente?.descricao ?? '')
+  // Data do lançamento: começa no dia aberto no painel (ou na data original, ao editar).
+  const [dataLanc, setDataLanc] = useState(transacaoExistente?.data ?? dataSelecionada)
   const [natureza, setNatureza] = useState<'negocio' | 'pessoal'>(
     transacaoExistente?.natureza ?? 'negocio'
   )
@@ -155,6 +159,7 @@ export function NovaTransacaoModal({
             natureza,
             categoria: categoria || null,
             carteira_id: carteiraId || null,
+            data: dataLanc,
           }),
         })
         if (!res.ok) {
@@ -180,7 +185,7 @@ export function NovaTransacaoModal({
             natureza,
             categoria: categoria || null,
             carteira_id: carteiraId || null,
-            data: dataSelecionada,
+            data: dataLanc,
           }),
         })
 
@@ -225,7 +230,7 @@ export function NovaTransacaoModal({
               <p className="text-xs text-zinc-500 mt-1">
                 Será registrada em{' '}
                 <strong className="text-zinc-700">
-                  {ehHoje(dataSelecionada, localidade) ? 'hoje' : formatDateOnlyLocalidade(dataSelecionada, localidade)}
+                  {ehHoje(dataLanc, localidade, fuso) ? 'hoje' : formatDateOnlyLocalidade(dataLanc, localidade)}
                 </strong>
               </p>
             )}
@@ -276,7 +281,7 @@ export function NovaTransacaoModal({
 
           {/* VALOR */}
           <div className="space-y-2">
-            <Label htmlFor="valor">Valor ({currencySymbol})</Label>
+            <Label htmlFor="valor">{`Valor (${currencySymbol})`}</Label>
             <Input
               id="valor"
               inputMode="decimal"
@@ -288,6 +293,12 @@ export function NovaTransacaoModal({
               disabled={loading}
               className="text-lg font-semibold h-14"
             />
+          </div>
+
+          {/* DATA */}
+          <div className="space-y-2">
+            <Label htmlFor="data-lancamento">Data</Label>
+            <DateField id="data-lancamento" className="w-full" value={dataLanc} onChange={(v) => v && setDataLanc(v)} disabled={loading} />
           </div>
 
           {/* DESCRIÇÃO */}

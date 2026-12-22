@@ -4,11 +4,6 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { getHojeLocalidade } from '@/lib/date'
 import { formatDateOnlyLocalidade, useLanguage } from '@/lib/i18n'
 import { DateField } from '@/components/date-field'
-import { type Localidade } from '@/lib/localidade'
-
-function ehHoje(dataISO: string, localidade: Localidade = 'BR') {
-  return dataISO === getHojeLocalidade(localidade)
-}
 
 function adicionarDias(dataISO: string, dias: number) {
   const data = new Date(dataISO + 'T12:00:00')
@@ -19,9 +14,9 @@ function adicionarDias(dataISO: string, dias: number) {
 export function DateNavigator() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { localidade } = useLanguage()
+  const { localidade, fuso } = useLanguage()
 
-  const hoje = getHojeLocalidade(localidade)
+  const hoje = getHojeLocalidade(localidade, new Date(), fuso)
   const dataAtual = searchParams.get('data') || hoje
 
   function navegar(novaData: string) {
@@ -49,7 +44,7 @@ export function DateNavigator() {
         <span className="text-sm font-semibold text-zinc-900">
           {formatDateOnlyLocalidade(dataAtual, localidade)}
         </span>
-        {ehHoje(dataAtual, localidade) && (
+        {dataAtual === hoje && (
           <span className="text-xs font-medium bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">
             Hoje
           </span>
@@ -67,14 +62,14 @@ export function DateNavigator() {
       <button
         type="button"
         onClick={() => navegar(adicionarDias(dataAtual, 1))}
-        disabled={ehHoje(dataAtual, localidade)}
+        disabled={dataAtual === hoje}
         className="w-10 h-10 flex items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 hover:border-zinc-300 transition disabled:opacity-40 disabled:cursor-not-allowed"
         title="Próximo dia"
       >
         →
       </button>
 
-      {!ehHoje(dataAtual, localidade) && (
+      {dataAtual !== hoje && (
         <button
           type="button"
           onClick={() => navegar(hoje)}

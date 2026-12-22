@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
 import { getStatusPlano } from '@/lib/plano'
-import { getHojeBR } from '@/lib/date'
+import { getHojeUsuario } from '@/lib/i18n-server'
 import { isValidISODate } from '@/lib/periodo'
 
 async function checkAcesso() {
@@ -48,7 +48,7 @@ export async function POST(request: Request) {
 
     const metaId = typeof body?.meta_id === 'string' ? body.meta_id : ''
     const valor = Number(body?.valor)
-    const data = isValidISODate(body?.data) ? body!.data! : getHojeBR()
+    const data = isValidISODate(body?.data) ? body!.data! : (await getHojeUsuario())
     const observacao = (body?.observacao ?? '').toString().trim().slice(0, 200) || null
 
     if (!metaId) return NextResponse.json({ error: 'Meta não informada.' }, { status: 400 })

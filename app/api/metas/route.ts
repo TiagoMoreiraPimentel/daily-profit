@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
 import { getStatusPlano } from '@/lib/plano'
-import { getHojeBR } from '@/lib/date'
+import { getHojeUsuario } from '@/lib/i18n-server'
 import { isValidISODate } from '@/lib/periodo'
 
 const TIPOS = ['economia', 'receita', 'lucro', 'limite']
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
     const natureza = String(body.natureza ?? 'negocio')
     const periodicidade = String(body.periodicidade ?? 'unica')
     const valorAlvo = Number(body.valor_alvo)
-    const dataInicio = isValidISODate(body.data_inicio) ? body.data_inicio : getHojeBR()
+    const dataInicio = isValidISODate(body.data_inicio) ? body.data_inicio : (await getHojeUsuario())
     const dataFim = isValidISODate(body.data_fim) ? body.data_fim : null
 
     if (!nome) return NextResponse.json({ error: 'Informe o nome da meta.' }, { status: 400 })

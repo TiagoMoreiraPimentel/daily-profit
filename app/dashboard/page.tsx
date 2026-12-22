@@ -4,8 +4,7 @@ import { connection } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
 import { getResumoPorData, getResumoMes } from '@/lib/queries'
 import { getStatusPlano } from '@/lib/plano'
-import { getHojeLocalidade } from '@/lib/date'
-import { getLocale, getLocalidade } from '@/lib/i18n-server'
+import { getHojeUsuario, getLocale, getLocalidade } from '@/lib/i18n-server'
 import { localizarCategoriasPadrao } from '@/lib/categorias-localidade'
 import { formatDateOnlyLocalidade, formatMoneyLocalidade } from '@/lib/localidade'
 import { statusRecorrente } from '@/lib/recorrentes'
@@ -18,6 +17,7 @@ import { RealtimeRefresh } from './realtime'
 import { AssinarButton } from './assinar-button'
 import { ProBloqueio } from '@/components/pro-bloqueio'
 import { DateNavigator } from './date-navigator'
+import { ReservaImposto } from './reserva-imposto'
 import { BotoesTransacao } from './botoes-transacao'
 import { AssinaturaInfo } from './assinatura-info'
 import { OnboardingDashboard } from '@/components/onboarding/onboarding-dashboard'
@@ -57,7 +57,7 @@ async function DashboardContent({
   // cria os nomes em português). Idempotente: só renomeia os nomes padrão.
   await localizarCategoriasPadrao(supabase, profile.tenant_id, localidade)
 
-  const hoje = getHojeLocalidade(localidade)
+  const hoje = await getHojeUsuario()
   const params = await searchParams
   const dataSelecionada = params.data || hoje
 
@@ -241,8 +241,8 @@ async function DashboardContent({
           Negócio
         </h2>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-        <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-5 hover:shadow-md transition-shadow">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 mb-8">
+        <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-4 sm:p-5 hover:shadow-md transition-shadow">
           <div className="flex items-center justify-between mb-3">
             <p className="text-xs text-zinc-500 font-medium uppercase tracking-wider">
               Entrou
@@ -251,12 +251,12 @@ async function DashboardContent({
               ↑
             </div>
           </div>
-          <p className="text-3xl font-bold text-emerald-600 tracking-tight">
+          <p className="text-2xl sm:text-3xl font-bold text-emerald-600 tracking-tight">
             {formatarMoeda(resumoDia.entrou)}
           </p>
         </div>
 
-        <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-5 hover:shadow-md transition-shadow">
+        <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-4 sm:p-5 hover:shadow-md transition-shadow">
           <div className="flex items-center justify-between mb-3">
             <p className="text-xs text-zinc-500 font-medium uppercase tracking-wider">
               Saiu
@@ -265,13 +265,13 @@ async function DashboardContent({
               ↓
             </div>
           </div>
-          <p className="text-3xl font-bold text-red-600 tracking-tight">
+          <p className="text-2xl sm:text-3xl font-bold text-red-600 tracking-tight">
             {formatarMoeda(resumoDia.saiu)}
           </p>
         </div>
 
         <div
-          className={`rounded-xl border shadow-sm p-5 hover:shadow-md transition-shadow ${
+          className={`order-first col-span-2 sm:order-none sm:col-span-1 rounded-xl border shadow-sm p-4 sm:p-5 hover:shadow-md transition-shadow ${
             resumoDia.lucro >= 0
               ? 'bg-emerald-50 border-emerald-100'
               : 'bg-red-50 border-red-100'
@@ -296,7 +296,7 @@ async function DashboardContent({
             </div>
           </div>
           <p
-            className={`text-3xl font-bold tracking-tight ${
+            className={`text-2xl sm:text-3xl font-bold tracking-tight ${
               resumoDia.lucro >= 0 ? 'text-emerald-700' : 'text-red-700'
             }`}
           >
@@ -312,26 +312,26 @@ async function DashboardContent({
           Pessoal
         </h2>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-2">
-        <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-5 hover:shadow-md transition-shadow">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 mb-2">
+        <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-4 sm:p-5 hover:shadow-md transition-shadow">
           <p className="text-xs text-zinc-500 font-medium uppercase tracking-wider mb-3">
             Recebeu
           </p>
-          <p className="text-2xl font-bold text-emerald-600 tracking-tight">
+          <p className="text-xl sm:text-2xl font-bold text-emerald-600 tracking-tight">
             {formatarMoeda(resumoDia.entrouPessoal)}
           </p>
         </div>
 
-        <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-5 hover:shadow-md transition-shadow">
+        <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-4 sm:p-5 hover:shadow-md transition-shadow">
           <p className="text-xs text-zinc-500 font-medium uppercase tracking-wider mb-3">
             Gastou
           </p>
-          <p className="text-2xl font-bold text-amber-600 tracking-tight">
+          <p className="text-xl sm:text-2xl font-bold text-amber-600 tracking-tight">
             {formatarMoeda(resumoDia.saiuPessoal)}
           </p>
         </div>
 
-        <div className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-5 hover:shadow-md transition-shadow">
+        <div className="order-first col-span-2 sm:order-none sm:col-span-1 bg-white rounded-xl border border-zinc-200/80 shadow-sm p-4 sm:p-5 hover:shadow-md transition-shadow">
           <p className="text-xs text-zinc-500 font-medium uppercase tracking-wider mb-3">
             Saldo pessoal
           </p>
@@ -388,6 +388,9 @@ async function DashboardContent({
         </div>
       </div>
 
+      {/* IMPOSTOS: reserva trimestral (EUA) ou controle do MEI (BR) */}
+      <ReservaImposto tenantId={profile.tenant_id} localidade={localidade} hoje={hoje} appLocale={appLocale} />
+
       {/* PRÓXIMOS LANÇAMENTOS */}
       <div data-tour="proximos" className="bg-white rounded-xl border border-zinc-200/80 shadow-sm p-6 mb-6">
         <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
@@ -411,7 +414,7 @@ async function DashboardContent({
                         <p className="text-zinc-800 truncate">
                           {o.descricao}{o.parcela ? ` (${o.parcela})` : ''}
                         </p>
-                        <p className="text-[11px] text-red-600 flex flex-wrap items-center gap-x-1">
+                        <p className="text-xs text-red-600 flex flex-wrap items-center gap-x-1">
                           <span>{`Venceu em ${formatDateOnlyLocalidade(o.data, localidade)}`}</span>
                           <span aria-hidden="true">·</span>
                           <span>{`${o.diasAtraso} dia${o.diasAtraso === 1 ? '' : 's'} em atraso`}</span>
@@ -443,7 +446,7 @@ async function DashboardContent({
                           <p className="text-zinc-800 truncate">
                             {o.descricao}{o.parcela ? ` (${o.parcela})` : ''}
                           </p>
-                          <p className="text-[11px] text-zinc-500">{formatDateOnlyLocalidade(o.data, localidade)}</p>
+                          <p className="text-xs text-zinc-500">{formatDateOnlyLocalidade(o.data, localidade)}</p>
                         </div>
                         <p className={`font-semibold whitespace-nowrap ${o.tipo === 'entrada' ? 'text-emerald-600' : 'text-red-600'}`}>
                           {o.tipo === 'entrada' ? '+' : '-'} {formatarMoeda(o.valor)}
@@ -461,7 +464,7 @@ async function DashboardContent({
                           <p className="text-zinc-800 truncate">
                             {o.descricao}{o.parcela ? ` (${o.parcela})` : ''}
                           </p>
-                          <p className="text-[11px] text-zinc-500">{formatDateOnlyLocalidade(o.data, localidade)}</p>
+                          <p className="text-xs text-zinc-500">{formatDateOnlyLocalidade(o.data, localidade)}</p>
                         </div>
                         <p className={`font-semibold whitespace-nowrap ${o.tipo === 'entrada' ? 'text-emerald-600' : 'text-red-600'}`}>
                           {o.tipo === 'entrada' ? '+' : '-'} {formatarMoeda(o.valor)}
@@ -545,7 +548,7 @@ async function DashboardContent({
               <div key={c.id} className="rounded-lg border border-zinc-200 p-3 bg-zinc-50/50">
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <p className="text-sm font-medium text-zinc-800 truncate">{c.nome}</p>
-                  <span className="text-[10px] uppercase tracking-wide text-zinc-400">{c.tipo}</span>
+                  <span className="text-xs uppercase tracking-wide text-zinc-400">{ROTULO_TIPO_CARTEIRA[c.tipo] ?? c.tipo}</span>
                 </div>
                 <p className={`text-lg font-bold ${c.saldo >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>{formatarMoeda(c.saldo)}</p>
               </div>
@@ -581,6 +584,15 @@ async function DashboardContent({
       <WhatsAppButton posicao="direita" tamanho="pequeno" />
     </div>
   )
+}
+
+// Rótulo legível do tipo da carteira (o banco guarda o código, que não passava pelo dicionário).
+const ROTULO_TIPO_CARTEIRA: Record<string, string> = {
+  banco: 'Banco',
+  digital: 'Banco digital',
+  dinheiro: 'Dinheiro',
+  cartao: 'Cartão de crédito',
+  outro: 'Outro',
 }
 
 export default function DashboardPage({

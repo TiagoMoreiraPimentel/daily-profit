@@ -229,13 +229,13 @@ const PT: LandingCopy = {
     pedir: 'Falar no WhatsApp',
   },
   hero: {
-    rotulo: 'Para pessoas e empresas · B2B + B2C',
+    rotulo: 'Para autônomos, MEIs e pequenos negócios',
     titulo: 'Você sabe quanto lucrou hoje?',
     subtitulo:
-      'Registre cada entrada e saída em 5 segundos e veja o que entrou, o que saiu e o que sobrou de verdade. Separe os gastos pessoais do negócio, sem planilhas. Feito para pessoas físicas, autônomos, MEIs, pequenos negócios, comércio e serviços, B2C e B2B.',
+      'Registre cada entrada e saída em 5 segundos e veja o que entrou, o que saiu e o que sobrou de verdade. Separe os gastos pessoais do negócio, sem planilhas. Feito para autônomos, MEIs, pequenos negócios, comércio e serviços.',
     comecarTeste: 'Começar teste de 7 dias',
     verComoFunciona: 'Ver como funciona',
-    selos: '7 dias de teste · Sem cartão para começar · Pronto em 30 segundos · B2B + B2C',
+    selos: '7 dias de teste · Sem cartão para começar · Pronto em 30 segundos',
     telefone: {
       aria: 'Ilustração da tela do Daily Profit',
       data: 'Segunda-feira, 30 de novembro',
@@ -298,7 +298,7 @@ const PT: LandingCopy = {
         'Envie arquivos .ofx do banco, confira a prévia, edite descrições, escolha a carteira, pessoal ou negócio, categoria padrão + categoria por linha, ignore duplicados e pule para o início/fim.',
       itens: [
         { texto: 'Até 1000 transações por importação' },
-        { antes: 'Deduplicação por', codigo: 'external_id' },
+        { texto: 'Não importa o mesmo lançamento duas vezes' },
         { antes: 'Categoria editável +', span: 'Sem categoria' },
       ],
     },
@@ -321,7 +321,7 @@ const PT: LandingCopy = {
       {
         icone: '📥',
         titulo: 'Exportação CSV',
-        texto: 'Resumo, transações, categoria, período, UTF-8, separador seguro, pronto para Excel/CSV.',
+        texto: 'Resumo por categoria e período, pronto para abrir no Excel ou mandar para o contador.',
       },
       {
         icone: '🏦',
@@ -412,7 +412,7 @@ const PT: LandingCopy = {
       { emoji: '🔧', titulo: 'Serviços', texto: 'Eletricista, encanador, diarista, técnico.' },
       { emoji: '🚗', titulo: 'Motoristas e entregas', texto: 'Apps, frete, mototáxi.' },
       { emoji: '🛍️', titulo: 'Comércio e lojinhas', texto: 'Roupas, cosméticos, loja de bairro, vendas no social.' },
-      { emoji: '🏢', titulo: 'Pequeno negócio', texto: 'B2B, B2C, comércio, serviços, operação local, prestadores.' },
+      { emoji: '🏢', titulo: 'Pequeno negócio', texto: 'Comércio, serviços, operação local, prestadores.' },
       { emoji: '🧑‍💻', titulo: 'Freelancer', texto: 'Consultoria, aulas, trabalhos avulsos.' },
       { emoji: '📊', titulo: 'Profissional', texto: 'Simplifique registros, acompanhe o lucro, prepare relatórios mais limpos.' },
     ],
@@ -468,7 +468,7 @@ const PT: LandingCopy = {
     rotulo: 'Planos',
     titulo: 'Preço simples para pessoas e empresas.',
     intro:
-      'Teste tudo por 7 dias. Depois, escolha a cobrança mensal ou anual para manter o acesso se o Daily Profit fizer sentido para o seu trabalho. Você vê se serve antes de decidir. B2B + B2C, pessoa física + empresa.',
+      'Teste tudo por 7 dias. Depois, escolha a cobrança mensal ou anual para manter o acesso se o Daily Profit fizer sentido para o seu trabalho. Você vê se serve antes de decidir.',
     mensal: {
       selo: 'Mensal',
       nome: 'Mensal',
@@ -481,7 +481,7 @@ const PT: LandingCopy = {
         'Previsão de caixa + relatórios por período + CSV',
         'Carteiras ilimitadas + categorias + saldo inicial',
         'Metas financeiras com progresso',
-        'Pessoal vs. negócio · B2C + B2B · Pessoa física + empresa',
+        'Pessoal vs. negócio · Pessoa física + empresa',
         'Claro/escuro + configurações de idioma',
         'Fale com a gente se tiver dúvidas',
       ],
@@ -498,7 +498,7 @@ const PT: LandingCopy = {
         'Um pagamento por ano',
         'OFX + recorrências + previsão + relatórios',
         'CSV + carteiras e categorias ilimitadas',
-        'Pessoal + negócio · B2C + B2B',
+        'Pessoal + negócio',
         'Teste de 7 dias antes de escolher',
         'Fale com a gente se tiver dúvidas',
       ],
@@ -521,7 +521,7 @@ const PT: LandingCopy = {
           'Sim. É para quem recebe dinheiro durante a semana, mistura gasto pessoal e do negócio e não tem tempo de manter planilha.',
       },
       {
-        pergunta: 'É para pessoa física, B2C ou B2B?',
+        pergunta: 'Serve para pessoa física e para empresa?',
         resposta:
           'Sim. Pessoas físicas podem acompanhar contas pessoais e renda extra; freelancers, pequenos negócios, prestadores de serviço e equipes podem acompanhar o trabalho. Pessoal vs. negócio mantém cada lado separado.',
       },
@@ -554,7 +554,7 @@ const PT: LandingCopy = {
     criarConta: 'Criar conta',
     irParaPainel: 'Ir para o painel',
     falarWhatsapp: 'Falar no WhatsApp',
-    selos: '7 dias de teste · Sem cartão para começar · B2B + B2C · Pessoas e empresas',
+    selos: '7 dias de teste · Sem cartão para começar · Pessoas e empresas',
   },
   rodape: {
     tagline: 'Daily Profit © 2026 · Feito para pessoas físicas, autônomos, MEIs e pequenos negócios.',
@@ -594,13 +594,13 @@ const EN: LandingCopy = {
     pedir: 'Ask a question',
   },
   hero: {
-    rotulo: 'For individuals and businesses · B2B + B2C',
+    rotulo: 'For freelancers, self-employed and small businesses',
     titulo: 'Do you know how much you made today?',
     subtitulo:
-      'Record every income and expense in 5 seconds and see what came in, what went out, and what is truly left. Keep personal spending separate from business, without spreadsheets. Built for individuals, freelancers, sole proprietors, small businesses, retail, and services, B2C and B2B.',
+      'Record every income and expense in 5 seconds and see what came in, what went out, and what is truly left. Keep personal spending separate from business, without spreadsheets. Built for freelancers, self-employed people, small businesses, retail, and services.',
     comecarTeste: 'Start your 7-day trial',
     verComoFunciona: 'See how it works',
-    selos: '7-day trial · No credit card to start · Ready in 30 seconds · B2B + B2C',
+    selos: '7-day trial · No credit card to start · Ready in 30 seconds',
     telefone: {
       aria: 'Daily Profit screen illustration',
       data: 'Monday, November 30',
@@ -663,7 +663,7 @@ const EN: LandingCopy = {
         'Upload .ofx bank files, preview, edit descriptions, choose wallet, personal or business, default category + per-line category, skip duplicates, and jump to start/end.',
       itens: [
         { texto: 'Up to 1000 transactions per import' },
-        { antes: 'Dedupe by', codigo: 'external_id' },
+        { texto: 'Never imports the same transaction twice' },
         { antes: 'Editable category +', span: 'No category' },
       ],
     },
@@ -686,7 +686,7 @@ const EN: LandingCopy = {
       {
         icone: '📥',
         titulo: 'CSV export',
-        texto: 'Summary, transactions, category, period, UTF-8, safe delimiter, ready for Excel/CSV.',
+        texto: 'Summary by category and period, ready to open in Excel or send to your accountant.',
       },
       {
         icone: '🏦',
@@ -777,7 +777,7 @@ const EN: LandingCopy = {
       { emoji: '🔧', titulo: 'Services', texto: 'Electrician, plumber, housekeeper, technician.' },
       { emoji: '🚗', titulo: 'Drivers and delivery', texto: 'Apps, freight, motorcycle taxi.' },
       { emoji: '🛍️', titulo: 'Retail and small shops', texto: 'Clothing, cosmetics, neighborhood shop, social sales.' },
-      { emoji: '🏢', titulo: 'Small business', texto: 'B2B, B2C, commerce, services, local operations, contractors.' },
+      { emoji: '🏢', titulo: 'Small business', texto: 'Retail, services, local operations, contractors.' },
       { emoji: '🧑‍💻', titulo: 'Freelancer', texto: 'Consulting, tutoring, freelance work.' },
       { emoji: '📊', titulo: 'Professional', texto: 'Simplify records, track profit, prepare cleaner reports.' },
     ],
@@ -833,7 +833,7 @@ const EN: LandingCopy = {
     rotulo: 'Plans',
     titulo: 'Simple pricing for individuals and businesses.',
     intro:
-      'Try everything for 7 days. After that, choose monthly or annual billing to keep access if Daily Profit fits your work. You can see if it fits before deciding. B2B + B2C, individual + business.',
+      'Try everything for 7 days. After that, choose monthly or annual billing to keep access if Daily Profit fits your work. You can see if it fits before deciding.',
     mensal: {
       selo: 'Monthly',
       nome: 'Monthly',
@@ -846,7 +846,7 @@ const EN: LandingCopy = {
         'Cash forecast + period reports + CSV',
         'Unlimited wallets + categories + initial balance',
         'Financial goals with progress',
-        'Personal vs. business · B2C + B2B · Individual + business',
+        'Personal vs. business · Individual + business',
         'Light/dark + language settings',
         'Contact us with questions',
       ],
@@ -863,7 +863,7 @@ const EN: LandingCopy = {
         'One payment per year',
         'OFX + recurring + forecast + reports',
         'CSV + unlimited wallets + categories',
-        'Personal + business · B2C + B2B',
+        'Personal + business',
         '7-day trial before choosing',
         'Contact us with questions',
       ],
@@ -886,7 +886,7 @@ const EN: LandingCopy = {
           'Yes. It is meant for people who receive money during the week, mix personal and business spending, and do not have time to keep a spreadsheet.',
       },
       {
-        pergunta: 'Is it for individuals, B2C, or B2B?',
+        pergunta: 'Does it work for individuals and businesses?',
         resposta:
           'Yes. Individuals can track personal and side income; freelancers, small businesses, service providers, and teams can track work. Personal vs. business keeps what belongs on each side separate.',
       },
@@ -919,7 +919,7 @@ const EN: LandingCopy = {
     criarConta: 'Create account',
     irParaPainel: 'Go to dashboard',
     falarWhatsapp: 'Ask a question on WhatsApp',
-    selos: '7-day trial · No credit card to start · B2B + B2C · Individuals and businesses',
+    selos: '7-day trial · No credit card to start · Individuals and businesses',
   },
   rodape: {
     tagline: 'Daily Profit © 2026 · Built for individuals, freelancers, sole proprietors, small businesses.',

@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import enMessages from '../messages/en.json'
 import {
@@ -52,6 +52,7 @@ const DYNAMIC_RULES: Array<[RegExp, string]> = [
   [/^(\d+) lançamento\(s\) entram no próximo mês \((\d+) cadastrado\(s\) no total\)\.$/, '$1 entr(ies) count toward next month ($2 registered in total).'],
   [/^Mostrando (\d+) de\s*(.+)$/, 'Showing $1 of $2'],
   [/^Prévia \((\d+)\)$/, 'Preview ($1)'],
+  [/^Importar \((\d+)\)$/, 'Import ($1)'],
   [/^Suas carteiras \((\d+)\)$/, 'Your wallets ($1)'],
   [/^Suas categorias \((\d+)\)$/, 'Your categories ($1)'],
   [/^Total:\s*(.+)$/, 'Total: $1'],
@@ -137,7 +138,14 @@ const MONTH_REPLACEMENTS: Array<[RegExp, string]> = [
   [/\bdez\.?\b/gi, 'Dec'],
 ]
 
+// Região da conta logada. Conta dos EUA já recebe datas em MM/DD do servidor:
+// inverter de novo transformaria 12/31/2026 em 31/12/2026.
+// Começa desconhecida (null) e só inverte depois que o perfil diz que a conta é BR.
+// Inverter antes de saber criava uma corrida: às vezes a data da conta dos EUA ficava em DD/MM.
+let localidadeDatas: Localidade | null = null
+
 function convertDatesPtBrToEn(value: string): string {
+  if (localidadeDatas !== 'BR') return value
   // Converte DD/MM/YYYY e DD/MM embutidos em frases; remove ponto após mês abreviado
   let out = value.replace(/(\d{2})\/(\d{2})\/(\d{4})/g, '$2/$1/$3')
   // DD/MM soltos só converte quando a string inteira parece data/range, para evitar mexer em valores
@@ -233,6 +241,8 @@ type LanguageContextValue = {
   locale: Locale
   setLocale: (locale: Locale) => void
   localidade: Localidade
+  /** Fuso IANA do usuário (do perfil ou do aparelho). */
+  fuso: string | undefined
   t: (key: string, params?: Record<string, string | number>) => string
 }
 
@@ -240,6 +250,7 @@ const LanguageContext = createContext<LanguageContextValue>({
   locale: DEFAULT_LOCALE,
   setLocale: () => {},
   localidade: DEFAULT_LOCALIDADE,
+  fuso: undefined,
   t: (key) => key,
 })
 
@@ -254,9 +265,11 @@ function interpolate(template: string, params?: Record<string, string | number>)
 /** Páginas que já chegam localizadas do servidor declaram seu idioma no DOM. */
 function getDeclaredPageLocale(): Locale | null {
   if (typeof document === 'undefined') return null
-  const value = document
-    .querySelector('[data-page-locale]')
-    ?.getAttribute('data-page-locale')
+  // O Next guarda páginas visitadas escondidas (Activity) no DOM: só vale a página visível.
+  const visivel = Array.from(document.querySelectorAll('[data-page-locale]')).find(
+    (el) => el.getClientRects().length > 0
+  )
+  const value = visivel?.getAttribute('data-page-locale')
   return value === 'en' || value === 'pt-BR' ? value : null
 }
 
@@ -271,7 +284,10 @@ export function LanguageProvider({
   const pathname = usePathname()
   const [locale, setLocaleState] = useState<Locale>(initialLocale)
   const [localidade, setLocalidadeState] = useState<Localidade>(DEFAULT_LOCALIDADE)
+  const [fuso, setFuso] = useState<string | undefined>(undefined)
   const activeLocale: Locale = locale
+  const localeRef = useRef<Locale>(activeLocale)
+  localeRef.current = activeLocale
 
   useEffect(() => {
     // Preferência salva no navegador (evita piscar português enquanto o perfil carrega).
@@ -301,7 +317,11 @@ export function LanguageProvider({
     pathname === '/configuracoes' ||
     pathname.startsWith('/configuracoes/') ||
     pathname === '/admin' ||
-    pathname.startsWith('/admin/')
+    pathname.startsWith('/admin/') ||
+    pathname === '/metas' ||
+    pathname.startsWith('/metas/') ||
+    pathname === '/lancamentos' ||
+    pathname.startsWith('/lancamentos/')
 
   useEffect(() => {
     if (!precisaPerfil) return
@@ -311,11 +331,32 @@ export function LanguageProvider({
       try {
         const res = await fetch('/api/perfil', { credentials: 'same-origin' })
         if (!res.ok) return
-        const data = (await res.json()) as { localidade?: unknown; idioma?: unknown }
+        const data = (await res.json()) as { localidade?: unknown; idioma?: unknown; fuso?: unknown }
         if (cancelled) return
 
+        // Fuso: o do aparelho manda. Se o perfil não tem ou está diferente, grava.
+        let fusoAparelho: string | undefined
+        try {
+          fusoAparelho = Intl.DateTimeFormat().resolvedOptions().timeZone || undefined
+        } catch {
+          fusoAparelho = undefined
+        }
+        const fusoPerfil = typeof data.fuso === 'string' ? data.fuso : undefined
+        setFuso(fusoAparelho ?? fusoPerfil)
+        if (fusoAparelho && fusoAparelho !== fusoPerfil) {
+          fetch('/api/perfil', {
+            method: 'PATCH',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fuso: fusoAparelho }),
+          }).catch(() => {})
+        }
+
         const novaLocalidade = normalizeLocalidade(data.localidade)
+        localidadeDatas = novaLocalidade
         setLocalidadeState(novaLocalidade)
+        // Agora que a região é conhecida, refaz a tradução a partir do texto original.
+        if (!getDeclaredPageLocale()) applyTranslations(localeRef.current)
 
         // Idioma salvo no perfil manda; senão, a localidade define o idioma inicial.
         if (data.idioma === 'en' || data.idioma === 'pt-BR') {
@@ -366,9 +407,10 @@ export function LanguageProvider({
     const declared = getDeclaredPageLocale()
     document.documentElement.lang = declared ?? activeLocale
 
-    if (declared) return
-
-    applyTranslations(activeLocale)
+    // Na troca de página sem recarregar (ex.: /cadastro -> /dashboard), o DOM da página
+    // anterior, localizada pelo servidor, ainda pode estar na tela. Por isso o observer
+    // é ligado mesmo assim: ele traduz assim que a página nova (sem idioma declarado) chegar.
+    if (!declared) applyTranslations(activeLocale)
 
     // Reaplica após React/Turbopack re-renderizar, sem interferir na hidratação inicial
     const observer = new MutationObserver(() => {
@@ -393,9 +435,10 @@ export function LanguageProvider({
   }, [activeLocale, pathname])
 
   useEffect(() => {
-    // Reaplica quando `locale` muda mesmo que `applyTranslations` tenha sido chamado
+    // Reaplica quando `locale` muda mesmo que `applyTranslations` tenha sido chamado.
+    // Também quando a localidade chega do perfil (muda a conversão de datas).
     applyAndRender()
-  }, [applyAndRender])
+  }, [applyAndRender, localidade])
 
   const setLocale = useCallback(
     (next: Locale) => {
@@ -435,9 +478,10 @@ export function LanguageProvider({
       locale: activeLocale,
       setLocale,
       localidade,
+      fuso,
       t: (key, params) => interpolate(translateString(key, activeLocale), params),
     }
-  }, [activeLocale, setLocale, localidade])
+  }, [activeLocale, setLocale, localidade, fuso])
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>
 }

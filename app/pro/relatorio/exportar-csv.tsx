@@ -1,5 +1,6 @@
 'use client'
 
+import { resolverFuso } from '@/lib/date'
 import { Button } from '@/components/ui/button'
 import { formatMoneyLocalidade, translateString, useLanguage, type Locale } from '@/lib/i18n'
 import type { CategoriaResumo, RelatorioDados } from './tipos'
@@ -20,7 +21,7 @@ export function ExportarCSV({
   mes: string
   nomeNegocio?: string
 }) {
-  const { locale, localidade } = useLanguage()
+  const { locale, localidade, fuso } = useLanguage()
   const tr = (s: string) => translateString(s, locale)
   const formatarMoeda = (valor: number, appLocale: Locale = locale) =>
     formatMoneyLocalidade(valor, localidade, appLocale)
@@ -36,7 +37,7 @@ export function ExportarCSV({
       `${escaparCampo(tr('Emitido em'))};${escaparCampo(
         new Date().toLocaleString(
           localidade === 'EUA' ? 'en-US' : locale === 'en' ? 'en-US' : 'pt-BR',
-          { timeZone: localidade === 'EUA' ? 'America/New_York' : 'America/Sao_Paulo' }
+          { timeZone: resolverFuso(localidade, fuso) }
         )
       )}`
     )

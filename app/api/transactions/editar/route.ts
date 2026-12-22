@@ -24,7 +24,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Payload inválido' }, { status: 400 })
     }
 
-    const { id, tipo, valor, descricao, natureza, categoria, carteira_id } = body as {
+    const { id, tipo, valor, descricao, natureza, categoria, carteira_id, data: dataNova } = body as {
+      data?: unknown
       id?: unknown
       tipo?: unknown
       valor?: unknown
@@ -67,6 +68,8 @@ export async function POST(request: Request) {
         natureza,
         categoria: categoriaFinal,
         carteira_id: carteiraIdFinal,
+        // Data só muda quando vem uma data válida (clientes antigos não mandam o campo).
+        ...(typeof dataNova === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dataNova) ? { data: dataNova } : {}),
       })
       .eq('id', id)
       .select('id')

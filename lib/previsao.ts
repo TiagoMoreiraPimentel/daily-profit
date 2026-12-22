@@ -424,9 +424,10 @@ export async function carregarPrevisao(
   supabase: SupabaseClient,
   tenantId: string,
   localidade: Localidade,
-  mesAlvo?: string
+  mesAlvo?: string,
+  fuso?: string
 ): Promise<ResultadoPrevisao> {
-  const hoje = getHojeLocalidade(localidade)
+  const hoje = getHojeLocalidade(localidade, new Date(), fuso)
 
   const [transacoes, carteirasRes, recorrentesRes, tenantRes] = await Promise.all([
     buscarTodasTransacoes(supabase, tenantId),

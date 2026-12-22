@@ -64,9 +64,9 @@ export const RecorrentesLista = forwardRef<
   { recorrentes: Recorrente[]; carteiras: Carteira[]; categorias: Categoria[] }
 >(function RecorrentesLista({ recorrentes, carteiras, categorias }, ref) {
   const router = useRouter()
-  const { t, locale, localidade } = useLanguage()
+  const { t, locale, localidade, fuso } = useLanguage()
   const formatarMoeda = (valor: number) => formatMoneyLocalidade(valor, localidade, locale)
-  const hoje = getHojeLocalidade(localidade)
+  const hoje = getHojeLocalidade(localidade, new Date(), fuso)
   const [registrandoId, setRegistrandoId] = useState<string | null>(null)
   const [modal, setModal] = useState<Recorrente | null>(null)
   const [dataLanc, setDataLanc] = useState('')
@@ -96,9 +96,11 @@ export const RecorrentesLista = forwardRef<
   function abrirRegistro(r: Recorrente) {
     setModal(r)
     setDataLanc(hoje)
-    setNatureza('negocio')
-    setCarteiraId('')
-    setCategoria('')
+    // Abre com a natureza da própria recorrência; antes abria sempre como negócio e,
+    // ao confirmar, a recorrência pessoal era regravada como negócio.
+    setNatureza(r.natureza === 'pessoal' ? 'pessoal' : 'negocio')
+    setCarteiraId(r.carteira_id ?? '')
+    setCategoria(r.categoria ?? '')
     setErroModal(null)
   }
 

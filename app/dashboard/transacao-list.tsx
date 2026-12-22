@@ -3,14 +3,15 @@ import { createClient } from '@/lib/supabase-server'
 import { AcoesTransacao } from './acoes-transacao'
 import { EmptyState } from '@/components/empty-state'
 import { formatMoneyLocalidade, type Localidade } from '@/lib/localidade'
-import { getLocale, getLocalidade } from '@/lib/i18n-server'
+import { getFusoUsuario, getLocale, getLocalidade } from '@/lib/i18n-server'
+import { resolverFuso } from '@/lib/date'
 
-function formatarHora(dataISO: string, localidade: Localidade = 'BR') {
+function formatarHora(dataISO: string, localidade: Localidade = 'BR', fuso?: string) {
   const data = new Date(dataISO)
   return data.toLocaleTimeString(localidade === 'EUA' ? 'en-US' : 'pt-BR', {
     hour: '2-digit',
     minute: '2-digit',
-    timeZone: localidade === 'EUA' ? 'America/New_York' : 'America/Sao_Paulo',
+    timeZone: resolverFuso(localidade, fuso),
   })
 }
 
@@ -23,7 +24,7 @@ export async function TransacaoList({
 }) {
   const transacoes = await getTransacoesPorData(data)
 
-  const localidade = await getLocalidade()
+  const [localidade, fuso] = await Promise.all([getLocalidade(), getFusoUsuario()])
   const appLocale = await getLocale()
   const formatarMoeda = (valor: number) => formatMoneyLocalidade(Number(valor) || 0, localidade, appLocale)
 
@@ -42,7 +43,7 @@ export async function TransacaoList({
       <EmptyState
         icone="📭"
         titulo="Nenhuma transação neste dia"
-        descricao="Use os botões + e − para registrar. Você também pode navegar para outro dia ou importar um extrato OFX."
+        descricao="Toque no + para registrar. Você também pode navegar para outro dia ou importar um extrato (OFX ou CSV)."
         ajudaHref="/ajuda#dashboard"
       />
     )
@@ -72,7 +73,7 @@ export async function TransacaoList({
                       {t.descricao || (t.tipo === 'entrada' ? 'Entrada' : 'Saída')}
                     </p>
                     <p className="text-xs text-zinc-400 truncate mt-0.5">
-                      {formatarHora(t.criado_em, localidade)}
+                      {formatarHora(t.criado_em, localidade, fuso)}
                       {t.categoria && ` · ${t.categoria}`}
                     </p>
                     {nomeCarteira && (
@@ -129,7 +130,7 @@ export async function TransacaoList({
                       {t.descricao || (t.tipo === 'entrada' ? 'Entrada' : 'Saída')}
                     </p>
                     <p className="text-xs text-zinc-400 truncate mt-0.5">
-                      {formatarHora(t.criado_em, localidade)}
+                      {formatarHora(t.criado_em, localidade, fuso)}
                       {t.categoria && ` · ${t.categoria}`}
                     </p>
                     {nomeCarteira && (

@@ -25,15 +25,13 @@ export async function generateMetadata(): Promise<Metadata> {
 
   if (localidade === 'EUA') {
     const pageTitle = 'Daily Profit — See what really made money'
-    const pageDescription = `For individuals and businesses, B2B + B2C. Record income and expenses in 5 seconds, separate personal and business, and see what is left. 7-day trial; monthly ${mensal} or annual ${anual}.`
+    const pageDescription = `For freelancers, self-employed people and small businesses. Record income and expenses in 5 seconds, separate personal and business, and see what is left. 7-day trial; monthly ${mensal} or annual ${anual}.`
     return {
       title: { absolute: pageTitle },
       description: pageDescription,
       keywords: [
         'individual finance',
         'small businesses',
-        'B2B',
-        'B2C',
         'freelancers',
         'sole proprietors',
         'personal finance',
@@ -48,26 +46,24 @@ export async function generateMetadata(): Promise<Metadata> {
         url: 'https://dailyprofit.com.br',
         siteName: 'Daily Profit',
         title: pageTitle,
-        description: `Individuals and businesses, B2B + B2C. See what is really left. 7-day trial; monthly ${mensal} or annual ${anual}.`,
+        description: `Freelancers and small businesses. See what is really left. 7-day trial; monthly ${mensal} or annual ${anual}.`,
       },
       twitter: {
         card: 'summary_large_image',
         title: pageTitle,
-        description: `Individuals and businesses, B2B + B2C. See what is really left. 7-day trial; monthly ${mensal} or annual ${anual}.`,
+        description: `Freelancers and small businesses. See what is really left. 7-day trial; monthly ${mensal} or annual ${anual}.`,
       },
     }
   }
 
   const pageTitle = 'Daily Profit — Veja quanto você lucrou de verdade'
-  const pageDescription = `Para pessoas e empresas, B2B + B2C. Registre entradas e saídas em 5 segundos, separe pessoal e negócio e veja o que sobrou. 7 dias de teste; mensal ${mensal} ou anual ${anual}.`
+  const pageDescription = `Para autônomos, MEIs e pequenos negócios. Registre entradas e saídas em 5 segundos, separe pessoal e negócio e veja o que sobrou. 7 dias de teste; mensal ${mensal} ou anual ${anual}.`
   return {
     title: { absolute: pageTitle },
     description: pageDescription,
     keywords: [
       'finanças pessoais',
       'pequenas empresas',
-      'B2B',
-      'B2C',
       'autônomos',
       'MEI',
       'controle financeiro',
@@ -81,12 +77,12 @@ export async function generateMetadata(): Promise<Metadata> {
       url: 'https://dailyprofit.com.br',
       siteName: 'Daily Profit',
       title: pageTitle,
-      description: `Pessoas e empresas, B2B + B2C. Veja o que sobrou de verdade. 7 dias de teste; mensal ${mensal} ou anual ${anual}.`,
+      description: `Autônomos e pequenos negócios. Veja o que sobrou de verdade. 7 dias de teste; mensal ${mensal} ou anual ${anual}.`,
     },
     twitter: {
       card: 'summary_large_image',
       title: pageTitle,
-      description: `Pessoas e empresas, B2B + B2C. Veja o que sobrou de verdade. 7 dias de teste; mensal ${mensal} ou anual ${anual}.`,
+      description: `Autônomos e pequenos negócios. Veja o que sobrou de verdade. 7 dias de teste; mensal ${mensal} ou anual ${anual}.`,
     },
   }
 }
@@ -123,17 +119,17 @@ async function HomeContent({ searchParams }: { searchParams: AuthRedirectParams 
     operatingSystem: 'Web',
     inLanguage: ehEUA ? 'en-US' : 'pt-BR',
     description: ehEUA
-      ? 'Simple finance for individuals and businesses, B2B and B2C, freelancers, sole proprietors, small businesses, retail, and services. Record income and expenses, separate personal and business, manage wallets, import OFX, track recurring entries, set financial goals, see forecasts, run period reports, and export CSV.'
-      : 'Finanças simples para pessoas e empresas, B2B e B2C, autônomos, MEIs, pequenos negócios, comércio e serviços. Registre entradas e saídas, separe pessoal e negócio, gerencie carteiras, importe OFX, acompanhe recorrências, defina metas financeiras, veja previsões, gere relatórios por período e exporte CSV.',
+      ? 'Simple finance for freelancers, sole proprietors, small businesses, retail, and services. Record income and expenses, separate personal and business, manage wallets, import OFX, track recurring entries, set financial goals, see forecasts, run period reports, and export CSV.'
+      : 'Finanças simples para autônomos, MEIs, pequenos negócios, comércio e serviços. Registre entradas e saídas, separe pessoal e negócio, gerencie carteiras, importe OFX, acompanhe recorrências, defina metas financeiras, veja previsões, gere relatórios por período e exporte CSV.',
     audience: ehEUA
       ? [
-          { '@type': 'Audience', audienceType: 'Individuals / B2C' },
-          { '@type': 'Audience', audienceType: 'Small businesses / B2B' },
+          { '@type': 'Audience', audienceType: 'Individuals' },
+          { '@type': 'Audience', audienceType: 'Small businesses' },
           { '@type': 'Audience', audienceType: 'Freelancers, sole proprietors, retail, services' },
         ]
       : [
-          { '@type': 'Audience', audienceType: 'Pessoas físicas / B2C' },
-          { '@type': 'Audience', audienceType: 'Pequenos negócios / B2B' },
+          { '@type': 'Audience', audienceType: 'Pessoas físicas' },
+          { '@type': 'Audience', audienceType: 'Pequenos negócios' },
           { '@type': 'Audience', audienceType: 'Autônomos, MEIs, comércio e serviços' },
         ],
     offers: [

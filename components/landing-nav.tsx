@@ -74,6 +74,11 @@ export function LandingNav({ logado, localidade }: { logado: boolean; localidade
         </Link>
       </div>
 
+      {/* Celular: no lugar do botão "Menu", só o acesso à conta (o "Criar conta" já está na barra fixa de baixo) */}
+      <Link className="link-celular" href={logado ? '/dashboard' : '/login'}>
+        {logado ? c.nav.painel : c.nav.entrar}
+      </Link>
+
       <div className="nav-preferences" aria-label={c.nav.preferencias}>
         <ThemeToggle compact locale={locale} />
       </div>

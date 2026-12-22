@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase-server'
 import { DEFAULT_LOCALIDADE, normalizeLocalidade, type Localidade } from './localidade'
+import { getHojeFuso, resolverFuso } from './date'
 
 export type Locale = 'pt-BR' | 'en'
 export const DEFAULT_LOCALE: Locale = 'pt-BR'
@@ -27,4 +28,21 @@ export async function getLocalidade(): Promise<Localidade> {
   } catch {
     return DEFAULT_LOCALIDADE
   }
+}
+
+/** Fuso do usuário logado (gravado no cadastro); sem ele, o da localidade. */
+export async function getFusoUsuario(): Promise<string> {
+  try {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    const localidade = normalizeLocalidade(user?.user_metadata?.localidade) ?? DEFAULT_LOCALIDADE
+    return resolverFuso(localidade, user?.user_metadata?.fuso)
+  } catch {
+    return resolverFuso(DEFAULT_LOCALIDADE)
+  }
+}
+
+/** Data de hoje (AAAA-MM-DD) no fuso do usuário logado. */
+export async function getHojeUsuario(): Promise<string> {
+  return getHojeFuso(await getFusoUsuario())
 }

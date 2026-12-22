@@ -1,5 +1,7 @@
 'use client'
 
+import { InstalarApp } from '@/components/instalar-app'
+import { ContaDados } from '@/components/conta-dados'
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -112,7 +114,13 @@ export function ConfiguracoesContent({ abaInicial }: { abaInicial?: string }) {
         </button>
       </div>
 
-      {aba === 'perfil' && <PerfilPanel />}
+      {aba === 'perfil' && (
+        <>
+          <div className="max-w-2xl"><InstalarApp /></div>
+          <PerfilPanel />
+          <ContaDados />
+        </>
+      )}
       {aba === 'categorias' && <CategoriasPanel />}
       {aba === 'carteiras' && <CarteirasPanel />}
       {aba === 'cartoes' && <CartoesPanel />}
@@ -646,6 +654,8 @@ function CarteirasPanel() {
           tipo,
           saldo_inicial: saldoNum,
           cor,
+          // A tela já tinha a escolha, mas ela não era enviada: o saldo inicial entrava sempre como negócio.
+          natureza_saldo_inicial: naturezaSaldoInicial,
         }),
       })
       const data = await res.json()

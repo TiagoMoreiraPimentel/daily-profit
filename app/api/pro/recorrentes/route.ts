@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
 import { getStatusPlano } from '@/lib/plano'
-import { getHojeBR } from '@/lib/date'
+import { getHojeUsuario } from '@/lib/i18n-server'
 import { proximaOcorrenciaMensal } from '@/lib/recorrentes'
 
 const SUBSCRIPTION_REQUIRED_ERROR =
@@ -60,7 +60,7 @@ export async function POST(request: Request) {
       parcelas_pagas: body.parcelas_pagas ?? 0,
       proximo_vencimento:
         frequencia === 'mensal' && Number.isFinite(diaDoMes)
-          ? proximaOcorrenciaMensal(diaDoMes, getHojeBR())
+          ? proximaOcorrenciaMensal(diaDoMes, (await getHojeUsuario()))
           : null,
     })
 

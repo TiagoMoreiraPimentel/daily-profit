@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase-server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
-import { getHojeBR } from '@/lib/date'
+import { getHojeFuso, resolverFuso } from '@/lib/date'
+import { normalizeLocalidade } from '@/lib/localidade'
 
 export const TRIAL_DAYS = 7
 const TRIAL_MS = TRIAL_DAYS * 24 * 60 * 60 * 1000
@@ -81,7 +82,9 @@ export async function getStatusPlano(): Promise<StatusPlano | null> {
 
   const planoBruto: PlanoBruto = tenant?.plano ?? 'free'
   const tenantId = profile.tenant_id
-  const hoje = getHojeBR()
+  const hoje = getHojeFuso(
+    resolverFuso(normalizeLocalidade(user.user_metadata?.localidade), user.user_metadata?.fuso)
+  )
 
   // =========================
   // 7 dias de teste grátis

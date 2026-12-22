@@ -34,14 +34,14 @@ export function TransferenciaAcoes({
   valorInicial?: number
 }) {
   const router = useRouter()
-  const { locale, localidade } = useLanguage()
+  const { locale, localidade, fuso } = useLanguage()
   const money = (v: number) => formatMoneyLocalidade(v, localidade, locale)
 
   const [aberto, setAberto] = useState(false)
   const [origem, setOrigem] = useState('')
   const [destino, setDestino] = useState('')
   const [valor, setValor] = useState('')
-  const [data, setData] = useState(getHojeLocalidade(localidade))
+  const [data, setData] = useState(getHojeLocalidade(localidade, new Date(), fuso))
   const [descricao, setDescricao] = useState('')
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
@@ -56,7 +56,7 @@ export function TransferenciaAcoes({
           : valorInicial.toFixed(2).replace('.', ',')
         : ''
     )
-    setData(getHojeLocalidade(localidade))
+    setData(getHojeLocalidade(localidade, new Date(), fuso))
     setDescricao('')
     setErro(null)
     setAberto(true)

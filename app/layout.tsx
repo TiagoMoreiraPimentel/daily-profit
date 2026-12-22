@@ -10,26 +10,21 @@ const inter = Inter({
   display: 'swap',
 })
 
+// Metadata padrão (PT): a landing sobrescreve com a versão da região em
+// app/page.tsx. Aqui fica estático para o layout raiz continuar pré-renderizável.
 export const metadata: Metadata = {
   metadataBase: new URL('https://dailyprofit.com.br'),
   title: {
-    default: 'Daily Profit — Descubra seu lucro real por dia',
+    default: 'Daily Profit: descubra seu lucro real por dia',
     template: '%s | Daily Profit',
   },
   description:
-    'Sistema para pessoas físicas e empresas, B2B e B2C, autônomos, MEIs e pequenos negócios. Registre entradas e saídas em 5 segundos. 7 dias grátis; após, assinatura obrigatória.',
-  keywords: [
-    'pessoa física',
-    'pequenas empresas',
-    'B2B',
-    'B2C',
-    'controle financeiro autônomo',
-    'app lucro diário',
-    'controle financeiro MEI',
-    'calculadora lucro autônomo',
-    'app para autônomo',
-  ],
+    'Controle financeiro para autônomos, MEIs e pequenos negócios. Registre entradas e saídas em 5 segundos e veja quanto sobrou de verdade. 7 dias grátis.',
+  keywords: ['controle financeiro autônomo', 'app lucro diário', 'controle financeiro MEI', 'app para autônomo'],
   authors: [{ name: 'Daily Profit' }],
+  // App instalável: ícone e modo tela cheia no iPhone ("Adicionar à Tela de Início").
+  icons: { apple: '/apple-touch-icon.png' },
+  appleWebApp: { capable: true, title: 'Daily Profit', statusBarStyle: 'default' },
   alternates: {
     canonical: '/',
   },
@@ -38,15 +33,13 @@ export const metadata: Metadata = {
     locale: 'pt_BR',
     url: 'https://dailyprofit.com.br',
     siteName: 'Daily Profit',
-    title: 'Daily Profit — Descubra seu lucro real por dia',
-    description:
-      'Pessoas físicas e empresas, B2B + B2C. Veja quanto sobrou de verdade. 7 dias grátis.',
+    title: 'Daily Profit: descubra seu lucro real por dia',
+    description: 'Veja quanto sobrou de verdade, no negócio e no pessoal. 7 dias grátis.',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Daily Profit — Descubra seu lucro real por dia',
-    description:
-      'Pessoas físicas e empresas, B2B + B2C. Veja quanto sobrou de verdade. 7 dias grátis.',
+    title: 'Daily Profit: descubra seu lucro real por dia',
+    description: 'Veja quanto sobrou de verdade, no negócio e no pessoal. 7 dias grátis.',
   },
   robots: {
     index: true,

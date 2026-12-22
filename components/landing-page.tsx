@@ -194,7 +194,8 @@ export function LandingPage({ logado, localidade }: { logado: boolean; localidad
                   ))}
                 </ul>
               </article>
-              {c.recursos.cards.map((card, i) => (
+              {/* Página mais curta: OFX + 3 recursos principais (o resto aparece no app e na ajuda). */}
+              {c.recursos.cards.slice(0, 3).map((card, i) => (
                 <article className="recurso-card" key={i}>
                   <span className="recurso-icone">{card.icone}</span>
                   <h3>{card.titulo}</h3>
@@ -356,15 +357,14 @@ export function LandingPage({ logado, localidade }: { logado: boolean; localidad
             <p className="rotulo">{c.publico.rotulo}</p>
             <h2 id="t-quem">{c.publico.titulo}</h2>
             <p className="intro">{c.publico.intro}</p>
-            <div className="segmentos">
+            {/* Página mais curta: segmentos viram etiquetas (emoji + nome), sem parágrafo. */}
+            <ul className="segmentos-tags">
               {c.publico.segmentos.map((segmento, i) => (
-                <div className="segmento" key={i}>
-                  <span className="emoji">{segmento.emoji}</span>
-                  <h3>{segmento.titulo}</h3>
-                  <p>{segmento.texto}</p>
-                </div>
+                <li key={i} title={segmento.texto}>
+                  <span aria-hidden="true">{segmento.emoji}</span> {segmento.titulo}
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
         </section>
 
@@ -465,6 +465,7 @@ export function LandingPage({ logado, localidade }: { logado: boolean; localidad
           <span>{c.rodape.tagline}</span>
           <Link href="/termos">{c.rodape.termos}</Link>
           <Link href="/privacidade">{c.rodape.privacidade}</Link>
+          <Link href="/reembolso">{locale === 'en' ? 'Refunds' : 'Reembolso'}</Link>
           <Link href="/login">{logado ? c.rodape.painel : c.rodape.conta}</Link>
           <a href="mailto:contato@dailyprofit.com.br">{c.rodape.contato}</a>
         </div>

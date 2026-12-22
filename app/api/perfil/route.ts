@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
 import { normalizeLocalidade } from '@/lib/localidade'
+import { fusoValido } from '@/lib/date'
+import { normalizarAtividadeMei, normalizarPct } from '@/lib/impostos'
 
 export async function PATCH(request: Request) {
   try {
@@ -21,10 +23,14 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: 'Tenant não encontrado' }, { status: 404 })
     }
 
-    const { nome_negocio, tipo, idioma } = await request.json() as {
+    const { nome_negocio, tipo, idioma, fuso, reserva_pct, mei_atividade, imposto_pago } = await request.json() as {
       nome_negocio?: string
       tipo?: string
       idioma?: string
+      fuso?: string
+      reserva_pct?: number
+      mei_atividade?: string
+      imposto_pago?: { chave?: string; pago?: boolean }
     }
 
     if (nome_negocio !== undefined && !nome_negocio?.trim()) {
@@ -55,9 +61,27 @@ export async function PATCH(request: Request) {
       }
     }
 
-    const metadata: Record<string, string> = {}
+    const metadata: Record<string, unknown> = {}
     if (idioma !== undefined) {
       metadata.idioma = idioma === 'en' ? 'en' : 'pt-BR'
+    }
+    // Fuso do aparelho: grava para contas antigas que não têm (ou quando o usuário muda de fuso).
+    const fusoOk = fusoValido(fuso)
+    if (fusoOk && fusoOk !== user.user_metadata?.fuso) {
+      metadata.fuso = fusoOk
+    }
+    // Impostos (reserva EUA / MEI BR): guardados no perfil, sem tabela nova.
+    if (reserva_pct !== undefined) {
+      const pct = normalizarPct(reserva_pct)
+      if (pct === null) return NextResponse.json({ error: 'Percentual inválido' }, { status: 400 })
+      metadata.reserva_pct = pct
+    }
+    if (mei_atividade !== undefined) metadata.mei_atividade = normalizarAtividadeMei(mei_atividade)
+    if (imposto_pago?.chave && /^(\d{4}-Q[1-4]|das-\d{4}-\d{2})$/.test(imposto_pago.chave)) {
+      const atuais = (user.user_metadata?.impostos_pagos ?? {}) as Record<string, boolean>
+      const novos = { ...atuais, [imposto_pago.chave]: !!imposto_pago.pago }
+      // Guarda só os 12 mais recentes para não inchar o perfil.
+      metadata.impostos_pagos = Object.fromEntries(Object.entries(novos).sort().slice(-12))
     }
 
     if (Object.keys(metadata).length > 0) {
@@ -106,6 +130,7 @@ export async function GET() {
         user.user_metadata?.idioma === 'en' || user.user_metadata?.idioma === 'pt-BR'
           ? user.user_metadata.idioma
           : null,
+      fuso: fusoValido(user.user_metadata?.fuso),
       email: user.email,
     })
   } catch (error) {

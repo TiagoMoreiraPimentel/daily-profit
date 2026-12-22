@@ -9,6 +9,7 @@ type Item = {
   tipo?: 'entrada' | 'saida'
   descricao?: string | null
   categoria?: string | null
+  natureza?: 'negocio' | 'pessoal'
 }
 
 function isValidDateISO(v: string) {
@@ -46,6 +47,7 @@ export async function POST(request: Request) {
       carteira_id?: string | null
       natureza?: 'negocio' | 'pessoal'
       categoria_padrao?: string | null
+      origem?: 'ofx' | 'csv'
       transacoes?: Item[]
     } | null
 
@@ -53,6 +55,7 @@ export async function POST(request: Request) {
     const natureza = body?.natureza === 'pessoal' ? 'pessoal' : 'negocio'
     const categoriaPadrao = ((body?.categoria_padrao ?? '').toString().trim().slice(0, 80) || null)
     const transacoes = Array.isArray(body?.transacoes) ? body!.transacoes! : []
+    const origem: 'ofx' | 'csv' = body?.origem === 'csv' ? 'csv' : 'ofx'
 
     if (!carteiraId) {
       return NextResponse.json({ error: 'Selecione uma carteira para importar.' }, { status: 400 })
@@ -86,7 +89,7 @@ export async function POST(request: Request) {
       categoria: string | null
       carteira_id: string
       data: string
-      origem: 'ofx'
+      origem: 'ofx' | 'csv'
       external_id: string | null
     }> = []
 
@@ -106,17 +109,18 @@ export async function POST(request: Request) {
         tipo,
         valor: Math.round(valorNum * 100) / 100,
         descricao,
-        natureza,
+        // Negócio/pessoal por linha (prévia); sem escolha, vale a do arquivo inteiro.
+        natureza: t.natureza === 'pessoal' || t.natureza === 'negocio' ? t.natureza : natureza,
         categoria: ((t.categoria ?? '').toString().trim().slice(0, 80) || categoriaPadrao),
         carteira_id: carteiraId,
         data,
-        origem: 'ofx',
+        origem,
         external_id: externalId,
       })
     }
 
     if (normalizadas.length === 0) {
-      return NextResponse.json({ error: 'Nenhuma transação v?lida encontrada no arquivo.' }, { status: 400 })
+      return NextResponse.json({ error: 'Nenhuma transação válida encontrada no arquivo.' }, { status: 400 })
     }
 
     // dedupe por external_id dentro do payload

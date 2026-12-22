@@ -20,7 +20,7 @@ export function RecorrentesForm({
   onSucesso?: () => void
 }) {
   const router = useRouter()
-  const { localidade } = useLanguage()
+  const { localidade, fuso } = useLanguage()
   const currencySymbol = localidade === 'EUA' ? '$' : 'R$'
 
   const [tipo, setTipo] = useState<'entrada' | 'saida'>('saida')
@@ -29,7 +29,7 @@ export function RecorrentesForm({
   const [descricao, setDescricao] = useState('')
   const [valor, setValor] = useState('')
   const [diaDoMes, setDiaDoMes] = useState('5')
-  const [dataInicio, setDataInicio] = useState(getHojeLocalidade(localidade))
+  const [dataInicio, setDataInicio] = useState(getHojeLocalidade(localidade, new Date(), fuso))
   const [totalParcelas, setTotalParcelas] = useState('2')
   const [loading, setLoading] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -133,7 +133,7 @@ export function RecorrentesForm({
     setDescricao('')
     setValor('')
     setDiaDoMes('5')
-    setDataInicio(getHojeLocalidade(localidade))
+    setDataInicio(getHojeLocalidade(localidade, new Date(), fuso))
     setTotalParcelas('2')
     setFrequencia('mensal')
     setSucesso(true)

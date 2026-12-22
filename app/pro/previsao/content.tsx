@@ -4,8 +4,7 @@ import { WhatsAppButton } from '@/components/whatsapp-button'
 import { AppFooter } from '@/components/app-footer'
 import { formatDateOnlyLocalidade, formatMoneyLocalidade } from '@/lib/localidade'
 import type { Localidade } from '@/lib/localidade'
-import { getLocale, getLocalidade } from '@/lib/i18n-server'
-import { getHojeLocalidade } from '@/lib/date'
+import { getFusoUsuario, getHojeUsuario, getLocale, getLocalidade } from '@/lib/i18n-server'
 import {
   carregarPrevisao,
   type ResultadoNatureza,
@@ -36,7 +35,7 @@ async function buscarPrevisao(
 
   if (!profile?.tenant_id) return null
 
-  return carregarPrevisao(supabase, profile.tenant_id, localidade, mesAlvo)
+  return carregarPrevisao(supabase, profile.tenant_id, localidade, mesAlvo, await getFusoUsuario())
 }
 
 function MiniTotais({
@@ -372,7 +371,7 @@ function Confianca({ r }: { r: ResultadoNatureza }) {
 export async function PrevisaoContent({ mesSolicitado }: { mesSolicitado?: string }) {
   const [localidade, appLocale] = await Promise.all([getLocalidade(), getLocale()])
   const formatarMoeda = (valor: number) => formatMoneyLocalidade(valor, localidade, appLocale)
-  const hoje = getHojeLocalidade(localidade)
+  const hoje = await getHojeUsuario()
   const mesAtual = hoje.slice(0, 7)
   const meses = Array.from({ length: 6 }, (_, i) => somarMeses(mesAtual, i))
   const mesAlvo = mesSolicitado && meses.includes(mesSolicitado) ? mesSolicitado : meses[1]
