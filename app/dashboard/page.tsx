@@ -80,14 +80,16 @@ async function DashboardContent({
       ? 'pro'
       : 'free'
 
-  const [resumoDia, resumoMes, carteirasRes, categoriasRes, saldosRes, recorrentesRes] = await Promise.all([
+  const [resumoDia, resumoMes, carteirasRes, categoriasRes, saldosRes, recorrentesRes, ultimaRes] = await Promise.all([
     getResumoPorData(dataSelecionada),
     getResumoMes(),
     supabase.from('carteiras').select('id, nome, tipo, saldo_inicial, cor').order('nome'),
     supabase.from('categorias').select('id, nome, natureza').eq('tenant_id', profile.tenant_id).order('nome'),
     supabase.from('transactions').select('carteira_id, tipo, valor').not('carteira_id', 'is', null),
     supabase.from('recurring').select('id, descricao, valor, tipo, dia_do_mes, ativo, frequencia, data_inicio, total_parcelas, parcelas_pagas, proximo_vencimento').eq('tenant_id', profile.tenant_id).eq('ativo', true).order('dia_do_mes'),
+    supabase.from('transactions').select('data').eq('tenant_id', profile.tenant_id).order('data', { ascending: false }).limit(1),
   ])
+  const ultimaData = ((ultimaRes.data ?? [])[0]?.data as string | undefined) ?? null
   const carteiras = carteirasRes.data ?? []
   const categorias = categoriasRes.data ?? []
   const saldosCarteiras = (carteiras ?? []).map((c: any) => {
@@ -184,6 +186,18 @@ async function DashboardContent({
           </span>
           {ehFree && <AssinarButton />}
         </div>
+
+        {ultimaData && (
+          <a
+            href={`/dashboard?data=${ultimaData}`}
+            className="inline-flex items-center gap-1.5 mt-3 text-xs text-zinc-500 hover:text-zinc-900 transition-colors"
+          >
+            <span aria-hidden="true">📅</span>
+            <span>Último lançamento:</span>
+            <b className="text-zinc-700">{formatDateOnlyLocalidade(ultimaData, localidade)}</b>
+            <span className="text-emerald-600 underline">Abrir o dia</span>
+          </a>
+        )}
       </div>
 
       <OnboardingDashboard dados={onboarding} />
