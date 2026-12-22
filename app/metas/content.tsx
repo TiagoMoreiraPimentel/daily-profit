@@ -48,7 +48,7 @@ export function MetasContent({
 }: {
   hoje: string
   metas: MetaComProgresso[]
-  categorias: string[]
+  categorias: Array<{ nome: string; natureza: string }>
 }) {
   const router = useRouter()
   const { t, locale, localidade } = useLanguage()
@@ -477,7 +477,7 @@ export function MetasContent({
                         <button
                           key={opcao.valor}
                           type="button"
-                          onClick={() => setNatureza(opcao.valor)}
+                          onClick={() => { setNatureza(opcao.valor); setCategoria('') }}
                           className={`h-11 px-2 rounded-lg text-sm font-medium border transition-colors ${
                             natureza === opcao.valor
                               ? 'bg-zinc-900 text-white border-zinc-900'
@@ -500,9 +500,11 @@ export function MetasContent({
                       className="flex h-11 w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent disabled:opacity-50"
                     >
                       <option value="">{t('Todas as categorias')}</option>
-                      {categorias.map((c) => (
-                        <option key={c} value={c}>{c}</option>
-                      ))}
+                      {categorias
+                        .filter((c) => c.natureza === natureza)
+                        .map((c) => (
+                          <option key={c.nome} value={c.nome}>{c.nome}</option>
+                        ))}
                     </select>
                   </div>
                 </div>

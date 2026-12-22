@@ -8,7 +8,7 @@ import { AppFooter } from '@/components/app-footer'
 import type { Recorrente } from './tipos'
 
 type Carteira = { id: string; nome: string }
-type Categoria = { id: string; nome: string }
+type Categoria = { id: string; nome: string; natureza: string }
 
 export function RecorrentesContent({
   tenantId,

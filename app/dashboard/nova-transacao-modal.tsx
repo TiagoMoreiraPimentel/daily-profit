@@ -86,8 +86,8 @@ export function NovaTransacaoModal({
             natureza_sugerida: string
           }[]
 
-          // Em edicao, mantem a categoria atual visivel mesmo se o filtro mudou.
-          if (categoria && !lista.some((c) => c.nome === categoria)) {
+          // Em edição, mantém a categoria atual visível mesmo se o filtro mudou.
+          if (transacaoExistente && categoria && !lista.some((c) => c.nome === categoria)) {
             lista.unshift({
               id: -1,
               nome: categoria,
@@ -246,7 +246,7 @@ export function NovaTransacaoModal({
           <div className="grid grid-cols-2 gap-2 p-1 bg-zinc-100 rounded-xl">
             <button
               type="button"
-              onClick={() => setTipo('entrada')}
+              onClick={() => { setTipo('entrada'); if (!transacaoExistente) setCategoria('') }}
               className={`py-3 px-4 rounded-lg font-semibold transition-all text-sm ${
                 tipo === 'entrada'
                   ? 'bg-emerald-600 text-white shadow-sm'
@@ -257,7 +257,7 @@ export function NovaTransacaoModal({
             </button>
             <button
               type="button"
-              onClick={() => setTipo('saida')}
+              onClick={() => { setTipo('saida'); if (!transacaoExistente) setCategoria('') }}
               className={`py-3 px-4 rounded-lg font-semibold transition-all text-sm ${
                 tipo === 'saida'
                   ? 'bg-red-600 text-white shadow-sm'
@@ -308,7 +308,7 @@ export function NovaTransacaoModal({
             <div className="grid grid-cols-2 gap-2 p-1 bg-zinc-100 rounded-xl">
               <button
                 type="button"
-                onClick={() => setNatureza('negocio')}
+                onClick={() => { setNatureza('negocio'); if (!transacaoExistente) setCategoria('') }}
                 className={`py-2.5 px-3 rounded-lg text-sm font-semibold transition-all ${
                   natureza === 'negocio'
                     ? 'bg-white text-zinc-900 shadow-sm'
@@ -319,7 +319,7 @@ export function NovaTransacaoModal({
               </button>
               <button
                 type="button"
-                onClick={() => setNatureza('pessoal')}
+                onClick={() => { setNatureza('pessoal'); if (!transacaoExistente) setCategoria('') }}
                 className={`py-2.5 px-3 rounded-lg text-sm font-semibold transition-all ${
                   natureza === 'pessoal'
                     ? 'bg-white text-zinc-900 shadow-sm'

@@ -54,7 +54,7 @@ async function RecorrentesWrapper() {
 
   const [carteirasRes, categoriasRes, recorrentesRes] = await Promise.all([
     supabase.from('carteiras').select('id, nome').eq('tenant_id', profile.tenant_id).order('nome'),
-    supabase.from('categorias').select('id, nome').eq('tenant_id', profile.tenant_id).order('nome'),
+    supabase.from('categorias').select('id, nome, natureza').eq('tenant_id', profile.tenant_id).order('nome'),
     supabase.from('recurring').select('*').eq('tenant_id', profile.tenant_id).order('criado_em', { ascending: false }),
   ])
 
@@ -62,7 +62,7 @@ async function RecorrentesWrapper() {
     <RecorrentesContent
       tenantId={profile.tenant_id}
       carteiras={(carteirasRes.data ?? []) as { id: string; nome: string }[]}
-      categorias={(categoriasRes.data ?? []) as { id: string; nome: string }[]}
+      categorias={(categoriasRes.data ?? []) as { id: string; nome: string; natureza: string }[]}
       recorrentesIniciais={(recorrentesRes.data ?? []) as Recorrente[]}
     />
   )

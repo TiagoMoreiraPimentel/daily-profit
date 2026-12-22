@@ -114,7 +114,7 @@ async function MetasWrapper() {
       .order('data', { ascending: false }),
     supabase
       .from('categorias')
-      .select('nome')
+      .select('nome, natureza')
       .eq('tenant_id', profile.tenant_id)
       .order('nome'),
   ])
@@ -143,7 +143,10 @@ async function MetasWrapper() {
     <MetasContent
       hoje={hoje}
       metas={metasComputadas}
-      categorias={(categoriasRes.data ?? []).map((c) => c.nome as string)}
+      categorias={(categoriasRes.data ?? []).map((c) => ({
+        nome: c.nome as string,
+        natureza: c.natureza as string,
+      }))}
     />
   )
 }

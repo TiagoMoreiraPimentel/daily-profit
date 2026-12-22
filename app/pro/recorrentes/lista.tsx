@@ -22,7 +22,7 @@ export type RecorrentesListaHandle = {
 }
 
 type Carteira = { id: string; nome: string }
-type Categoria = { id: string; nome: string }
+type Categoria = { id: string; nome: string; natureza: string }
 
 function formatarDataLocalidade(iso?: string | null, localidade: Localidade = 'BR') {
   if (!iso) return null
@@ -74,6 +74,10 @@ export const RecorrentesLista = forwardRef<
   const [carteiraId, setCarteiraId] = useState('')
   const [categoria, setCategoria] = useState('')
   const [erroModal, setErroModal] = useState<string | null>(null)
+
+  const categoriasFiltradas = categorias.filter(
+    (c) => (c.natureza ?? 'negocio') === natureza
+  )
 
   useImperativeHandle(ref, () => ({
     recarregar: () => router.refresh(),
@@ -315,8 +319,8 @@ export const RecorrentesLista = forwardRef<
               <div>
                 <label className="block text-xs font-medium text-zinc-700 mb-1">{t('Natureza')}</label>
                 <div className="grid grid-cols-2 gap-2">
-                  <button type="button" onClick={() => setNatureza('negocio')} className={`h-9 rounded-lg text-sm font-medium border ${natureza === 'negocio' ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-zinc-200'}`}>{t('Negócio')}</button>
-                  <button type="button" onClick={() => setNatureza('pessoal')} className={`h-9 rounded-lg text-sm font-medium border ${natureza === 'pessoal' ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-zinc-200'}`}>{t('Pessoal')}</button>
+                  <button type="button" onClick={() => { setNatureza('negocio'); setCategoria('') }} className={`h-9 rounded-lg text-sm font-medium border ${natureza === 'negocio' ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-zinc-200'}`}>{t('Negócio')}</button>
+                  <button type="button" onClick={() => { setNatureza('pessoal'); setCategoria('') }} className={`h-9 rounded-lg text-sm font-medium border ${natureza === 'pessoal' ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-zinc-200'}`}>{t('Pessoal')}</button>
                 </div>
               </div>
 
@@ -332,8 +336,11 @@ export const RecorrentesLista = forwardRef<
                 <label className="block text-xs font-medium text-zinc-700 mb-1">{t('Categoria (opcional)')}</label>
                 <select value={categoria} onChange={(e) => setCategoria(e.target.value)} className="w-full h-10 rounded-lg border border-zinc-300 px-3 text-sm bg-white">
                   <option value="">{t('Sem categoria')}</option>
-                  {categorias.map((c) => <option key={c.id} value={c.nome}>{c.nome}</option>)}
+                  {categoriasFiltradas.map((c) => <option key={c.id} value={c.nome}>{c.nome}</option>)}
                 </select>
+                {categoriasFiltradas.length === 0 && (
+                  <p className="text-[11px] text-zinc-500 mt-1">{t('Nenhuma categoria desta natureza ainda.')}</p>
+                )}
               </div>
             </div>
 
