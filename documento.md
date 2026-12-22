@@ -938,6 +938,7 @@ npm start
 | 19/12/2026 | OFX: PIX/transferências positivas deixaram de ser classificadas como saída (`XFER` não força débito), descrição combina NAME + MEMO, categorias filtradas pela natureza e criação inline na importação |
 | 19/12/2026 | Previsão: saldo projetado passa a incluir o restante do mês atual (lançamentos cadastrados ainda não vencidos) |
 | 19/12/2026 | Previsão ganha filtro de mês alvo (este mês, próximo, +2…) com saldo acumulado até o fim do mês escolhido |
+| 22/12/2026 | Recorrentes: lista carregada no servidor (corrige lista vazia quando o client não tinha sessão); vencidas sempre visíveis com Dar baixa |
 | 11/12/2026 | Landing ganha seção de Metas (ilustração, menu, planos e FAQ) |
 | 11/12/2026 | Segurança: grants de `tenants`/`subscriptions` restringidos (trial infinito, super e autoassinatura bloqueados e retestados) |
 | 10/12/2026 | Landing detecta a localidade do visitante (headers): BR em PT/BRL, EUA em EN/USD |

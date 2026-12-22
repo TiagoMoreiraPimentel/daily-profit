@@ -1,8 +1,7 @@
 'use client'
 
-import { useEffect, useState, useImperativeHandle, forwardRef } from 'react'
+import { useState, useImperativeHandle, forwardRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { createClient } from '@/lib/supabase-browser'
 import { Button } from '@/components/ui/button'
 import { DateField } from '@/components/date-field'
 import { getHojeLocalidade } from '@/lib/date'
@@ -16,20 +15,7 @@ import {
 } from '@/lib/recorrentes'
 import { formatDateOnlyLocalidade, formatMoneyLocalidade, useLanguage } from '@/lib/i18n'
 import { type Localidade } from '@/lib/localidade'
-
-type Recorrente = {
-  id: string
-  descricao: string
-  valor: number
-  tipo: 'entrada' | 'saida'
-  dia_do_mes: number
-  ativo: boolean
-  frequencia?: 'mensal' | 'parcelado' | 'unico' | null
-  data_inicio?: string | null
-  total_parcelas?: number | null
-  parcelas_pagas?: number | null
-  proximo_vencimento?: string | null
-}
+import type { Recorrente } from './tipos'
 
 export type RecorrentesListaHandle = {
   recarregar: () => void
@@ -75,15 +61,12 @@ function classeBadge(st: StatusRecorrente) {
 
 export const RecorrentesLista = forwardRef<
   RecorrentesListaHandle,
-  { tenantId: string; carteiras: Carteira[]; categorias: Categoria[] }
->(function RecorrentesLista({ tenantId, carteiras, categorias }, ref) {
+  { recorrentes: Recorrente[]; carteiras: Carteira[]; categorias: Categoria[] }
+>(function RecorrentesLista({ recorrentes, carteiras, categorias }, ref) {
   const router = useRouter()
   const { t, locale, localidade } = useLanguage()
   const formatarMoeda = (valor: number) => formatMoneyLocalidade(valor, localidade, locale)
   const hoje = getHojeLocalidade(localidade)
-  const supabase = createClient()
-  const [recorrentes, setRecorrentes] = useState<Recorrente[]>([])
-  const [loading, setLoading] = useState(true)
   const [registrandoId, setRegistrandoId] = useState<string | null>(null)
   const [modal, setModal] = useState<Recorrente | null>(null)
   const [dataLanc, setDataLanc] = useState('')
@@ -92,25 +75,9 @@ export const RecorrentesLista = forwardRef<
   const [categoria, setCategoria] = useState('')
   const [erroModal, setErroModal] = useState<string | null>(null)
 
-  async function carregar() {
-    setLoading(true)
-    const { data, error } = await supabase
-      .from('recurring')
-      .select('*')
-      .eq('tenant_id', tenantId)
-      .order('criado_em', { ascending: false })
-
-    if (!error) setRecorrentes((data ?? []) as Recorrente[])
-    setLoading(false)
-  }
-
   useImperativeHandle(ref, () => ({
-    recarregar: carregar,
+    recarregar: () => router.refresh(),
   }))
-
-  useEffect(() => {
-    carregar()
-  }, [tenantId])
 
   async function remover(id: string) {
     if (!confirm('Remover este lançamento?')) return
@@ -119,7 +86,6 @@ export const RecorrentesLista = forwardRef<
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id }),
     })
-    carregar()
     router.refresh()
   }
 
@@ -154,15 +120,10 @@ export const RecorrentesLista = forwardRef<
         return
       }
       setModal(null)
-      await carregar()
       router.refresh()
     } finally {
       setRegistrandoId(null)
     }
-  }
-
-  if (loading) {
-    return <p className="text-sm text-zinc-500 text-center py-4">Carregando...</p>
   }
 
   if (recorrentes.length === 0) {

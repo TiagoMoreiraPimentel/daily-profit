@@ -5,6 +5,7 @@ import { RecorrentesForm } from './form'
 import { RecorrentesLista, type RecorrentesListaHandle } from './lista'
 import { WhatsAppButton } from '@/components/whatsapp-button'
 import { AppFooter } from '@/components/app-footer'
+import type { Recorrente } from './tipos'
 
 type Carteira = { id: string; nome: string }
 type Categoria = { id: string; nome: string }
@@ -13,10 +14,12 @@ export function RecorrentesContent({
   tenantId,
   carteiras,
   categorias,
+  recorrentesIniciais,
 }: {
   tenantId: string
   carteiras: Carteira[]
   categorias: Categoria[]
+  recorrentesIniciais: Recorrente[]
 }) {
   const listaRef = useRef<RecorrentesListaHandle>(null)
 
@@ -48,7 +51,7 @@ export function RecorrentesContent({
           <h2 className="text-lg font-semibold text-zinc-900 mb-4">
             Cadastrados
           </h2>
-          <RecorrentesLista ref={listaRef} tenantId={tenantId} carteiras={carteiras} categorias={categorias} />
+          <RecorrentesLista ref={listaRef} recorrentes={recorrentesIniciais} carteiras={carteiras} categorias={categorias} />
         </div>
       </div>
 

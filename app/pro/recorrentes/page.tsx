@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase-server'
 import { getStatusPlano } from '@/lib/plano'
 import { ProBloqueio } from '@/components/pro-bloqueio'
 import { RecorrentesContent } from './content'
+import type { Recorrente } from './tipos'
 
 export default function RecorrentesPage() {
   return (
@@ -51,9 +52,10 @@ async function RecorrentesWrapper() {
     return <p className="text-red-600">Erro: perfil sem tenant.</p>
   }
 
-  const [carteirasRes, categoriasRes] = await Promise.all([
+  const [carteirasRes, categoriasRes, recorrentesRes] = await Promise.all([
     supabase.from('carteiras').select('id, nome').eq('tenant_id', profile.tenant_id).order('nome'),
     supabase.from('categorias').select('id, nome').eq('tenant_id', profile.tenant_id).order('nome'),
+    supabase.from('recurring').select('*').eq('tenant_id', profile.tenant_id).order('criado_em', { ascending: false }),
   ])
 
   return (
@@ -61,6 +63,7 @@ async function RecorrentesWrapper() {
       tenantId={profile.tenant_id}
       carteiras={(carteirasRes.data ?? []) as { id: string; nome: string }[]}
       categorias={(categoriasRes.data ?? []) as { id: string; nome: string }[]}
+      recorrentesIniciais={(recorrentesRes.data ?? []) as Recorrente[]}
     />
   )
 }
