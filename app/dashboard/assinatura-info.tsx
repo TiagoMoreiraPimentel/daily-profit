@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase-server'
 import { getStatusPlano } from '@/lib/plano'
+import { CancelarAssinatura } from './cancelar-assinatura'
 import { getLocalidade } from '@/lib/i18n-server'
 import { formatDateOnlyLocalidade, type Localidade } from '@/lib/localidade'
 import { AssinarButton } from './assinar-button'
@@ -87,6 +88,7 @@ export async function AssinaturaInfo() {
             Renova em <strong>{proxima}</strong>
           </p>
         )}
+        <CancelarAssinatura />
       </div>
     )
   }

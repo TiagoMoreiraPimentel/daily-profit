@@ -410,6 +410,7 @@ Abas: **Perfil**, **Categorias**, **Carteiras**, **Cartões**, **Aparência** (n
 - Webhook `/api/webhooks/asaas`: valida o header `asaas-access-token`; identifica o tenant por `externalReference` (id do tenant), `provedor_checkout_id`, `provedor_assinatura_id` ou `provedor_cliente_id`; em pagamento confirmado grava `subscriptions.status = authorized` + `proxima_cobranca` (+32 dias, ou a data existente se maior) e `tenants.plano = pro`/`plano_vencimento`. Em cancelamento marca `cancelled`, mantendo o acesso até o vencimento.
 - `getStatusPlano()` só considera assinatura `authorized` se `proxima_cobranca` não estiver vencida.
 - Telas de retorno em `/assinatura/[resultado]` (sucesso, cancelado, expirado).
+- **Cancelamento no app:** botão no card de assinatura ativa chama `DELETE /v3/subscriptions/{id}` no Asaas e marca a linha local como `cancelled`; o acesso segue até o vencimento já pago. Troca de cartão não é feita (dados de cartão = escopo PCI): fica com o suporte ou um novo checkout.
 - Variáveis: `ASAAS_API_KEY`, `ASAAS_BASE_URL` (sandbox por padrão) e `ASAAS_WEBHOOK_TOKEN`.
 
 ---
@@ -549,6 +550,7 @@ Ordem em `/api/admin/excluir-tenant`:
 | `/api/transferencias` | POST, DELETE | Auth + acesso | Cria/exclui transferência entre carteiras |
 | `/api/cartoes` | GET, POST, PATCH, DELETE | Auth + acesso | Gerencia cartões (cria a carteira vinculada) |
 | `/api/assinatura/checkout` | POST | Auth | Cria checkout de assinatura no Asaas |
+| `/api/assinatura/cancelar` | POST | Auth | Cancela a assinatura no Asaas e localmente |
 | `/api/webhooks/asaas` | POST | Token do Asaas | Libera/atualiza assinatura (service_role) |
 | `/api/admin/mudar-plano` | POST | Super | Altera plano |
 | `/api/admin/definir-vencimento` | POST | Super | Define início → vencimento +1 mês, plano `pro` |
@@ -1004,3 +1006,4 @@ npm start
 | 23/12/2026 | Versão do app (login/rodapé), tela de novidades, exclusão sincronizada de cartão/carteira com trava |
 | 23/12/2026 | Conciliação na importação: linhas já registradas são marcadas e não duplicam; vínculo do external_id no lançamento existente |
 | 23/12/2026 | Assinatura automática no Brasil via Checkout Asaas + webhook (acesso liberado só pelo webhook); sandbox validado |
+| 23/12/2026 | Cancelamento de assinatura no app (Asaas), com acesso mantido até o vencimento |
