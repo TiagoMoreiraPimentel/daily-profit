@@ -108,10 +108,14 @@ export async function getStatusPlano(): Promise<StatusPlano | null> {
   try {
     const { data: subscription } = await supabase
       .from('subscriptions')
-      .select('status')
+      .select('status, proxima_cobranca')
       .eq('tenant_id', tenantId)
       .maybeSingle()
-    subscriptionAuthorized = subscription?.status === 'authorized'
+    const proxima = subscription?.proxima_cobranca
+      ? String(subscription.proxima_cobranca).slice(0, 10)
+      : null
+    subscriptionAuthorized =
+      subscription?.status === 'authorized' && (!proxima || proxima >= hoje)
   } catch {
     subscriptionAuthorized = false
   }

@@ -165,6 +165,8 @@ proxy.ts                     # proteção de rotas (Next 16 middleware)
 1. Usuário clica em **“Assinar Pro”** (`AssinarButton`), no `ProBloqueio` ou no modal de limite.
 2. Abre `https://wa.me/5511992233306` com mensagem pré-preenchida contendo preço e localidade.
 3. Pagamento é combinado manualmente (Pix/cartão/boleto).
+   - No Brasil, se `ASAAS_API_KEY` estiver configurada, o botão “Assinar Pro” abre um **Checkout do Asaas** (assinatura recorrente no cartão) para R$ 19,90/mês; nos EUA continua pelo WhatsApp até haver Stripe.
+   - O acesso só é liberado pelo **webhook** do Asaas (`/api/webhooks/asaas`, autenticado por `ASAAS_WEBHOOK_TOKEN`), nunca pelo redirecionamento do checkout.
 4. Admin libera no `/admin`:
    - **Mudar plano** para `pro`/`super`/`free`, ou
    - **Definir vencimento** (data de início + 1 mês; grava `plano = 'pro'`).
@@ -253,6 +255,7 @@ Aplicado em: navegador de data do dashboard, filtro de período do relatório, f
 - A descrição combina `NAME` + `MEMO` + `CHECKNUM`/`REFNUM` (sem repetir texto), mantendo o hash antigo para não duplicar importações já feitas.
 - Importação limita a 1.000 transações por arquivo; exige carteira.
 - Na importação, as categorias são filtradas pela natureza escolhida (Negócio/Pessoal) e podem ser criadas na própria tela, sem fechar o modal.
+- **Conciliação:** linhas do extrato que casam com lançamentos já registrados (mesmo tipo, valor ±R$ 0,01 e data ±3 dias; descrição desempata) aparecem na prévia como “Já existe” e não são importadas por padrão. O usuário pode forçar (“Importar mesmo assim”) ou conciliar, gravando o `external_id` do banco no lançamento existente para as próximas importações deduplicarem sozinhas.
 
 ### 5.7 Limitações conhecidas de localidade
 
@@ -402,6 +405,13 @@ Abas: **Perfil**, **Categorias**, **Carteiras**, **Cartões**, **Aparência** (n
 - Versão em `lib/versao.ts`: `package.json.version` (semver, bump por release) + SHA curto do commit do deploy (Vercel), exibida no login e no rodapé do app.
 - `/novidades`: notas de atualização curadas em `lib/novidades.ts` (versão, data, título e itens, PT/EN), da mais recente para a mais antiga. Link no rodapé e no drawer de ajuda; um pontinho indica novidade não vista (`dp-versao-vista` no localStorage).
 
+### 6.15 Pagamento automático (Asaas)
+- Checkout do Asaas (`lib/asaas.ts` + `/api/assinatura/checkout`): assinatura recorrente mensal no cartão, em BRL (R$ 19,90), para contas BR quando a chave está configurada. Grava/atualiza a linha em `subscriptions` (`status = pending`, `provedor_checkout_id`).
+- Webhook `/api/webhooks/asaas`: valida o header `asaas-access-token`; identifica o tenant por `externalReference` (id do tenant), `provedor_checkout_id`, `provedor_assinatura_id` ou `provedor_cliente_id`; em pagamento confirmado grava `subscriptions.status = authorized` + `proxima_cobranca` (+32 dias, ou a data existente se maior) e `tenants.plano = pro`/`plano_vencimento`. Em cancelamento marca `cancelled`, mantendo o acesso até o vencimento.
+- `getStatusPlano()` só considera assinatura `authorized` se `proxima_cobranca` não estiver vencida.
+- Telas de retorno em `/assinatura/[resultado]` (sucesso, cancelado, expirado).
+- Variáveis: `ASAAS_API_KEY`, `ASAAS_BASE_URL` (sandbox por padrão) e `ASAAS_WEBHOOK_TOKEN`.
+
 ---
 
 ## 7. Banco de dados
@@ -538,6 +548,8 @@ Ordem em `/api/admin/excluir-tenant`:
 | `/api/onboarding` | POST | Auth | Marca boas-vindas/checklist/tour como vistos |
 | `/api/transferencias` | POST, DELETE | Auth + acesso | Cria/exclui transferência entre carteiras |
 | `/api/cartoes` | GET, POST, PATCH, DELETE | Auth + acesso | Gerencia cartões (cria a carteira vinculada) |
+| `/api/assinatura/checkout` | POST | Auth | Cria checkout de assinatura no Asaas |
+| `/api/webhooks/asaas` | POST | Token do Asaas | Libera/atualiza assinatura (service_role) |
 | `/api/admin/mudar-plano` | POST | Super | Altera plano |
 | `/api/admin/definir-vencimento` | POST | Super | Define início → vencimento +1 mês, plano `pro` |
 | `/api/admin/excluir-tenant` | POST | Super | Exclusão completa |
@@ -668,6 +680,7 @@ Ver seção 7.6.
 - [REMOVIDO] Fluxo de assinatura recorrente automática
 - [ATIVO] WhatsApp + liberação manual
 - [ ] Definir provedor de cobrança automática no futuro (se houver)
+- [x] Asaas no Brasil (checkout + webhook); Stripe nos EUA ainda pendente
 
 ### Fase 6 — Link de cobrança
 - [REMOVIDO] Exigia OAuth + Split de Pagamentos
@@ -862,7 +875,7 @@ Ver seção 7.6.
 
 ## 14. Decisões travadas
 
-1. **WhatsApp é o único canal de assinatura** enquanto não houver provedor definido.
+1. **WhatsApp é o canal padrão de assinatura; no Brasil há checkout Asaas quando configurado.**
 2. **Sem Mercado Pago** no código; rotas e dependência removidas.
 3. **7 dias grátis com tudo liberado**; depois, assinatura obrigatória.
 4. **Sem cron**: expiração verificada no acesso.
@@ -905,6 +918,9 @@ npm start
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `SENHA_SUPABASE` (usada apenas para inspeções administrativas via script)
+- `ASAAS_API_KEY` (pagamentos; sandbox por padrão)
+- `ASAAS_BASE_URL` (`https://api-sandbox.asaas.com/v3` ou `https://api.asaas.com/v3`)
+- `ASAAS_WEBHOOK_TOKEN` (valida os webhooks do Asaas)
 
 **Configuradas, mas não lidas pelo código do app:**
 - `NEXT_PUBLIC_APP_URL` (existe no `.env`, mas não é referenciada no código)
@@ -986,3 +1002,5 @@ npm start
 | 23/12/2026 | Usuário logado que abre a raiz / vai direto para /dashboard (PWA já usa start_url /dashboard) |
 | 23/12/2026 | Tema único no menu (removido de Configurações), checklist atualiza na hora e missões/tour ganham transferências, cartões e a tela de lançamentos |
 | 23/12/2026 | Versão do app (login/rodapé), tela de novidades, exclusão sincronizada de cartão/carteira com trava |
+| 23/12/2026 | Conciliação na importação: linhas já registradas são marcadas e não duplicam; vínculo do external_id no lançamento existente |
+| 23/12/2026 | Assinatura automática no Brasil via Checkout Asaas + webhook (acesso liberado só pelo webhook); sandbox validado |

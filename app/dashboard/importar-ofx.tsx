@@ -15,12 +15,56 @@ import {
   type CsvTabela,
 } from '@/lib/csv-extrato'
 import { formatDateOnlyLocalidade, formatMoneyLocalidade, useLanguage } from '@/lib/i18n'
+import {
+  JANELA_DIAS,
+  conciliar,
+  type TransacaoConciliacao,
+} from '@/lib/conciliacao'
+
+function addDiasISO(dateISO: string, dias: number): string {
+  const d = new Date(`${dateISO}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + dias)
+  return d.toISOString().slice(0, 10)
+}
+
+function periodoDe(lista: Array<{ data: string }>): { inicio: string; fim: string } | null {
+  if (lista.length === 0) return null
+  const datas = lista.map((i) => i.data).sort()
+  return { inicio: datas[0], fim: datas[datas.length - 1] }
+}
 
 type Carteira = { id: string; nome: string }
 type Categoria = { id: string; nome: string; natureza?: string | null }
 type Natureza = 'negocio' | 'pessoal'
 /** Linha da prévia. `natureza` só existe quando o usuário trocou aquela linha. */
 type Item = OfxTransacao & { natureza?: Natureza }
+
+function AvisoConciliacao({
+  existente,
+  forcado,
+  onAlternar,
+  formatarData,
+  formatarMoeda,
+}: {
+  existente: TransacaoConciliacao
+  forcado: boolean
+  onAlternar: () => void
+  formatarData: (iso: string) => string
+  formatarMoeda: (v: number) => string
+}) {
+  return (
+    <div className="mt-1 rounded-md bg-amber-50 border border-amber-200 px-2 py-1.5">
+      <p className="text-[11px] text-amber-800">
+        Já existe: {formatarData(String(existente.data).slice(0, 10))} ·{' '}
+        {existente.descricao || 'Sem descrição'} · {formatarMoeda(Number(existente.valor))}
+      </p>
+      <label className="flex items-center gap-1.5 mt-1 text-[11px] text-amber-900">
+        <input type="checkbox" checked={forcado} onChange={onAlternar} />
+        Importar mesmo assim
+      </label>
+    </div>
+  )
+}
 
 export function ImportarOfx({ carteiras, categorias }: { carteiras: Carteira[]; categorias: Categoria[] }) {
   const router = useRouter()
@@ -44,7 +88,10 @@ export function ImportarOfx({ carteiras, categorias }: { carteiras: Carteira[]; 
   const [erroCategoria, setErroCategoria] = useState<string | null>(null)
   const [salvandoCategoria, setSalvandoCategoria] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [resultado, setResultado] = useState<{ inseridas: number; duplicadas: number; ignoradas: number; periodo_importado?: { inicio: string; fim: string } | null } | null>(null)
+  const [existentes, setExistentes] = useState<TransacaoConciliacao[]>([])
+  const [periodoArquivo, setPeriodoArquivo] = useState<{ inicio: string; fim: string } | null>(null)
+  const [forcarImportacao, setForcarImportacao] = useState<Set<number>>(new Set())
+  const [resultado, setResultado] = useState<{ inseridas: number; duplicadas: number; vinculadas: number; ignoradas: number; periodo_importado?: { inicio: string; fim: string } | null } | null>(null)
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -70,9 +117,61 @@ export function ImportarOfx({ carteiras, categorias }: { carteiras: Carteira[]; 
   useEffect(() => {
     if (!csv || !mapa) return
     const { itens: novos, ignoradas } = csvParaTransacoes(csv, mapa)
-    setItens(novos)
-    setIgnoradasCsv(ignoradas)
+    const id = window.setTimeout(() => {
+      setItens(novos)
+      setIgnoradasCsv(ignoradas)
+      setPeriodoArquivo(periodoDe(novos))
+      setForcarImportacao(new Set())
+    }, 0)
+    return () => window.clearTimeout(id)
   }, [csv, mapa])
+
+  // Busca os lançamentos do período para conciliar (evitar duplicar o que já existe).
+  useEffect(() => {
+    if (!carteiraId || !periodoArquivo) return
+    const inicio = addDiasISO(periodoArquivo.inicio, -JANELA_DIAS)
+    const fim = addDiasISO(periodoArquivo.fim, JANELA_DIAS)
+    let cancelado = false
+
+    fetch(`/api/transactions/conciliar?carteira_id=${carteiraId}&inicio=${inicio}&fim=${fim}`)
+      .then((r) => (r.ok ? r.json() : { transacoes: [] }))
+      .then((d) => {
+        if (!cancelado) setExistentes(d.transacoes ?? [])
+      })
+      .catch(() => {})
+
+    return () => {
+      cancelado = true
+    }
+  }, [carteiraId, periodoArquivo])
+
+  const correspondencias = useMemo(
+    () =>
+      itens.map((item) =>
+        conciliar(
+          { data: item.data, tipo: item.tipo, valor: item.valor, descricao: item.descricao },
+          existentes
+        )
+      ),
+    [itens, existentes]
+  )
+
+  const ehIgnorado = (i: number) => !!correspondencias[i] && !forcarImportacao.has(i)
+  const totalIgnorado = itens.reduce((acc, _item, i) => acc + (ehIgnorado(i) ? 1 : 0), 0)
+  const totalImportar = itens.length - totalIgnorado
+  const vinculosPendentes = itens.reduce((acc, item, i) => {
+    const c = correspondencias[i]
+    return acc + (c && ehIgnorado(i) && item.external_id ? 1 : 0)
+  }, 0)
+
+  function alternarForcar(i: number) {
+    setForcarImportacao((prev) => {
+      const s = new Set(prev)
+      if (s.has(i)) s.delete(i)
+      else s.add(i)
+      return s
+    })
+  }
 
   function trocarNaturezaLinha(idx: number) {
     setItens((prev) =>
@@ -142,6 +241,9 @@ export function ImportarOfx({ carteiras, categorias }: { carteiras: Carteira[]; 
     setCsv(null)
     setMapa(null)
     setIgnoradasCsv(0)
+    setExistentes([])
+    setPeriodoArquivo(null)
+    setForcarImportacao(new Set())
     if (!file) return
     try {
       const text = await lerArquivoTexto(file)
@@ -163,6 +265,7 @@ export function ImportarOfx({ carteiras, categorias }: { carteiras: Carteira[]; 
         return
       }
       setItens(parsed)
+      setPeriodoArquivo(periodoDe(parsed))
     } catch (e) {
       console.error(e)
       setErro('Erro ao ler o arquivo.')
@@ -172,19 +275,34 @@ export function ImportarOfx({ carteiras, categorias }: { carteiras: Carteira[]; 
   async function importar() {
     if (!carteiraId) { setErro('Selecione uma carteira.'); return }
     if (itens.length === 0) { setErro('Nenhuma transação para importar.'); return }
+    if (totalImportar === 0 && vinculosPendentes === 0) {
+      setErro('Todas as linhas já estão registradas. Marque “Importar mesmo assim” em alguma delas para importar de novo.')
+      return
+    }
     setLoading(true)
     setErro(null)
     setResultado(null)
     try {
-      const payload = itens.map((i) => ({
-        ...i,
-        natureza: i.natureza ?? natureza,
-        categoria: i.categoria ?? (i.natureza && i.natureza !== natureza ? null : categoriaPadrao || null),
-      }))
+      const payload = itens
+        .map((item, idx) => ({ item, idx }))
+        .filter(({ idx }) => !ehIgnorado(idx))
+        .map(({ item: i }) => ({
+          ...i,
+          natureza: i.natureza ?? natureza,
+          categoria: i.categoria ?? (i.natureza && i.natureza !== natureza ? null : categoriaPadrao || null),
+        }))
+
+      // Grava o external_id do banco no lançamento existente (próxima importação dedupe sozinha).
+      const vinculos = itens.flatMap((item, idx) => {
+        const c = correspondencias[idx]
+        if (!c || !ehIgnorado(idx) || !item.external_id) return []
+        return [{ id: c.existente.id, external_id: item.external_id }]
+      })
+
       const res = await fetch('/api/transactions/importar-ofx', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ carteira_id: carteiraId, natureza, categoria_padrao: categoriaPadrao || null, origem: csv ? 'csv' : 'ofx', transacoes: payload }),
+        body: JSON.stringify({ carteira_id: carteiraId, natureza, categoria_padrao: categoriaPadrao || null, origem: csv ? 'csv' : 'ofx', transacoes: payload, vinculos }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
@@ -194,6 +312,7 @@ export function ImportarOfx({ carteiras, categorias }: { carteiras: Carteira[]; 
       setResultado({
         inseridas: data.inseridas ?? 0,
         duplicadas: data.duplicadas ?? 0,
+        vinculadas: data.vinculadas ?? 0,
         ignoradas: data.ignoradas ?? 0,
         periodo_importado: data.periodo_importado ?? null,
       })
@@ -243,7 +362,7 @@ export function ImportarOfx({ carteiras, categorias }: { carteiras: Carteira[]; 
             {resultado && (
               <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm p-3 rounded-lg mb-4">
                 <p>
-                  Importação concluída: <strong>{resultado.inseridas}</strong> inserida(s), <strong>{resultado.duplicadas}</strong> duplicada(s) ignorada(s){resultado.ignoradas ? <>, <strong>{resultado.ignoradas}</strong> inválida(s)</> : null}.
+                  Importação concluída: <strong>{resultado.inseridas}</strong> inserida(s), <strong>{resultado.duplicadas}</strong> duplicada(s) ignorada(s){resultado.vinculadas ? <>, <strong>{resultado.vinculadas}</strong> conciliada(s)</> : null}{resultado.ignoradas ? <>, <strong>{resultado.ignoradas}</strong> inválida(s)</> : null}.
                 </p>
                 {resultado.periodo_importado && (
                   <div className="mt-2 flex items-center gap-2 flex-wrap">
@@ -285,7 +404,11 @@ export function ImportarOfx({ carteiras, categorias }: { carteiras: Carteira[]; 
                 <select
                   id="carteira-ofx"
                   value={carteiraId}
-                  onChange={(e) => setCarteiraId(e.target.value)}
+                  onChange={(e) => {
+                    setCarteiraId(e.target.value)
+                    setExistentes([])
+                    setForcarImportacao(new Set())
+                  }}
                   disabled={loading}
                   className="flex h-11 w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                 >
@@ -426,10 +549,18 @@ export function ImportarOfx({ carteiras, categorias }: { carteiras: Carteira[]; 
               <div className="mb-4">
                 <div className="flex items-center justify-between gap-3 mb-2 flex-wrap">
                   <p className="text-sm font-medium text-zinc-900">{`Prévia (${itens.length})`}</p>
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-xs text-zinc-500 flex items-center gap-2 flex-wrap">
                     <span className="text-emerald-600 font-medium">+{formatarMoeda(resumo.entradas)}</span>
-                    {' · '}
+                    <span>·</span>
                     <span className="text-red-600 font-medium">-{formatarMoeda(resumo.saidas)}</span>
+                    {totalIgnorado > 0 && (
+                      <>
+                        <span>·</span>
+                        <span className="text-amber-700 font-medium">
+                          Já registradas: {totalIgnorado}
+                        </span>
+                      </>
+                    )}
                   </p>
                 </div>
                 {/* Celular: um cartão por lançamento (a tabela cortava categoria e valor em 390px). */}
@@ -473,6 +604,15 @@ export function ImportarOfx({ carteiras, categorias }: { carteiras: Carteira[]; 
                         <option value="">Sem categoria</option>
                         {categoriasDe(t.natureza ?? natureza).map((c) => <option key={c.id} value={c.nome}>{c.nome}</option>)}
                       </select>
+                      {correspondencias[i] && (
+                        <AvisoConciliacao
+                          existente={correspondencias[i]!.existente}
+                          forcado={forcarImportacao.has(i)}
+                          onAlternar={() => alternarForcar(i)}
+                          formatarData={formatarDataLocalidade}
+                          formatarMoeda={formatarMoeda}
+                        />
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -511,6 +651,15 @@ export function ImportarOfx({ carteiras, categorias }: { carteiras: Carteira[]; 
                               }}
                               className="w-full bg-transparent border-b border-transparent hover:border-zinc-300 focus:border-emerald-500 focus:outline-none text-sm py-0.5"
                             />
+                            {correspondencias[i] && (
+                              <AvisoConciliacao
+                                existente={correspondencias[i]!.existente}
+                                forcado={forcarImportacao.has(i)}
+                                onAlternar={() => alternarForcar(i)}
+                                formatarData={formatarDataLocalidade}
+                                formatarMoeda={formatarMoeda}
+                              />
+                            )}
                           </td>
                           <td className="px-3 py-2 min-w-[150px]">
                             <select
@@ -539,8 +688,12 @@ export function ImportarOfx({ carteiras, categorias }: { carteiras: Carteira[]; 
 
             <div className="flex gap-2 justify-end">
               <Button type="button" variant="outline" onClick={fechar} disabled={loading}>Fechar</Button>
-              <Button type="button" variant="brand" onClick={importar} disabled={loading || itens.length === 0 || !carteiraId}>
-                {loading ? 'Importando...' : `Importar ${itens.length > 0 ? `(${itens.length})` : ''}`}
+              <Button type="button" variant="brand" onClick={importar} disabled={loading || itens.length === 0 || !carteiraId || (totalImportar === 0 && vinculosPendentes === 0)}>
+                {loading
+                  ? 'Importando...'
+                  : totalImportar > 0
+                    ? `Importar (${totalImportar})`
+                    : 'Conciliar sem importar'}
               </Button>
             </div>
           </div>

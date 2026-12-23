@@ -49,12 +49,14 @@ export async function POST(request: Request) {
       categoria_padrao?: string | null
       origem?: 'ofx' | 'csv'
       transacoes?: Item[]
+      vinculos?: Array<{ id?: string; external_id?: string }>
     } | null
 
     const carteiraId = body?.carteira_id || null
     const natureza = body?.natureza === 'pessoal' ? 'pessoal' : 'negocio'
     const categoriaPadrao = ((body?.categoria_padrao ?? '').toString().trim().slice(0, 80) || null)
     const transacoes = Array.isArray(body?.transacoes) ? body!.transacoes! : []
+    const vinculosBrutos = Array.isArray(body?.vinculos) ? body!.vinculos! : []
     const origem: 'ofx' | 'csv' = body?.origem === 'csv' ? 'csv' : 'ofx'
 
     if (!carteiraId) {
@@ -73,7 +75,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Carteira inválida.' }, { status: 400 })
     }
 
-    if (transacoes.length === 0) {
+    // Pode vir só com vínculos (linhas que já existiam e foram confirmadas na conciliação).
+    if (transacoes.length === 0 && vinculosBrutos.length === 0) {
       return NextResponse.json({ error: 'Nenhuma transação para importar.' }, { status: 400 })
     }
     if (transacoes.length > 1000) {
@@ -119,7 +122,7 @@ export async function POST(request: Request) {
       })
     }
 
-    if (normalizadas.length === 0) {
+    if (normalizadas.length === 0 && vinculosBrutos.length === 0) {
       return NextResponse.json({ error: 'Nenhuma transação válida encontrada no arquivo.' }, { status: 400 })
     }
 
@@ -182,11 +185,32 @@ export async function POST(request: Request) {
       }
     }
 
+    // Conciliação: grava o external_id do banco no lançamento já existente,
+    // para a próxima importação do mesmo arquivo não perguntar de novo.
+    const vinculos = vinculosBrutos
+    let vinculadas = 0
+    for (const v of vinculos.slice(0, 1000)) {
+      const id = typeof v?.id === 'string' ? v.id : ''
+      const externalId = (v?.external_id ?? '').toString().trim().slice(0, 150)
+      if (!id || !externalId) continue
+
+      const { error: vincErr } = await supabase
+        .from('transactions')
+        .update({ external_id: externalId })
+        .eq('id', id)
+        .eq('tenant_id', profile.tenant_id)
+        .is('external_id', null)
+
+      if (vincErr) console.error('Erro ao vincular lançamento conciliado:', vincErr)
+      else vinculadas++
+    }
+
     const datas = paraInserir.map((t) => t.data).sort()
     return NextResponse.json({
       ok: true,
       inseridas,
       duplicadas,
+      vinculadas,
       ignoradas: transacoes.length - normalizadas.length,
       total_lidas: transacoes.length,
       periodo_importado: datas.length > 0 ? { inicio: datas[0], fim: datas[datas.length - 1] } : null,
