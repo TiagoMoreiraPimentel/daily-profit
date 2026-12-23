@@ -4,6 +4,7 @@ import type { Metadata } from 'next'
 import { LoginForm } from './form'
 import { getLocalidadeDoRequest } from '@/lib/localidade-servidor'
 import { authLocale, getLoginCopy } from '@/lib/auth-copy'
+import { VersaoApp } from '@/components/versao-app'
 
 type SearchParams = Promise<{ code?: string; error?: string; error_code?: string }>
 
@@ -45,13 +46,14 @@ async function LoginContent({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div
       data-page-locale={authLocale(localidade)}
-      className="min-h-screen bg-zinc-50 flex items-center justify-center p-4"
+      className="min-h-screen bg-zinc-50 flex flex-col items-center justify-center gap-4 p-4"
     >
       <LoginForm
         localidade={localidade}
         emailConfirmado={emailConfirmado}
         linkExpirado={linkExpirado}
       />
+      <VersaoApp comLink={false} />
     </div>
   )
 }

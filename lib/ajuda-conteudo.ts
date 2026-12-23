@@ -254,6 +254,7 @@ export const AJUDA_UI = {
   fechar: t('Fechar', 'Close'),
   titulo: t('Ajuda', 'Help'),
   central: t('Ver central de ajuda', 'Open the help center'),
+  novidades: t('Novidades', "What's new"),
   semArtigo: t(
     'Não há um guia específico para esta tela ainda.',
     'There is no specific guide for this screen yet.'

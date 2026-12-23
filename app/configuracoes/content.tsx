@@ -649,15 +649,15 @@ function CarteirasPanel() {
   }
 
   async function excluir(id: string, nomeCart: string) {
-    if (!confirm(`Excluir a carteira "${nomeCart}"?`)) return
+    if (!confirm(`Excluir a carteira "${nomeCart}"? Se ela for de um cartão, o cartão também será excluído.`)) return
     const res = await fetch(`/api/carteiras/${id}`, { method: 'DELETE' })
+    const data = await res.json().catch(() => ({}))
     if (!res.ok) {
-      const data = await res.json()
       setErro(data.error || 'Erro ao excluir')
       return
     }
-    setSucesso('Carteira excluída!')
-    setTimeout(() => setSucesso(null), 2000)
+    setSucesso(data.aviso || 'Carteira excluída!')
+    setTimeout(() => setSucesso(null), 2500)
     await carregar()
   }
 
@@ -977,8 +977,19 @@ function CartoesPanel() {
   }
 
   async function excluir(id: string) {
-    if (!confirm('Excluir este cartão? A carteira vinculada e os lançamentos são mantidos.')) return
-    await fetch(`/api/cartoes?id=${id}`, { method: 'DELETE' })
+    if (
+      !confirm(
+        'Excluir este cartão e a carteira vinculada? Só é possível se não houver lançamentos ou transferências.'
+      )
+    )
+      return
+    const res = await fetch(`/api/cartoes?id=${id}`, { method: 'DELETE' })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      setErro(data.error || 'Erro ao excluir o cartão.')
+      return
+    }
+    if (data.aviso) setErro(data.aviso)
     if (editando === id) limpar()
     await carregar()
   }

@@ -396,6 +396,11 @@ Abas: **Perfil**, **Categorias**, **Carteiras**, **Cartões**, **Aparência** (n
   - O dashboard mostra, por cartão: dívida em aberto, % do limite usado, limite disponível, próximo vencimento e o botão “Pagar fatura” (abre a transferência preenchida).
   - Gerenciamento em Configurações → Cartões (criar, editar, excluir; a carteira e os lançamentos são mantidos ao excluir o cartão).
   - `lib/cartoes.ts` calcula próxima data e resumo; `lib/transferencias.ts` ajusta saldos.
+- **Exclusão sincronizada:** cartão e carteira própria são excluídos juntos quando a carteira não tem lançamentos nem transferências; com histórico, a API bloqueia (409). Excluir a carteira de um cartão também exclui o cartão. Transferências bloqueiam a exclusão da carteira (antes elas seriam apagadas em cascata).
+
+### 6.14 Versão e novidades
+- Versão em `lib/versao.ts`: `package.json.version` (semver, bump por release) + SHA curto do commit do deploy (Vercel), exibida no login e no rodapé do app.
+- `/novidades`: notas de atualização curadas em `lib/novidades.ts` (versão, data, título e itens, PT/EN), da mais recente para a mais antiga. Link no rodapé e no drawer de ajuda; um pontinho indica novidade não vista (`dp-versao-vista` no localStorage).
 
 ---
 
@@ -784,6 +789,11 @@ Ver seção 7.6.
 - [x] Gerenciamento de cartões em Configurações
 - [x] Reset da conta apaga transferências e cartões
 
+### Fase 23 — Versão e novidades
+- [x] Versão semântica (`package.json`) + SHA do deploy exibidos no login e no rodapé
+- [x] Tela `/novidades` com notas curadas PT/EN e indicador de novidade não vista
+- [x] Exclusão de cartão/carteira sincronizada e bloqueada com histórico
+
 ---
 
 ## 13. Estado atual e pendências
@@ -975,3 +985,4 @@ npm start
 | 11/12/2026 | Dashboard “Próximos lançamentos” com bloco Em atraso e vencimentos corretos (mensal/parcelado/único) |
 | 23/12/2026 | Usuário logado que abre a raiz / vai direto para /dashboard (PWA já usa start_url /dashboard) |
 | 23/12/2026 | Tema único no menu (removido de Configurações), checklist atualiza na hora e missões/tour ganham transferências, cartões e a tela de lançamentos |
+| 23/12/2026 | Versão do app (login/rodapé), tela de novidades, exclusão sincronizada de cartão/carteira com trava |

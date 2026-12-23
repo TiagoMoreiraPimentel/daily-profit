@@ -204,6 +204,37 @@ export async function DELETE(request: Request) {
     if (!id) return NextResponse.json({ error: 'ID do cartão não informado.' }, { status: 400 })
 
     const supabase = await createClient()
+
+    const { data: cartao } = await supabase
+      .from('cartoes')
+      .select('id, carteira_id')
+      .eq('id', id)
+      .eq('tenant_id', ctx.tenantId)
+      .maybeSingle()
+
+    if (!cartao) return NextResponse.json({ error: 'Cartão não encontrado.' }, { status: 404 })
+
+    // A carteira do cartão é apagada junto, mas só se não tiver histórico.
+    if (cartao.carteira_id) {
+      const [{ count: transacoes }, { count: transferencias }] = await Promise.all([
+        supabase
+          .from('transactions')
+          .select('*', { count: 'exact', head: true })
+          .eq('carteira_id', cartao.carteira_id),
+        supabase
+          .from('transferencias')
+          .select('*', { count: 'exact', head: true })
+          .or(`carteira_origem_id.eq.${cartao.carteira_id},carteira_destino_id.eq.${cartao.carteira_id}`),
+      ])
+
+      if ((transacoes ?? 0) > 0 || (transferencias ?? 0) > 0) {
+        return NextResponse.json(
+          { error: 'Este cartão tem lançamentos ou transferências vinculados. Exclua-os antes de remover o cartão.' },
+          { status: 409 }
+        )
+      }
+    }
+
     const { error } = await supabase
       .from('cartoes')
       .delete()
@@ -213,6 +244,21 @@ export async function DELETE(request: Request) {
     if (error) {
       console.error('Erro ao excluir cartão:', error)
       return NextResponse.json({ error: 'Erro ao excluir o cartão.' }, { status: 500 })
+    }
+
+    if (cartao.carteira_id) {
+      const { error: carteiraErr } = await supabase
+        .from('carteiras')
+        .delete()
+        .eq('id', cartao.carteira_id)
+        .eq('tenant_id', ctx.tenantId)
+      if (carteiraErr) {
+        console.error('Cartão excluído, mas a carteira não:', carteiraErr)
+        return NextResponse.json(
+          { ok: true, aviso: 'Cartão excluído, mas não foi possível excluir a carteira vinculada.' },
+          { status: 200 }
+        )
+      }
     }
 
     return NextResponse.json({ ok: true })

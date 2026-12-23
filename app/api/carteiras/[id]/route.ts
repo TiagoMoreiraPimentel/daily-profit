@@ -78,6 +78,28 @@ export async function DELETE(
       )
     }
 
+    // Transferências caem em cascata: melhor bloquear do que apagar histórico sem aviso.
+    const { count: transferencias } = await supabase
+      .from('transferencias')
+      .select('*', { count: 'exact', head: true })
+      .or(`carteira_origem_id.eq.${id},carteira_destino_id.eq.${id}`)
+
+    if (transferencias && transferencias > 0) {
+      return NextResponse.json(
+        {
+          error: `Esta carteira tem ${transferencias} transferência(s) vinculada(s). Exclua-as antes.`,
+        },
+        { status: 409 }
+      )
+    }
+
+    // Carteira de cartão: o cartão é excluído junto.
+    const { data: cartao } = await supabase
+      .from('cartoes')
+      .select('id')
+      .eq('carteira_id', id)
+      .maybeSingle()
+
     const { error } = await supabase
       .from('carteiras')
       .delete()
@@ -86,6 +108,17 @@ export async function DELETE(
     if (error) {
       console.error('Erro ao excluir carteira:', error)
       return NextResponse.json({ error: 'Erro ao excluir' }, { status: 500 })
+    }
+
+    if (cartao) {
+      const { error: cartaoErr } = await supabase.from('cartoes').delete().eq('id', cartao.id)
+      if (cartaoErr) {
+        console.error('Carteira excluída, mas o cartão não:', cartaoErr)
+        return NextResponse.json(
+          { ok: true, aviso: 'Carteira excluída, mas não foi possível excluir o cartão vinculado.' },
+          { status: 200 }
+        )
+      }
     }
 
     return NextResponse.json({ ok: true })

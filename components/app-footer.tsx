@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useLanguage } from '@/lib/i18n'
 import { linkSuporteWhatsApp } from '@/components/whatsapp-button'
+import { VersaoApp } from '@/components/versao-app'
 
 export function AppFooter() {
   const { locale } = useLanguage()
@@ -31,8 +32,10 @@ export function AppFooter() {
             Suporte
           </a>
         </div>
-        <p className="text-xs text-zinc-400 mt-2">
-          Daily Profit © {new Date().getFullYear()}
+        <p className="text-xs text-zinc-400 mt-2 flex items-center justify-center gap-1.5">
+          <span>Daily Profit © {new Date().getFullYear()}</span>
+          <span>·</span>
+          <VersaoApp />
         </p>
       </div>
     </footer>

@@ -97,13 +97,20 @@ export function AjudaBotao() {
               )}
             </div>
 
-            <footer className="px-5 py-4 border-t border-zinc-100">
+            <footer className="px-5 py-4 border-t border-zinc-100 flex items-center justify-between gap-3">
               <Link
                 href="/ajuda"
                 onClick={() => setAberto(false)}
                 className="text-sm font-medium text-emerald-600 hover:underline"
               >
                 {AJUDA_UI.central[idioma]} →
+              </Link>
+              <Link
+                href="/novidades"
+                onClick={() => setAberto(false)}
+                className="text-sm text-zinc-500 hover:text-zinc-900 hover:underline"
+              >
+                {AJUDA_UI.novidades[idioma]}
               </Link>
             </footer>
           </aside>
