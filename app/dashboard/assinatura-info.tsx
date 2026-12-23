@@ -93,6 +93,23 @@ export async function AssinaturaInfo() {
     )
   }
 
+  // Assinatura cancelada, mas o período já pago continua valendo
+  if (assinatura?.status === 'cancelled' && (status?.subscribed || plano === 'pro')) {
+    return (
+      <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6">
+        <p className="text-sm font-medium text-amber-900">
+          ⏹️ Assinatura cancelada
+        </p>
+        {vencimento && (
+          <p className="text-xs text-amber-800 mt-1">
+            <span>Você mantém o acesso até</span> <strong>{vencimento}</strong>.
+          </p>
+        )}
+        <p className="text-xs text-amber-800 mt-1">Não haverá novas cobranças.</p>
+      </div>
+    )
+  }
+
   // Pro sem assinatura (liberado manualmente)
   if (status?.subscribed || plano === 'pro') {
     return (
