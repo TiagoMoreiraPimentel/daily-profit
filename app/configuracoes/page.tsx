@@ -6,6 +6,9 @@ import { getStatusPlano } from '@/lib/plano'
 import { ProBloqueio } from '@/components/pro-bloqueio'
 import { ConfiguracoesContent } from './content'
 
+// SOX 22/12: título da aba por tela (vira "Configurações | Daily Profit"; o tradutor do app passa para inglês)
+export const metadata = { title: 'Configurações' }
+
 type SearchParams = Promise<{ aba?: string }>
 
 export default function ConfiguracoesPage({ searchParams }: { searchParams: SearchParams }) {

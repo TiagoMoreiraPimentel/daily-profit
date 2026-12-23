@@ -1,9 +1,19 @@
 'use client'
 
+import { useLanguage } from '@/lib/i18n'
+
 const WHATSAPP_NUMERO = '5511992233306'
-const WHATSAPP_MENSAGEM = encodeURIComponent(
-  'Olá! Estou usando o Daily Profit e preciso de ajuda.'
-)
+
+// SOX 22/12: a mensagem pronta sai na língua da conta (antes o americano abria o WhatsApp com texto em português).
+const MENSAGEM_SUPORTE = {
+  'pt-BR': 'Olá! Estou usando o Daily Profit e preciso de ajuda.',
+  en: "Hi! I'm using Daily Profit and I need some help.",
+} as const
+
+export function linkSuporteWhatsApp(locale: string) {
+  const texto = locale === 'en' ? MENSAGEM_SUPORTE.en : MENSAGEM_SUPORTE['pt-BR']
+  return `https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(texto)}`
+}
 
 export function WhatsAppButton({
   posicao = 'direita',
@@ -15,7 +25,8 @@ export function WhatsAppButton({
   /** 'topo' = canto superior; 'rodape' = canto inferior */
   local?: 'topo' | 'rodape'
 }) {
-  const href = `https://wa.me/${WHATSAPP_NUMERO}?text=${WHATSAPP_MENSAGEM}`
+  const { locale } = useLanguage()
+  const href = linkSuporteWhatsApp(locale)
 
   const classesPosicao =
     posicao === 'direita' ? 'right-4 md:right-6' : 'left-4 md:left-6'
@@ -32,7 +43,7 @@ export function WhatsAppButton({
       rel="noopener noreferrer"
       aria-label="Falar no WhatsApp"
       title="Falar no WhatsApp"
-      className={`fixed ${classesLocal} ${classesPosicao} z-40 ${classesTamanho} rounded-full bg-emerald-500 hover:bg-emerald-600 text-white shadow-lg hover:shadow-xl transition-all flex items-center justify-center`}
+      className={`fixed ${classesLocal} ${classesPosicao} z-40 ${classesTamanho} rounded-full bg-emerald-500 hover:bg-emerald-600 text-white shadow-lg hover:shadow-xl transition-all hidden md:flex items-center justify-center`}
     >
       <svg
         viewBox="0 0 24 24"

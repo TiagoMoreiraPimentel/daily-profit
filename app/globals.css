@@ -192,6 +192,27 @@ html.dark {
   .dark .md\:border-zinc-200\/80 { border-color: rgba(63, 63, 70, 0.8); }
 }
 
+/* ---- SOX 22/12: cores que o tema escuro ainda não cobria ---- */
+/* Fundos claros de aviso (ficavam ofuscantes no escuro) */
+.dark .bg-red-100 { background-color: rgba(239, 68, 68, 0.18); }
+.dark .bg-amber-100 { background-color: rgba(245, 158, 11, 0.18); }
+.dark .bg-orange-100 { background-color: rgba(249, 115, 22, 0.18); }
+.dark .bg-red-50\/60 { background-color: rgba(239, 68, 68, 0.1); }
+.dark .bg-emerald-50\/30 { background-color: rgba(16, 185, 129, 0.06); }
+.dark .bg-violet-50\/30 { background-color: rgba(139, 92, 246, 0.06); }
+.dark .bg-white\/80 { background-color: rgba(24, 24, 27, 0.8); }
+/* Botão e card preto: no escuro tinham a mesma cor do card e sumiam */
+.dark .bg-zinc-900 { background-color: #3f3f46; }
+.dark .bg-zinc-900\/60 { background-color: rgba(63, 63, 70, 0.6); }
+.dark .hover\:bg-red-50:hover { background-color: rgba(239, 68, 68, 0.12); }
+.dark .text-red-800 { color: #fca5a5; }
+.dark .text-orange-700 { color: #fdba74; }
+.dark .text-emerald-900 { color: #a7f3d0; }
+.dark .border-red-100 { border-color: rgba(239, 68, 68, 0.3); }
+.dark .border-emerald-100 { border-color: rgba(16, 185, 129, 0.3); }
+.dark .border-violet-100 { border-color: rgba(139, 92, 246, 0.3); }
+.dark .border-zinc-300\/90 { border-color: rgba(82, 82, 91, 0.9); }
+
 /* ---- Scrollbars ---- */
 .dark ::-webkit-scrollbar-thumb { background: #3f3f46; }
 .dark ::-webkit-scrollbar-thumb:hover { background: #52525b; }

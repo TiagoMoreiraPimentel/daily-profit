@@ -7,6 +7,9 @@ import { ProBloqueio } from '@/components/pro-bloqueio'
 import { RecorrentesContent } from './content'
 import type { Recorrente } from './tipos'
 
+// SOX 22/12: título da aba por tela (vira "Recorrentes | Daily Profit"; o tradutor do app passa para inglês)
+export const metadata = { title: 'Recorrentes' }
+
 export default function RecorrentesPage() {
   return (
     <Suspense

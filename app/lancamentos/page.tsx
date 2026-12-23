@@ -10,6 +10,9 @@ import { formatDateOnlyLocalidade, formatMoneyLocalidade } from '@/lib/localidad
 import { aplicarFiltro, filtroParaQuery, lerFiltro } from '@/lib/filtro-lancamentos'
 import { AcoesTransacao } from '../dashboard/acoes-transacao'
 
+// SOX 22/12: título da aba por tela (vira "Lançamentos | Daily Profit"; o tradutor do app passa para inglês)
+export const metadata = { title: 'Lançamentos' }
+
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
 
 const POR_PAGINA = 50

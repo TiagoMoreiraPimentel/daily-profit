@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
 import { getStatusPlano } from '@/lib/plano'
+import { getLocalidade } from '@/lib/i18n-server'
 
 async function checkAcesso() {
   const access = await getStatusPlano()
@@ -91,7 +92,8 @@ export async function POST(request: Request) {
       .from('carteiras')
       .insert({
         tenant_id: ctx.tenantId,
-        nome: `Cartão ${nome}`.slice(0, 80),
+        // SOX 22/12: conta dos EUA ganha "Chase card" em vez de "Cartão Chase"
+        nome: ((await getLocalidade()) === 'EUA' ? `${nome} card` : `Cartão ${nome}`).slice(0, 80),
         tipo: 'cartao',
         saldo_inicial: 0,
         cor,

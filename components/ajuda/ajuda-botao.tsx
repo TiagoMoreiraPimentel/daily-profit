@@ -6,12 +6,25 @@ import { usePathname } from 'next/navigation'
 import { useLanguage } from '@/lib/i18n'
 import { AJUDA_UI, artigoDaRota, type IdiomaAjuda } from '@/lib/ajuda-conteudo'
 
+// SOX 22/12: no celular o botão "?" flutuante tampava o conteúdo. Lá a ajuda abre pelo menu "Mais".
+const EVENTO_ABRIR_AJUDA = 'dp:abrir-ajuda'
+
+export function abrirAjudaDaTela() {
+  window.dispatchEvent(new Event(EVENTO_ABRIR_AJUDA))
+}
+
 export function AjudaBotao() {
   const pathname = usePathname()
   const { locale } = useLanguage()
   const idioma: IdiomaAjuda = locale === 'en' ? 'en' : 'pt-BR'
   const [aberto, setAberto] = useState(false)
   const artigo = artigoDaRota(pathname)
+
+  useEffect(() => {
+    const abrir = () => setAberto(true)
+    window.addEventListener(EVENTO_ABRIR_AJUDA, abrir)
+    return () => window.removeEventListener(EVENTO_ABRIR_AJUDA, abrir)
+  }, [])
 
   useEffect(() => {
     if (!aberto) return
@@ -30,7 +43,7 @@ export function AjudaBotao() {
         aria-label={AJUDA_UI.abrir[idioma]}
         title={AJUDA_UI.abrir[idioma]}
         data-no-translate
-        className="fixed left-4 md:left-6 bottom-24 md:bottom-6 z-40 w-11 h-11 rounded-full bg-white border border-zinc-200 text-zinc-500 shadow-lg hover:text-emerald-600 hover:border-emerald-300 transition-colors flex items-center justify-center text-lg font-bold"
+        className="fixed left-6 bottom-6 z-40 w-11 h-11 rounded-full bg-white border border-zinc-200 text-zinc-500 shadow-lg hover:text-emerald-600 hover:border-emerald-300 transition-colors hidden md:flex items-center justify-center text-lg font-bold"
       >
         ?
       </button>

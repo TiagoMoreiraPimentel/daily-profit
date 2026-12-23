@@ -15,6 +15,9 @@ import {
 } from '@/lib/metas'
 import { MetasContent } from './content'
 
+// SOX 22/12: título da aba por tela (vira "Metas | Daily Profit"; o tradutor do app passa para inglês)
+export const metadata = { title: 'Metas' }
+
 const PAGINA = 1000
 
 async function buscarTransacoes(

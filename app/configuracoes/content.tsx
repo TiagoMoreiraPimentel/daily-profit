@@ -60,58 +60,35 @@ export function ConfiguracoesContent({ abaInicial }: { abaInicial?: string }) {
         Personalize seu perfil, categorias e carteiras.
       </p>
 
-      {/* Abas */}
-      <div data-tour="configuracoes-abas" className="border-b border-zinc-200 mb-6 flex gap-1 overflow-x-auto">
-        <button
-          onClick={() => setAba('perfil')}
-          className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 whitespace-nowrap ${
-            aba === 'perfil'
-              ? 'border-emerald-600 text-emerald-700'
-              : 'border-transparent text-zinc-500 hover:text-zinc-900'
-          }`}
-        >
-          👤 Perfil
-        </button>
-        <button
-          onClick={() => setAba('categorias')}
-          className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 whitespace-nowrap ${
-            aba === 'categorias'
-              ? 'border-emerald-600 text-emerald-700'
-              : 'border-transparent text-zinc-500 hover:text-zinc-900'
-          }`}
-        >
-          📋 Categorias
-        </button>
-        <button
-          onClick={() => setAba('carteiras')}
-          className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 whitespace-nowrap ${
-            aba === 'carteiras'
-              ? 'border-emerald-600 text-emerald-700'
-              : 'border-transparent text-zinc-500 hover:text-zinc-900'
-          }`}
-        >
-          🏦 Carteiras
-        </button>
-        <button
-          onClick={() => setAba('cartoes')}
-          className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 whitespace-nowrap ${
-            aba === 'cartoes'
-              ? 'border-emerald-600 text-emerald-700'
-              : 'border-transparent text-zinc-500 hover:text-zinc-900'
-          }`}
-        >
-          💳 Cartões
-        </button>
-        <button
-          onClick={() => setAba('aparencia')}
-          className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 whitespace-nowrap ${
-            aba === 'aparencia'
-              ? 'border-emerald-600 text-emerald-700'
-              : 'border-transparent text-zinc-500 hover:text-zinc-900'
-          }`}
-        >
-          🎨 Aparência
-        </button>
+      {/* Abas. SOX 22/12: no celular viram uma grade de 3 colunas (antes rolavam para o lado e
+          "Cartões" e "Aparência" ficavam escondidas). No computador seguem como abas sublinhadas. */}
+      <div
+        data-tour="configuracoes-abas"
+        className="grid grid-cols-3 gap-2 mb-6 md:flex md:gap-1 md:border-b md:border-zinc-200"
+      >
+        {(
+          [
+            ['perfil', '👤 Perfil'],
+            ['categorias', '📋 Categorias'],
+            ['carteiras', '🏦 Carteiras'],
+            ['cartoes', '💳 Cartões'],
+            ['aparencia', '🎨 Aparência'],
+          ] as [Aba, string][]
+        ).map(([id, rotulo]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setAba(id)}
+            aria-current={aba === id ? 'page' : undefined}
+            className={`rounded-xl border px-2 py-2.5 text-xs font-medium transition-colors whitespace-nowrap md:rounded-none md:border-0 md:border-b-2 md:px-4 md:py-2 md:text-sm ${
+              aba === id
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-700 md:bg-transparent md:border-emerald-600'
+                : 'border-zinc-200 bg-white text-zinc-600 hover:text-zinc-900 md:bg-transparent md:border-transparent md:text-zinc-500'
+            }`}
+          >
+            {rotulo}
+          </button>
+        ))}
       </div>
 
       {aba === 'perfil' && (
@@ -170,6 +147,10 @@ function PerfilPanel() {
   const [confirmacaoReset, setConfirmacaoReset] = useState('')
   const [resetando, setResetando] = useState(false)
   const [erroReset, setErroReset] = useState<string | null>(null)
+  // SOX 22/12: conta em inglês confirma digitando RESET (antes precisava digitar a palavra em português)
+  const { locale: localeReset } = useLanguage()
+  const palavraReset = localeReset === 'en' ? 'RESET' : 'RESETAR'
+  const resetConfirmado = confirmacaoReset.trim().toUpperCase() === palavraReset
 
   const carregar = useCallback(async () => {
     setLoading(true)
@@ -319,13 +300,14 @@ function PerfilPanel() {
 
         <div className="mt-4 space-y-2">
           <Label htmlFor="confirmacaoReset">
-            Digite <span className="font-semibold text-red-700">RESETAR</span> para confirmar
+            Digite <span data-no-translate className="font-semibold text-red-700">{palavraReset}</span> para confirmar
           </Label>
           <Input
             id="confirmacaoReset"
             value={confirmacaoReset}
             onChange={(e) => setConfirmacaoReset(e.target.value)}
-            placeholder="RESETAR"
+            placeholder={palavraReset}
+            data-no-translate
             disabled={resetando}
           />
         </div>
@@ -334,7 +316,7 @@ function PerfilPanel() {
           type="button"
           variant="danger"
           className="w-full mt-4"
-          disabled={resetando || confirmacaoReset !== 'RESETAR'}
+          disabled={resetando || !resetConfirmado}
           onClick={async () => {
             const ok = confirm(
               'Tem certeza? Isso vai apagar transações, carteiras, categorias, metas e contas recorrentes deste usuário. Essa ação não pode ser desfeita.'
@@ -347,7 +329,7 @@ function PerfilPanel() {
               const res = await fetch('/api/conta/resetar', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ confirmacao: confirmacaoReset }),
+                body: JSON.stringify({ confirmacao: confirmacaoReset.trim().toUpperCase() }),
               })
               const data = await res.json().catch(() => ({}))
               if (!res.ok) {

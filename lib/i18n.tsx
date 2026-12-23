@@ -430,6 +430,9 @@ export function LanguageProvider({
       attributes: true,
       attributeFilter: ['placeholder', 'title', 'aria-label', 'alt', 'value', 'label'],
     })
+    // SOX 22/12: o Next às vezes escreve o <title> depois do corpo (telas que carregam em partes).
+    // Vigiar o <head> também, senão o título da aba fica em português na conta em inglês.
+    observer.observe(document.head, { childList: true, subtree: true, characterData: true })
 
     return () => observer.disconnect()
   }, [activeLocale, pathname])

@@ -3,6 +3,7 @@ import { Inter } from 'next/font/google'
 import './globals.css'
 import { LanguageProvider } from '@/lib/i18n'
 import { TourProvider } from '@/components/onboarding/tour-provider'
+import { TemaSync } from '@/components/tema-sync'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -65,10 +66,22 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${inter.variable} antialiased`}
     >
+      <head>
+        {/* SOX 22/12: aplica o tema salvo antes de desenhar a tela. Antes o escuro só ligava
+            com Configurações > Aparência aberta, e ao reabrir o app voltava para o claro.
+            A página inicial (/) fica sempre clara. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(location.pathname!=='/'&&localStorage.getItem('theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}",
+          }}
+        />
+      </head>
       <body
         suppressHydrationWarning
         className="min-h-screen font-sans bg-zinc-50 text-zinc-900"
       >
+        <TemaSync />
         <LanguageProvider>
           <TourProvider>{children}</TourProvider>
         </LanguageProvider>

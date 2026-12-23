@@ -1,6 +1,11 @@
+'use client'
+
 import Link from 'next/link'
+import { useLanguage } from '@/lib/i18n'
+import { linkSuporteWhatsApp } from '@/components/whatsapp-button'
 
 export function AppFooter() {
+  const { locale } = useLanguage()
   return (
     <footer className="border-t border-zinc-100 mt-12 pt-6 pb-4">
       <div className="max-w-4xl mx-auto text-center">
@@ -13,8 +18,12 @@ export function AppFooter() {
             Privacidade
           </Link>
           <span>·</span>
+          <Link href="/reembolso" className="hover:text-zinc-900 transition">
+            Reembolso
+          </Link>
+          <span>·</span>
           <a
-            href="https://wa.me/5511992233306?text=Ol%C3%A1!%20Estou%20usando%20o%20Daily%20Profit%20e%20preciso%20de%20ajuda."
+            href={linkSuporteWhatsApp(locale)}
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-zinc-900 transition"

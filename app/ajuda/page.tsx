@@ -3,6 +3,9 @@ import { connection } from 'next/server'
 import { getLocale } from '@/lib/i18n-server'
 import { ARTIGOS_AJUDA, type IdiomaAjuda } from '@/lib/ajuda-conteudo'
 
+// SOX 22/12: título da aba por tela (vira "Ajuda | Daily Profit"; o tradutor do app passa para inglês)
+export const metadata = { title: 'Ajuda' }
+
 export default function AjudaPage() {
   return (
     <Suspense

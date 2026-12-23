@@ -1,19 +1,11 @@
 'use client'
 
-import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
+import { useTema, type Tema } from '@/lib/tema'
 
-type Theme = 'light' | 'dark'
+type Theme = Tema
 
-function applyTheme(theme: Theme) {
-  if (typeof window === 'undefined') return
-  const root = window.document.documentElement
-  root.classList.remove('light', 'dark')
-  root.classList.add(theme)
-  localStorage.setItem('theme', theme)
-  localStorage.setItem('theme-escolhido', '1')
-}
-
+// SOX 22/12: o estado do tema agora vem de lib/tema.ts (compartilhado com o botão do menu).
 export function ThemeToggle({
   compact = false,
   locale,
@@ -21,23 +13,12 @@ export function ThemeToggle({
   compact?: boolean
   locale?: 'pt-BR' | 'en'
 }) {
-  const [theme, setTheme] = useState<Theme>('light')
+  const [theme, setTema] = useTema()
   const pathname = usePathname()
   const forceEnglish = locale ? locale === 'en' : pathname === '/'
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    const root = window.document.documentElement
-    const saved = localStorage.getItem('theme') as Theme | null
-    const initial: Theme = saved === 'dark' || saved === 'light' ? saved : 'light'
-    setTheme(initial)
-    root.classList.remove('light', 'dark')
-    root.classList.add(initial)
-  }, [])
-
   const choose = (t: Theme) => {
-    setTheme(t)
-    applyTheme(t)
+    setTema(t)
   }
 
   if (compact) {

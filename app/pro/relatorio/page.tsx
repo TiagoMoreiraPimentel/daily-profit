@@ -8,6 +8,9 @@ import { hojeBR, sanitizePeriodo } from '@/lib/periodo'
 import { getLocalidade } from '@/lib/i18n-server'
 import { RelatorioContent } from './content'
 
+// SOX 22/12: título da aba por tela (vira "Relatório | Daily Profit"; o tradutor do app passa para inglês)
+export const metadata = { title: 'Relatório' }
+
 type SearchParams = Promise<{ inicio?: string; fim?: string }>
 
 export default function RelatorioPage({ searchParams }: { searchParams: SearchParams }) {

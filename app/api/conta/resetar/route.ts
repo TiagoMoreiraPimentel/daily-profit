@@ -15,7 +15,9 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => null)
     const confirmacao = (body as { confirmacao?: string } | null)?.confirmacao
 
-    if (confirmacao !== 'RESETAR') {
+    // SOX 22/12: aceita RESET para conta em inglês
+    const conf = (confirmacao ?? '').trim().toUpperCase()
+    if (conf !== 'RESETAR' && conf !== 'RESET') {
       return NextResponse.json(
         { error: 'Confirmação inválida. Digite RESETAR para continuar.' },
         { status: 400 }

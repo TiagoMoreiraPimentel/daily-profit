@@ -2,13 +2,11 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
-import { ThemeToggle } from '@/components/theme-toggle'
 import { getLandingCopy } from '@/components/landing-copy'
 import type { Localidade } from '@/lib/localidade'
 
 export function LandingNav({ logado, localidade }: { logado: boolean; localidade: Localidade }) {
   const c = getLandingCopy(localidade)
-  const locale = localidade === 'EUA' ? 'en' : 'pt-BR'
   const [menuOpen, setMenuOpen] = useState(false)
   const navRef = useRef<HTMLElement | null>(null)
   const close = () => setMenuOpen(false)
@@ -78,10 +76,6 @@ export function LandingNav({ logado, localidade }: { logado: boolean; localidade
       <Link className="link-celular" href={logado ? '/dashboard' : '/login'}>
         {logado ? c.nav.painel : c.nav.entrar}
       </Link>
-
-      <div className="nav-preferences" aria-label={c.nav.preferencias}>
-        <ThemeToggle compact locale={locale} />
-      </div>
 
       <button
         type="button"

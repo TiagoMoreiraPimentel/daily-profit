@@ -23,7 +23,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: 'Tenant não encontrado' }, { status: 404 })
     }
 
-    const { nome_negocio, tipo, idioma, fuso, reserva_pct, mei_atividade, imposto_pago } = await request.json() as {
+    const { nome_negocio, tipo, idioma, fuso, reserva_pct, mei_atividade, imposto_pago, acesso } = await request.json() as {
       nome_negocio?: string
       tipo?: string
       idioma?: string
@@ -31,6 +31,7 @@ export async function PATCH(request: Request) {
       reserva_pct?: number
       mei_atividade?: string
       imposto_pago?: { chave?: string; pago?: boolean }
+      acesso?: boolean
     }
 
     if (nome_negocio !== undefined && !nome_negocio?.trim()) {
@@ -83,6 +84,10 @@ export async function PATCH(request: Request) {
       // Guarda só os 12 mais recentes para não inchar o perfil.
       metadata.impostos_pagos = Object.fromEntries(Object.entries(novos).sort().slice(-12))
     }
+
+    // SOX 22/12: último acesso ao app (o app manda uma vez por dia). O login do Supabase só registra
+    // quando a pessoa digita a senha, e no celular ela fica logada por semanas.
+    if (acesso === true) metadata.ultimo_acesso = new Date().toISOString()
 
     if (Object.keys(metadata).length > 0) {
       const { error } = await supabase.auth.updateUser({ data: metadata })

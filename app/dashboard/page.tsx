@@ -25,6 +25,9 @@ import { carregarOnboarding } from '@/lib/onboarding'
 import { WhatsAppButton } from '@/components/whatsapp-button'
 import { AppFooter } from '@/components/app-footer'
 
+// SOX 22/12: título da aba por tela (vira "Início | Daily Profit"; o tradutor do app passa para inglês)
+export const metadata = { title: 'Início' }
+
 async function DashboardContent({
   searchParams,
 }: {

@@ -6,6 +6,9 @@ import { getStatusPlano } from '@/lib/plano'
 import { ProBloqueio } from '@/components/pro-bloqueio'
 import { PrevisaoContent } from './content'
 
+// SOX 22/12: título da aba por tela (vira "Previsão | Daily Profit"; o tradutor do app passa para inglês)
+export const metadata = { title: 'Previsão' }
+
 type SearchParams = Promise<{ mes?: string }>
 
 export default function PrevisaoPage({ searchParams }: { searchParams: SearchParams }) {

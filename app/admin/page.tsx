@@ -5,6 +5,9 @@ import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { getAdminInfo } from '@/lib/admin'
 import { AdminContent } from './content'
 
+// SOX 22/12: título da aba por tela (vira "Admin | Daily Profit"; o tradutor do app passa para inglês)
+export const metadata = { title: 'Admin' }
+
 export default function AdminPage() {
   return (
     <Suspense fallback={<AdminSkeleton />}>
@@ -44,24 +47,40 @@ async function AdminWrapper() {
   // Localidade fica em auth.users.user_metadata, não na tabela pública users.
   const { data: authUsers } = await supabaseAdmin.auth.admin.listUsers({ perPage: 1000 })
   const localidadePorEmail: Record<string, 'BR' | 'EUA'> = {}
+  // SOX 22/12: último acesso = o mais recente entre o login e a abertura do app (gravada uma vez por dia).
+  const ultimoAcessoPorEmail: Record<string, string | null> = {}
   authUsers?.users?.forEach((u) => {
     if (!u.email) return
     const local = u.user_metadata?.localidade
     localidadePorEmail[u.email.toLowerCase()] = local === 'EUA' ? 'EUA' : 'BR'
+    const datas = [u.user_metadata?.ultimo_acesso, u.last_sign_in_at].filter(
+      (d): d is string => typeof d === 'string' && !Number.isNaN(Date.parse(d))
+    )
+    ultimoAcessoPorEmail[u.email.toLowerCase()] = datas.length
+      ? datas.reduce((a, b) => (Date.parse(a) >= Date.parse(b) ? a : b))
+      : null
   })
-
-  const { data: transacoes } = await supabaseAdmin
-    .from('transactions')
-    .select('tenant_id')
 
   const { data: assinaturas } = await supabaseAdmin
     .from('subscriptions')
     .select('tenant_id, status, proxima_cobranca, ultimo_pagamento')
 
+  // SOX 22/12: contagem por tenant direto no banco. Antes lia todos os lançamentos de uma vez e o
+  // Supabase devolve no máximo 1.000 linhas, então a coluna "Trans." ficava errada com o uso real.
   const contagemPorTenant: Record<string, number> = {}
-  transacoes?.forEach((t) => {
-    contagemPorTenant[t.tenant_id] = (contagemPorTenant[t.tenant_id] ?? 0) + 1
-  })
+  const ultimoLancamentoPorTenant: Record<string, string | null> = {}
+  await Promise.all(
+    (tenants ?? []).map(async (t) => {
+      const { data, count } = await supabaseAdmin
+        .from('transactions')
+        .select('criado_em', { count: 'exact' })
+        .eq('tenant_id', t.id)
+        .order('criado_em', { ascending: false })
+        .limit(1)
+      contagemPorTenant[t.id] = count ?? 0
+      ultimoLancamentoPorTenant[t.id] = data?.[0]?.criado_em ?? null
+    })
+  )
 
   const usuariosPorTenant: Record<string, { nome: string; email: string }> = {}
   users?.forEach((u) => {
@@ -91,6 +110,9 @@ async function AdminWrapper() {
     localidade:
       localidadePorEmail[(usuariosPorTenant[t.id]?.email ?? '').toLowerCase()] ?? 'BR',
     totalTransacoes: contagemPorTenant[t.id] ?? 0,
+    ultimoLancamento: ultimoLancamentoPorTenant[t.id] ?? null,
+    ultimoAcesso:
+      ultimoAcessoPorEmail[(usuariosPorTenant[t.id]?.email ?? '').toLowerCase()] ?? null,
     assinatura: assinaturasPorTenant[t.id] ?? null,
   }))
 

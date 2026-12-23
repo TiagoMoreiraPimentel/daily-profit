@@ -14,6 +14,8 @@ type Tenant = {
   dono: { nome: string; email: string }
   localidade: 'BR' | 'EUA'
   totalTransacoes: number
+  ultimoLancamento: string | null
+  ultimoAcesso: string | null
   assinatura: {
     status: string
     proxima_cobranca: string | null
@@ -24,6 +26,25 @@ type Tenant = {
 function formatarData(dataISO: string | null, localidade: Localidade = 'BR') {
   if (!dataISO) return '—'
   return formatDateOnlyLocalidade(dataISO.slice(0, 10), localidade)
+}
+
+// SOX 22/12: quantos dias desde o último acesso, com cor (verde até 2 dias, amarelo até 7, vermelho depois).
+function diasDesde(dataISO: string | null) {
+  if (!dataISO) return null
+  const quando = new Date(dataISO)
+  if (Number.isNaN(quando.getTime())) return null
+  // Conta por dia do calendário (no fuso de quem olha o painel), não por blocos de 24 horas.
+  const inicioDoDia = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  return Math.max(0, Math.round((inicioDoDia(new Date()) - inicioDoDia(quando)) / 86400000))
+}
+
+function situacaoAcesso(dataISO: string | null) {
+  const dias = diasDesde(dataISO)
+  if (dias === null) return { label: 'Nunca', cor: 'text-zinc-400', ponto: 'bg-zinc-300' }
+  const label = dias === 0 ? 'Hoje' : dias === 1 ? 'Ontem' : `Há ${dias} dias`
+  if (dias <= 2) return { label, cor: 'text-emerald-700', ponto: 'bg-emerald-500' }
+  if (dias <= 7) return { label, cor: 'text-amber-700', ponto: 'bg-amber-500' }
+  return { label, cor: 'text-red-600', ponto: 'bg-red-500' }
 }
 
 function corDoPlano(plano: string) {
@@ -175,6 +196,10 @@ export function AdminContent({
 
   const totalPro = tenants.filter((t) => t.plano === 'pro').length
   const totalFree = tenants.filter((t) => t.plano === 'free').length
+  const ativos7d = tenants.filter((t) => {
+    const d = diasDesde(t.ultimoAcesso)
+    return d !== null && d <= 7
+  }).length
 
   return (
     <div className="max-w-7xl mx-auto p-4 md:p-8 pb-24 md:pb-8">
@@ -199,6 +224,12 @@ export function AdminContent({
             <p className="text-xs text-zinc-500">Pro</p>
             <p className="text-2xl font-bold text-emerald-600 tracking-tight">
               {totalPro}
+            </p>
+          </div>
+          <div className="text-right">
+            <p className="text-xs text-zinc-500">Ativos em 7 dias</p>
+            <p className="text-2xl font-bold text-zinc-900 tracking-tight">
+              {ativos7d}
             </p>
           </div>
           <div className="text-right">
@@ -234,6 +265,7 @@ export function AdminContent({
                 <th className="text-left px-4 py-3 font-medium text-zinc-700">Vencimento</th>
                 <th className="text-left px-4 py-3 font-medium text-zinc-700">Status</th>
                 <th className="text-left px-4 py-3 font-medium text-zinc-700">Últ. pgto</th>
+                <th className="text-left px-4 py-3 font-medium text-zinc-700">Últ. acesso</th>
                 <th className="text-left px-4 py-3 font-medium text-zinc-700">Trans.</th>
                 <th className="text-right px-4 py-3 font-medium text-zinc-700">Ações</th>
               </tr>
@@ -241,7 +273,7 @@ export function AdminContent({
             <tbody className="divide-y divide-zinc-100">
               {filtrados.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="text-center py-8 text-zinc-500">
+                  <td colSpan={10} className="text-center py-8 text-zinc-500">
                     Nenhum tenant encontrado.
                   </td>
                 </tr>
@@ -337,7 +369,28 @@ export function AdminContent({
                       <td className="px-4 py-3 text-zinc-700 text-xs whitespace-nowrap">
                         {formatarData(t.assinatura?.ultimo_pagamento ?? null, t.localidade)}
                       </td>
-                      <td className="px-4 py-3 text-zinc-700">{t.totalTransacoes}</td>
+                      <td className="px-4 py-3 text-xs whitespace-nowrap">
+                        {(() => {
+                          const acesso = situacaoAcesso(t.ultimoAcesso)
+                          return (
+                            <div title={t.ultimoAcesso ?? ''}>
+                              <p className={`flex items-center gap-1.5 font-medium ${acesso.cor}`}>
+                                <span className={`w-2 h-2 rounded-full ${acesso.ponto}`} />
+                                {acesso.label}
+                              </p>
+                              <p className="text-zinc-500 mt-0.5">
+                                {formatarData(t.ultimoAcesso, t.localidade)}
+                              </p>
+                            </div>
+                          )
+                        })()}
+                      </td>
+                      <td className="px-4 py-3 text-xs whitespace-nowrap">
+                        <p className="text-sm text-zinc-700">{t.totalTransacoes}</p>
+                        <p className="text-zinc-500 mt-0.5">
+                          últ. {formatarData(t.ultimoLancamento, t.localidade)}
+                        </p>
+                      </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1">
                           <select
