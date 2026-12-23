@@ -31,6 +31,12 @@ const PASSOS: TourPasso[] = [
     rota: '/dashboard',
   },
   {
+    alvo: '[data-tour="lancamentos-filtros"]',
+    titulo: 'Todos os lançamentos',
+    texto: 'Ache qualquer lançamento por texto, período, tipo, natureza, carteira ou categoria, e exporte o filtro em CSV.',
+    rota: '/lancamentos',
+  },
+  {
     alvo: '[data-tour="recorrentes-form"]',
     titulo: 'Automatize o que repete',
     texto: 'Cadastre aluguel, assinaturas e parcelamentos; o app controla vencimentos e baixas.',
@@ -57,7 +63,19 @@ const PASSOS: TourPasso[] = [
   {
     alvo: '[data-tour="configuracoes-abas"]',
     titulo: 'Ajuste tudo aqui',
-    texto: 'Perfil, categorias, carteiras, tema e idioma.',
+    texto: 'Perfil, categorias, carteiras, cartões, tema e idioma.',
+    rota: '/configuracoes',
+  },
+  {
+    alvo: '[data-tour="aba-carteiras"]',
+    titulo: 'Carteiras e transferências',
+    texto: 'Crie contas e bancos e transfira dinheiro entre carteiras sem virar receita ou despesa.',
+    rota: '/configuracoes',
+  },
+  {
+    alvo: '[data-tour="aba-cartoes"]',
+    titulo: 'Cartões de crédito',
+    texto: 'Cadastre seus cartões para acompanhar fatura, limite e vencimento.',
     rota: '/configuracoes',
   },
   {

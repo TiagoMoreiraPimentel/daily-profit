@@ -7,7 +7,6 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { ThemeToggle } from '@/components/theme-toggle'
 import { LanguageToggle } from '@/components/language-toggle'
 import { formatMoneyLocalidade, useLanguage } from '@/lib/i18n'
 import { parseOfxAmountEUA } from '@/lib/ofx'
@@ -79,6 +78,7 @@ export function ConfiguracoesContent({ abaInicial }: { abaInicial?: string }) {
             key={id}
             type="button"
             onClick={() => setAba(id)}
+            data-tour={id === 'carteiras' ? 'aba-carteiras' : id === 'cartoes' ? 'aba-cartoes' : undefined}
             aria-current={aba === id ? 'page' : undefined}
             className={`rounded-xl border px-2 py-2.5 text-xs font-medium transition-colors whitespace-nowrap md:rounded-none md:border-0 md:border-b-2 md:px-4 md:py-2 md:text-sm ${
               aba === id
@@ -116,17 +116,10 @@ function AparenciaPanel() {
         Aparência
       </h2>
       <p className="text-sm text-zinc-500 mb-6">
-        Escolha tema claro/escuro, idioma, moeda e formato de data.
+        Escolha o idioma. O tema claro/escuro fica no menu lateral (ou no painel “Mais” no celular).
       </p>
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-6 md:flex-row md:items-start">
-          <div className="flex-1">
-            <ThemeToggle />
-          </div>
-          <div className="flex-1">
-            <LanguageToggle />
-          </div>
-        </div>
+      <div className="max-w-sm">
+        <LanguageToggle />
       </div>
     </div>
   )

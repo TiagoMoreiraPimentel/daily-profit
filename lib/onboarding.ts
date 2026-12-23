@@ -21,7 +21,7 @@ export async function carregarOnboarding(
   tenantId: string,
   userId: string
 ): Promise<OnboardingDados> {
-  const [perfilRes, transacoesRes, carteirasRes, categoriasRes, padraoRes, metasRes, recorrentesRes] =
+  const [perfilRes, transacoesRes, carteirasRes, categoriasRes, padraoRes, metasRes, recorrentesRes, transferenciasRes, cartoesRes] =
     await Promise.all([
       supabase
         .from('users')
@@ -44,6 +44,14 @@ export async function carregarOnboarding(
         .eq('tenant_id', tenantId),
       supabase
         .from('recurring')
+        .select('*', { count: 'exact', head: true })
+        .eq('tenant_id', tenantId),
+      supabase
+        .from('transferencias')
+        .select('*', { count: 'exact', head: true })
+        .eq('tenant_id', tenantId),
+      supabase
+        .from('cartoes')
         .select('*', { count: 'exact', head: true })
         .eq('tenant_id', tenantId),
     ])
@@ -80,6 +88,22 @@ export async function carregarOnboarding(
       href: '/configuracoes?aba=carteiras',
       cta: 'Criar carteira',
       concluido: (carteirasRes.count ?? 0) > 0,
+    },
+    {
+      id: 'transferencia',
+      titulo: 'Faça uma transferência entre carteiras',
+      descricao: 'Mova dinheiro entre suas contas sem contar como receita ou despesa.',
+      href: '/dashboard',
+      cta: 'Transferir',
+      concluido: (transferenciasRes.count ?? 0) > 0,
+    },
+    {
+      id: 'cartao',
+      titulo: 'Cadastre um cartão de crédito',
+      descricao: 'Acompanhe fatura, limite e vencimento em um lugar só.',
+      href: '/configuracoes?aba=cartoes',
+      cta: 'Criar cartão',
+      concluido: (cartoesRes.count ?? 0) > 0,
     },
     {
       id: 'categoria',

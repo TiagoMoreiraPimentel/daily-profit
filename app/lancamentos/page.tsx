@@ -104,7 +104,7 @@ async function Conteudo({ searchParams }: { searchParams: SearchParams }) {
         </a>
       </div>
 
-      <form method="get" className="bg-white border border-zinc-200 rounded-xl p-4 mb-5 grid grid-cols-2 md:grid-cols-4 gap-3">
+      <form method="get" data-tour="lancamentos-filtros" className="bg-white border border-zinc-200 rounded-xl p-4 mb-5 grid grid-cols-2 md:grid-cols-4 gap-3">
         <input name="q" defaultValue={filtro.q} placeholder="Buscar descrição ou categoria" className={`${campo} col-span-2`} />
         <input type="date" name="de" defaultValue={filtro.de} aria-label="De" className={campo} />
         <input type="date" name="ate" defaultValue={filtro.ate} aria-label="Até" className={campo} />

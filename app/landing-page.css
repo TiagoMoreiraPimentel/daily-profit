@@ -288,7 +288,22 @@
   .landing-page .menu-label { line-height: 1; }
   /* SOX 19/12: sem botão "Menu" no celular; fica o logo, "Entrar" e o tema */
   .landing-page .menu-toggle { display: none; }
-  .landing-page .link-celular { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0.45rem 0.85rem; border: 1.5px solid var(--linha); border-radius: 999px; background: var(--superficie); color: var(--tinta); font: 600 0.85rem var(--f-texto); text-decoration: none; }
+  .landing-page .link-celular {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.35rem;
+    padding: 0.5rem 1rem;
+    border: 1.5px solid var(--verde);
+    border-radius: 999px;
+    background: var(--superficie);
+    color: var(--verde-escuro);
+    font: 700 0.88rem var(--f-texto);
+    text-decoration: none;
+    transition: background 0.15s ease, transform 0.15s ease;
+  }
+  .landing-page .link-celular svg { width: 15px; height: 15px; }
+  .landing-page .link-celular:hover { background: var(--verde-claro); transform: translateY(-1px); }
   .landing-page .menu-aberto .menu-icon span:nth-child(1) { transform: translateY(4.5px) rotate(45deg); }
   .landing-page .menu-aberto .menu-icon span:nth-child(2) { opacity: 0; }
   .landing-page .menu-aberto .menu-icon span:nth-child(3) { transform: translateY(-4.5px) rotate(-45deg); }

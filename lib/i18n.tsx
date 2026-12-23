@@ -454,6 +454,7 @@ export function LanguageProvider({
       } catch {
         // noop
       }
+      window.dispatchEvent(new Event('dp:idioma'))
       document.cookie = `${LOCALE_COOKIE}=${normalized}; path=/; max-age=31536000; SameSite=Lax`
 
       if (precisaPerfil) {

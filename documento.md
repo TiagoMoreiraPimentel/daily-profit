@@ -368,7 +368,7 @@ Resultado:
 - `/termos` e `/privacidade`: páginas públicas em português, ainda em construção.
 
 ### 6.10 Configurações (`/configuracoes`)
-Abas: **Perfil**, **Categorias**, **Carteiras**, **Aparência**.
+Abas: **Perfil**, **Categorias**, **Carteiras**, **Cartões**, **Aparência** (no celular, grade de 3 colunas). O tema claro/escuro fica no menu lateral/painel “Mais”; Aparência cuida do idioma.
 - Perfil: nome do negócio + tipo; e-mail somente leitura.
 - Zona de perigo: redefinir app (digitando `RESETAR`) apaga transações, recorrências, metas, carteiras e categorias; recria as categorias padrão no idioma da localidade. Conta/login/plano são mantidos.
 
@@ -383,8 +383,8 @@ Abas: **Perfil**, **Categorias**, **Carteiras**, **Aparência**.
 
 ### 6.12 Onboarding e ajuda
 - **Boas-vindas:** modal no primeiro acesso ao dashboard, com opções “Fazer tour rápido” ou “Começar sozinho” (marcado em `users.welcome_visto_em`).
-- **Checklist de primeiros passos:** card no dashboard com 6 passos que se completam pelos dados reais (transação, carteira, categoria personalizada, aparência/idioma, meta, recorrente), barra de progresso e “Dispensar” (`users.onboarding_dispensado_em`).
-- **Tour spotlight:** 10 passos cobrindo dashboard (menu, lançamento, próximos, histórico), recorrentes, previsão, relatório, metas, configurações e ajuda. Vive no `TourProvider` do layout raiz (persiste entre navegações); concluído em `users.tour_concluido_em`.
+- **Checklist de primeiros passos:** card no dashboard com 8 passos que se completam pelos dados reais (transação, carteira, transferência, cartão, categoria personalizada, aparência/idioma, meta, recorrente), barra de progresso e “Dispensar” (`users.onboarding_dispensado_em`). Tema/idioma completam na hora, sem recarregar.
+- **Tour spotlight:** 13 passos cobrindo dashboard (menu, lançamento, próximos, histórico), lançamentos, recorrentes, previsão, relatório, metas, configurações (abas, carteiras/transferências, cartões) e ajuda. Vive no `TourProvider` do layout raiz (persiste entre navegações); concluído em `users.tour_concluido_em` e volta ao dashboard no fim.
 - **Empty states com CTA e link de ajuda** nas telas de transações, recorrências, metas, categorias e carteiras (`components/empty-state.tsx`).
 - **Ajuda contextual:** botão `?` flutuante em todas as telas autenticadas abre um drawer com o guia da tela atual; `/ajuda` reúne todos os guias. Conteúdo bilíngue em `lib/ajuda-conteudo.ts`.
 - Estado do onboarding é salvo pela rota `/api/onboarding`.
@@ -772,8 +772,7 @@ Ver seção 7.6.
 ### Fase 21 — Onboarding e ajuda
 - [x] Modal de boas-vindas no primeiro acesso
 - [x] Checklist de primeiros passos derivado dos dados
-- [x] Tour spotlight de 4 passos
-- [x] Empty states com CTA e link de ajuda
+- [x] Tour spotlight de 13 passos (todas as telas principais)- [x] Empty states com CTA e link de ajuda
 - [x] Drawer de ajuda contextual + central `/ajuda` (PT/EN)
 - [x] Flags de onboarding em `users` via `/api/onboarding`
 
@@ -975,3 +974,4 @@ npm start
 | 11/12/2026 | Recorrentes com status de vencimento, resumo de atrasos e baixa contextual (`recurring.proximo_vencimento`) |
 | 11/12/2026 | Dashboard “Próximos lançamentos” com bloco Em atraso e vencimentos corretos (mensal/parcelado/único) |
 | 23/12/2026 | Usuário logado que abre a raiz / vai direto para /dashboard (PWA já usa start_url /dashboard) |
+| 23/12/2026 | Tema único no menu (removido de Configurações), checklist atualiza na hora e missões/tour ganham transferências, cartões e a tela de lançamentos |

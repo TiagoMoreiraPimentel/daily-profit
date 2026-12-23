@@ -24,8 +24,9 @@ export function OnboardingDashboard({ dados }: { dados: OnboardingDados }) {
   const [aparenciaFeita, setAparenciaFeita] = useState(false)
 
   // Tema e idioma escolhidos ficam no navegador (localStorage), então só o client vê.
+  // Escuta as trocas para o passo completar na hora, sem recarregar.
   useEffect(() => {
-    const id = window.setTimeout(() => {
+    const atualizar = () => {
       try {
         const tema = !!localStorage.getItem('theme-escolhido')
         const idioma = !!localStorage.getItem('language-escolhido')
@@ -33,8 +34,17 @@ export function OnboardingDashboard({ dados }: { dados: OnboardingDados }) {
       } catch {
         // noop
       }
-    }, 0)
-    return () => window.clearTimeout(id)
+    }
+    const id = window.setTimeout(atualizar, 0)
+    window.addEventListener('dp:tema', atualizar)
+    window.addEventListener('dp:idioma', atualizar)
+    window.addEventListener('storage', atualizar)
+    return () => {
+      window.clearTimeout(id)
+      window.removeEventListener('dp:tema', atualizar)
+      window.removeEventListener('dp:idioma', atualizar)
+      window.removeEventListener('storage', atualizar)
+    }
   }, [])
 
   const passos = dados.passos.map((p) =>
