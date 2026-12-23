@@ -974,3 +974,4 @@ npm start
 | 10/12/2026 | Auth (login, cadastro, recuperação, nova senha) segue a localidade detectada; seletor de região removido do cadastro; localidade removida das Configurações |
 | 11/12/2026 | Recorrentes com status de vencimento, resumo de atrasos e baixa contextual (`recurring.proximo_vencimento`) |
 | 11/12/2026 | Dashboard “Próximos lançamentos” com bloco Em atraso e vencimentos corretos (mensal/parcelado/único) |
+| 23/12/2026 | Usuário logado que abre a raiz / vai direto para /dashboard (PWA já usa start_url /dashboard) |
