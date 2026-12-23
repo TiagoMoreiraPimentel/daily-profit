@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   keywords: ['controle financeiro autônomo', 'app lucro diário', 'controle financeiro MEI', 'app para autônomo'],
   authors: [{ name: 'Daily Profit' }],
   // App instalável: ícone e modo tela cheia no iPhone ("Adicionar à Tela de Início").
-  icons: { apple: '/apple-touch-icon.png' },
+  icons: { icon: '/icon.svg', apple: '/apple-touch-icon.png' },
   appleWebApp: { capable: true, title: 'Daily Profit', statusBarStyle: 'default' },
   alternates: {
     canonical: '/',

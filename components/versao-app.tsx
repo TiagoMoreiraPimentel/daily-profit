@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { ULTIMA_VERSAO } from '@/lib/novidades'
-import { VERSAO_COMPLETA } from '@/lib/versao'
+import { VERSAO, VERSAO_COMPLETA } from '@/lib/versao'
 
 export function VersaoApp({ comLink = true }: { comLink?: boolean }) {
   const [temNovidade, setTemNovidade] = useState(false)
@@ -21,7 +21,7 @@ export function VersaoApp({ comLink = true }: { comLink?: boolean }) {
 
   const conteudo = (
     <>
-      <span>{VERSAO_COMPLETA}</span>
+      <span>v{VERSAO}</span>
       {temNovidade && (
         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
       )}
@@ -36,7 +36,7 @@ export function VersaoApp({ comLink = true }: { comLink?: boolean }) {
     <Link
       href="/novidades"
       className={`${classes} hover:text-zinc-700 transition-colors`}
-      title={temNovidade ? 'Novidades' : 'Versão do app'}
+      title={temNovidade ? 'Novidades' : VERSAO_COMPLETA}
     >
       {conteudo}
     </Link>

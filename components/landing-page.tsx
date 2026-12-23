@@ -3,6 +3,7 @@ import { LandingNav } from '@/components/landing-nav'
 import { getLandingCopy } from '@/components/landing-copy'
 import { formatMoneyLocalidade, type Localidade } from '@/lib/localidade'
 import { PRECO_PRO_MENSAL } from '@/lib/precos'
+import { LogoIcone } from '@/components/logo'
 
 // Preço anual exibido apenas na landing; o fluxo de cobrança do app é mensal via WhatsApp.
 const PRECO_ANUAL = 97.9
@@ -50,22 +51,10 @@ export function LandingPage({ logado, localidade }: { logado: boolean; localidad
       <header className="topo">
         <div className="wrap">
           <Link className="marca" href="#inicio">
-            <span className="marca-icone" aria-hidden="true">
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M4 17l5-5 4 4 7-8" />
-                <path d="M15 8h5v5" />
-              </svg>
+            <LogoIcone tamanho={30} className="shrink-0" />
+            <span>
+              Daily <span className="text-emerald-600">Profit</span>
             </span>
-            Daily Profit
           </Link>
           <LandingNav logado={logado} localidade={localidade} />
         </div>

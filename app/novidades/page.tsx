@@ -3,7 +3,7 @@ import { connection } from 'next/server'
 import { getLocale, getLocalidade } from '@/lib/i18n-server'
 import { formatDateOnlyLocalidade } from '@/lib/localidade'
 import { NOVIDADES, ULTIMA_VERSAO, type IdiomaNovidade } from '@/lib/novidades'
-import { VERSAO } from '@/lib/versao'
+import { VERSAO_COMPLETA } from '@/lib/versao'
 import { MarcarVersaoVista } from './marcar-versao-vista'
 
 export default function NovidadesPage() {
@@ -26,8 +26,8 @@ async function NovidadesContent() {
   const idioma: IdiomaNovidade = locale === 'en' ? 'en' : 'pt-BR'
   const subtitulo =
     idioma === 'en'
-      ? `What changed in Daily Profit. You are on version v${VERSAO}.`
-      : `O que mudou no Daily Profit. Você está na versão v${VERSAO}.`
+      ? `What changed in Daily Profit. You are on version ${VERSAO_COMPLETA}.`
+      : `O que mudou no Daily Profit. Você está na versão ${VERSAO_COMPLETA}.`
 
   return (
     <div className="max-w-3xl mx-auto p-4 md:p-8 pb-24 md:pb-8">

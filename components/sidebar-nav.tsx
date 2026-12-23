@@ -9,6 +9,7 @@ import { Icone, type NomeIcone } from '@/components/icones-app'
 import { linkSuporteWhatsApp } from '@/components/whatsapp-button'
 import { useLanguage } from '@/lib/i18n'
 import { useTema } from '@/lib/tema'
+import { LogoIcone } from '@/components/logo'
 
 type NavItem = {
   href: string
@@ -145,10 +146,12 @@ export function SidebarNav({
           href="/dashboard"
           className="flex items-center gap-2.5 text-lg font-bold text-zinc-900 tracking-tight"
         >
-          <span className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-sm shadow-sm shadow-emerald-600/30">
-            D
+          <span className="w-8 h-8 flex items-center justify-center shrink-0">
+            <LogoIcone tamanho={32} />
           </span>
-          <span>Daily Profit</span>
+          <span>
+            Daily <span className="text-emerald-600">Profit</span>
+          </span>
         </Link>
       </div>
 
