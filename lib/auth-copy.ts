@@ -54,6 +54,8 @@ export type EsqueciSenhaCopy = {
   sendLink: string
   sending: string
   sent: string
+  erroMuitasTentativas: string
+  erroEnvio: string
   remembered: string
   signIn: string
 }
@@ -70,6 +72,8 @@ export type AtualizarSenhaCopy = {
   erroSenhaCurta: string
   erroNaoCoincide: string
   erroLinkInvalido: string
+  validandoLink: string
+  pedirNovoLink: string
 }
 
 const LOGIN: Record<AuthLocale, LoginCopy> = {
@@ -176,6 +180,8 @@ const ESQUECI_SENHA: Record<AuthLocale, EsqueciSenhaCopy> = {
     sendLink: 'Enviar link',
     sending: 'Enviando...',
     sent: 'Se este e-mail estiver cadastrado, enviamos um link para redefinir sua senha.',
+    erroMuitasTentativas: 'Muitas tentativas de envio. Aguarde alguns minutos e tente de novo.',
+    erroEnvio: 'Não foi possível enviar o e-mail agora. Tente novamente.',
     remembered: 'Lembrou a senha?',
     signIn: 'Entrar',
   },
@@ -186,6 +192,8 @@ const ESQUECI_SENHA: Record<AuthLocale, EsqueciSenhaCopy> = {
     sendLink: 'Send link',
     sending: 'Sending...',
     sent: 'If this email is registered, we sent you a link to reset your password.',
+    erroMuitasTentativas: 'Too many attempts. Please wait a few minutes and try again.',
+    erroEnvio: 'Could not send the email right now. Please try again.',
     remembered: 'Remembered your password?',
     signIn: 'Sign in',
   },
@@ -204,6 +212,8 @@ const ATUALIZAR_SENHA: Record<AuthLocale, AtualizarSenhaCopy> = {
     erroSenhaCurta: 'A senha precisa ter pelo menos 6 caracteres.',
     erroNaoCoincide: 'As senhas não coincidem.',
     erroLinkInvalido: 'Link inválido ou expirado. Peça um novo link de recuperação.',
+    validandoLink: 'Validando o link...',
+    pedirNovoLink: 'Pedir novo link',
   },
   en: {
     title: 'Set a new password',
@@ -217,6 +227,8 @@ const ATUALIZAR_SENHA: Record<AuthLocale, AtualizarSenhaCopy> = {
     erroSenhaCurta: 'Password must be at least 6 characters.',
     erroNaoCoincide: 'Passwords do not match.',
     erroLinkInvalido: 'Invalid or expired link. Please request a new recovery link.',
+    validandoLink: 'Validating the link...',
+    pedirNovoLink: 'Request a new link',
   },
 }
 

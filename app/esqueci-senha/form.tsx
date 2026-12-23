@@ -15,18 +15,26 @@ export function EsqueciSenhaForm({ localidade }: { localidade: Localidade }) {
   const c = getEsqueciSenhaCopy(localidade)
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
-  const [mensagem, setMensagem] = useState<string | null>(null)
+  const [mensagem, setMensagem] = useState<{ texto: string; ok: boolean } | null>(null)
 
   async function handleEnviar(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true)
     setMensagem(null)
 
-    await supabase.auth.resetPasswordForEmail(email, {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/atualizar-senha`,
     })
 
-    setMensagem(c.sent)
+    if (error) {
+      const muitasTentativas = error.status === 429 || /rate limit/i.test(error.message)
+      setMensagem({
+        texto: muitasTentativas ? c.erroMuitasTentativas : c.erroEnvio,
+        ok: false,
+      })
+    } else {
+      setMensagem({ texto: c.sent, ok: true })
+    }
     setLoading(false)
   }
 
@@ -41,8 +49,14 @@ export function EsqueciSenhaForm({ localidade }: { localidade: Localidade }) {
         <form onSubmit={handleEnviar}>
           <CardContent className="space-y-4">
             {mensagem && (
-              <div className="bg-green-50 border border-green-200 text-green-700 text-sm p-3 rounded">
-                {mensagem}
+              <div
+                className={`text-sm p-3 rounded border ${
+                  mensagem.ok
+                    ? 'bg-green-50 border-green-200 text-green-700'
+                    : 'bg-red-50 border-red-200 text-red-700'
+                }`}
+              >
+                {mensagem.texto}
               </div>
             )}
 

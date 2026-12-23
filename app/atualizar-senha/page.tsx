@@ -15,21 +15,28 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
-export default function AtualizarSenhaPage() {
+type SearchParams = Promise<{ code?: string; error?: string; error_code?: string }>
+
+export default function AtualizarSenhaPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-zinc-50 p-4"><p className="text-sm text-zinc-500">Loading...</p></div>}>
-      <AtualizarSenhaContent />
+      <AtualizarSenhaContent searchParams={searchParams} />
     </Suspense>
   )
 }
 
-async function AtualizarSenhaContent() {
+async function AtualizarSenhaContent({ searchParams }: { searchParams: SearchParams }) {
   await connection()
   const localidade = await getLocalidadeDoRequest()
+  const params = (await searchParams) ?? {}
 
   return (
     <div data-page-locale={authLocale(localidade)}>
-      <AtualizarSenhaForm localidade={localidade} />
+      <AtualizarSenhaForm
+        localidade={localidade}
+        codigo={params.code}
+        erroLink={!!params.error || !!params.error_code}
+      />
     </div>
   )
 }
