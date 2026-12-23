@@ -6,7 +6,7 @@ import { getHojeBR } from './date'
  * Acesso dinâmico ao env: o Next inlina `process.env.X` estático no bundle e
  * poderia ficar com o valor antigo depois de trocar o .env.
  */
-const env = (nome: string): string | undefined => process.env[nome]
+const env = (nome: string): string | undefined => process.env[nome]?.trim()
 
 const BASE = env('ASAAS_BASE_URL') || 'https://api-sandbox.asaas.com/v3'
 // O `.env` do Next expande `$`, então guardamos a chave sem o `$` inicial e

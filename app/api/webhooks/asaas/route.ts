@@ -46,9 +46,10 @@ const EVENTOS_ENCERRADOS = [
  */
 export async function POST(request: Request) {
   try {
-    const token = request.headers.get('asaas-access-token') ?? ''
+    const token = (request.headers.get('asaas-access-token') ?? '').trim()
     // Acesso dinâmico: evita o Next inlinar o valor antigo no bundle.
-    const esperado = process.env['ASAAS_WEBHOOK_TOKEN'] ?? ''
+    // trim(): valores colados com quebra de linha (CLI/pipe) não quebram a comparação.
+    const esperado = (process.env['ASAAS_WEBHOOK_TOKEN'] ?? '').trim()
     if (!esperado || token !== esperado) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
