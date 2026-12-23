@@ -47,8 +47,8 @@ export const ARTIGOS_AJUDA: ArtigoAjuda[] = [
       {
         titulo: t('Plano e teste', 'Plan and trial'),
         texto: t(
-          'Você tem 7 dias de teste com tudo liberado. Depois disso é preciso assinar para continuar; a liberação é feita pelo WhatsApp.',
-          'You have a 7-day trial with everything unlocked. After that you need a subscription to continue; activation is handled via WhatsApp.'
+          'Você tem 7 dias de teste com tudo liberado. Depois disso é preciso assinar para continuar; a contratação é feita no app ou pelo suporte.',
+          'You have a 7-day trial with everything unlocked. After that you need a subscription to continue; it can be purchased in the app or through support.'
         ),
       },
     ],

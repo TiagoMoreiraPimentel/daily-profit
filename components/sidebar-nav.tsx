@@ -6,8 +6,6 @@ import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase-browser'
 import { AjudaBotao, abrirAjudaDaTela } from '@/components/ajuda/ajuda-botao'
 import { Icone, type NomeIcone } from '@/components/icones-app'
-import { linkSuporteWhatsApp } from '@/components/whatsapp-button'
-import { useLanguage } from '@/lib/i18n'
 import { useTema } from '@/lib/tema'
 import { LogoIcone } from '@/components/logo'
 
@@ -61,9 +59,38 @@ export function SidebarNav({
   const pathname = usePathname()
   const router = useRouter()
   const supabase = createClient()
-  const { locale } = useLanguage()
   const [loading, setLoading] = useState(false)
   const [menuAberto, setMenuAberto] = useState(false)
+  const [suporteBadge, setSuporteBadge] = useState(0)
+
+  // Notificações do suporte (respondidos para o usuário, aguardando para o super).
+  useEffect(() => {
+    let cancelado = false
+
+    const buscar = () => {
+      fetch('/api/suporte/notificacoes', { credentials: 'same-origin' })
+        .then((r) => (r.ok ? r.json() : { count: 0 }))
+        .then((d) => {
+          if (!cancelado && Number.isFinite(d?.count)) setSuporteBadge(Number(d.count))
+        })
+        .catch(() => {})
+    }
+
+    buscar()
+    const intervalo = window.setInterval(buscar, 60000)
+    const aoVoltar = () => {
+      if (document.visibilityState === 'visible') buscar()
+    }
+    document.addEventListener('visibilitychange', aoVoltar)
+    window.addEventListener('dp:suporte', buscar)
+
+    return () => {
+      cancelado = true
+      window.clearInterval(intervalo)
+      document.removeEventListener('visibilitychange', aoVoltar)
+      window.removeEventListener('dp:suporte', buscar)
+    }
+  }, [pathname])
 
   const itens: NavItem[] = [
     { href: '/dashboard', label: 'Início', icon: 'inicio' },
@@ -73,6 +100,7 @@ export function SidebarNav({
     { href: '/metas', label: 'Metas', icon: 'metas' },
     { href: '/pro/relatorio', label: 'Relatório', icon: 'relatorio' },
     { href: '/ajuda', label: 'Ajuda', icon: 'ajuda' },
+    { href: ehSuper ? '/admin/suporte' : '/suporte', label: 'Suporte', icon: 'suporte' },
     { href: '/configuracoes', label: 'Configurações', icon: 'configuracoes' },
     { href: '/admin', label: 'Admin', icon: 'admin', show: ehSuper },
   ]
@@ -168,6 +196,11 @@ export function SidebarNav({
             >
               <Icone nome={item.icon} className={`w-[18px] h-[18px] ${ativo ? 'text-emerald-600' : 'text-zinc-400'}`} />
               <span>{item.label}</span>
+              {item.icon === 'suporte' && suporteBadge > 0 && (
+                <span className="ml-auto inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-red-500 text-white text-[10px] font-bold">
+                  {suporteBadge}
+                </span>
+              )}
             </Link>
           )
         })}
@@ -221,8 +254,11 @@ export function SidebarNav({
           aria-expanded={menuAberto}
           className={`flex flex-col items-center justify-center gap-1 transition-colors ${painelAtivo || menuAberto ? 'text-emerald-700' : 'text-zinc-500'}`}
         >
-          <span className={`flex items-center justify-center w-12 h-7 rounded-full transition-colors ${painelAtivo || menuAberto ? 'bg-emerald-100' : ''}`}>
+          <span className={`relative flex items-center justify-center w-12 h-7 rounded-full transition-colors ${painelAtivo || menuAberto ? 'bg-emerald-100' : ''}`}>
             <Icone nome="mais" className="w-[22px] h-[22px]" />
+            {suporteBadge > 0 && (
+              <span className="absolute top-0 right-2.5 w-2 h-2 rounded-full bg-red-500" aria-hidden="true" />
+            )}
           </span>
           <span className={`text-[11px] leading-none ${painelAtivo ? 'font-semibold' : 'font-medium'}`}>Mais</span>
         </button>
@@ -270,7 +306,12 @@ export function SidebarNav({
                 aria-current={ativo ? 'page' : undefined}
                 className={`flex flex-col items-center justify-center gap-2 rounded-2xl border py-4 text-xs font-medium transition-colors ${ativo ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-zinc-200 text-zinc-700 hover:bg-zinc-50'}`}
               >
-                <Icone nome={item.icon} className={`w-6 h-6 ${ativo ? 'text-emerald-600' : 'text-zinc-500'}`} />
+                <span className="relative">
+                  <Icone nome={item.icon} className={`w-6 h-6 ${ativo ? 'text-emerald-600' : 'text-zinc-500'}`} />
+                  {item.icon === 'suporte' && suporteBadge > 0 && (
+                    <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-red-500" aria-hidden="true" />
+                  )}
+                </span>
                 <span>{item.label}</span>
               </Link>
             )
@@ -290,15 +331,14 @@ export function SidebarNav({
             <Icone nome="ajuda" className="w-5 h-5 text-zinc-500" />
             <span>Ajuda desta tela</span>
           </button>
-          <a
-            href={linkSuporteWhatsApp(locale)}
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            href={ehSuper ? '/admin/suporte' : '/suporte'}
+            onClick={() => setMenuAberto(false)}
             className="flex items-center gap-3 w-full px-4 py-3.5 text-sm font-medium text-zinc-700 border-t border-zinc-100"
           >
             <Icone nome="suporte" className="w-5 h-5 text-emerald-600" />
             <span>Falar com o suporte</span>
-          </a>
+          </Link>
         </div>
 
         <button

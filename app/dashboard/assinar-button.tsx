@@ -1,11 +1,10 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { formatMoneyLocalidade, useLanguage } from '@/lib/i18n'
 import { PRECO_PRO_MENSAL } from '@/lib/precos'
-
-const WHATSAPP_NUMERO = '5511992233306'
 
 export function AssinarButton() {
   const { locale, localidade, t } = useLanguage()
@@ -14,10 +13,6 @@ export function AssinarButton() {
   const [abrindo, setAbrindo] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
 
-  const mensagem = encodeURIComponent(
-    `Olá! Quero assinar o plano Pro do Daily Profit (${preco}${periodo}, localidade ${localidade}). Pode me enviar o link de pagamento?`
-  )
-  const whatsappHref = `https://wa.me/${WHATSAPP_NUMERO}?text=${mensagem}`
   const rotulo = `${t('Assinar Pro')} · ${preco}${periodo}`
 
   async function abrirCheckout() {
@@ -50,19 +45,19 @@ export function AssinarButton() {
           ⭐ {abrindo ? t('Abrindo pagamento...') : rotulo}
         </Button>
       ) : (
-        <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="block">
+        <Link href="/suporte" className="block">
           <Button size="sm" className="w-full bg-amber-500 hover:bg-amber-600 text-white">
             ⭐ {rotulo}
           </Button>
-        </a>
+        </Link>
       )}
 
       {erro && (
         <p className="text-[11px] text-red-600">
           {erro}{' '}
-          <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="underline">
-            {t('Falar no WhatsApp')}
-          </a>
+          <Link href="/suporte" className="underline">
+            {t('Falar com o suporte')}
+          </Link>
         </p>
       )}
     </div>

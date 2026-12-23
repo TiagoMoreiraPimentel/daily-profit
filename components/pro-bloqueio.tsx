@@ -22,7 +22,7 @@ export function ProBloqueio({ titulo, descricao }: { titulo: string; descricao: 
 
       <p className="text-xs text-zinc-500 mt-4">
         <strong>7 dias grátis</strong> com todas as funcionalidades. Depois, assinatura obrigatória. Pagamento e
-        liberação pelo WhatsApp; sem assinatura ativa, acesso desativado automaticamente.
+        liberação pelo suporte no app; sem assinatura ativa, acesso desativado automaticamente.
       </p>
     </div>
   )

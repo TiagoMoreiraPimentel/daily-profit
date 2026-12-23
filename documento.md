@@ -413,6 +413,15 @@ Abas: **Perfil**, **Categorias**, **Carteiras**, **Cartões**, **Aparência** (n
 - **Cancelamento no app:** botão no card de assinatura ativa chama `DELETE /v3/subscriptions/{id}` no Asaas e marca a linha local como `cancelled`; o acesso segue até o vencimento já pago. Troca de cartão não é feita (dados de cartão = escopo PCI): fica com o suporte ou um novo checkout.
 - Variáveis: `ASAAS_API_KEY`, `ASAAS_BASE_URL` (sandbox por padrão) e `ASAAS_WEBHOOK_TOKEN`.
 
+### 6.16 Suporte e atendimento
+- Canal de atendimento **dentro do app** (`/suporte`), substituindo os links de WhatsApp.
+- O usuário abre um **ticket** com título e descrição; o sistema guarda o e-mail e o celular do perfil como contato (`tickets.contato_email`/`contato_telefone`).
+- Conversa por thread (`ticket_mensagens`), com status **aberto** (aguardando suporte), **respondido** ou **fechado**; o usuário pode responder, fechar e reabrir ao responder.
+- Super atende em `/admin/suporte` (link “💬 Suporte” no painel admin), e o item **Suporte** do menu do super aponta direto para essa tela: vê todos os tickets, filtra por status, busca por título/e-mail/negócio, responde e abre/fecha.
+- Escritas passam pelas rotas de servidor (`/api/suporte/*`, service_role); o cliente só lê (RLS por tenant ou `is_super()`).
+- **Notificações de atividade (badge no menu):** cada ticket tem `visto_usuario_em` e `visto_super_em`; qualquer atividade (resposta, nova mensagem, abertura, fechamento ou reabertura) atualiza `atualizado_em` e marca como visto apenas quem agiu. O outro lado fica com o ticket não visto até abrir a tela de suporte, que chama `POST /api/suporte/vistos`. O badge consulta `GET /api/suporte/notificacoes` a cada 60s, ao voltar para a aba e a cada navegação.
+- O badge aparece na sidebar e no painel “Mais” do celular, tanto para o usuário quanto para o super. Não há push/e-mail de notificação: por enquanto as notificações são os badges no app.
+
 ---
 
 ## 7. Banco de dados
@@ -434,6 +443,8 @@ Projeto Supabase: `fagwraaypkluvpwqwbot` (região South America / São Paulo).
 | `meta_aportes` | `id`, `meta_id`, `tenant_id`, `valor`, `data`, `observacao`, `criado_em` | Aportes das metas de economia |
 | `transferencias` | `id`, `tenant_id`, `carteira_origem_id`, `carteira_destino_id`, `valor`, `data`, `descricao`, `criado_em` | Transferências entre carteiras |
 | `cartoes` | `id`, `tenant_id`, `carteira_id`, `nome`, `limite`, `dia_fechamento`, `dia_vencimento`, `cor`, `ativo`, timestamps | Cartões de crédito |
+| `tickets` | `id`, `tenant_id`, `autor_id`, `titulo`, `descricao`, `status`, `contato_email`, `contato_telefone`, `visto_usuario_em`, `visto_super_em`, timestamps | Tickets de suporte |
+| `ticket_mensagens` | `id`, `ticket_id`, `tenant_id`, `autor_id`, `autor_tipo`, `mensagem`, `criado_em` | Conversa dos tickets |
 | `subscriptions` | `id`, `tenant_id`, `plano`, `status`, `proxima_cobranca`, `ultimo_pagamento`, `mp_preapproval_id`, timestamps | Legado de assinatura (0 linhas hoje) |
 | `payment_links` | `id`, `tenant_id`, `valor`, `descricao`, `status`, `transaction_id`, `mp_preference_id` | Legado Mercado Pago (0 linhas, sem uso) |
 | `vw_lucro_diario` | view `tenant_id`, `data`, `entrou`, `saiu`, `lucro` | Agregação auxiliar |
@@ -551,6 +562,11 @@ Ordem em `/api/admin/excluir-tenant`:
 | `/api/cartoes` | GET, POST, PATCH, DELETE | Auth + acesso | Gerencia cartões (cria a carteira vinculada) |
 | `/api/assinatura/checkout` | POST | Auth | Cria checkout de assinatura no Asaas |
 | `/api/assinatura/cancelar` | POST | Auth | Cancela a assinatura no Asaas e localmente |
+| `/api/suporte/tickets` | POST | Auth | Abre um ticket de suporte |
+| `/api/suporte/mensagens` | POST | Auth (dono ou super) | Responde um ticket |
+| `/api/suporte/status` | PATCH | Auth (dono ou super) | Abre/fecha um ticket (atualiza `atualizado_em` e marca visto para quem agiu) |
+| `/api/suporte/notificacoes` | GET | Auth | Conta tickets não vistos pela parte atual (timestamps) |
+| `/api/suporte/vistos` | POST | Auth | Marca como vistos os tickets visíveis para a parte atual |
 | `/api/webhooks/asaas` | POST | Token do Asaas | Libera/atualiza assinatura (service_role) |
 | `/api/admin/mudar-plano` | POST | Super | Altera plano |
 | `/api/admin/definir-vencimento` | POST | Super | Define início → vencimento +1 mês, plano `pro` |
@@ -792,7 +808,8 @@ Ver seção 7.6.
 ### Fase 21 — Onboarding e ajuda
 - [x] Modal de boas-vindas no primeiro acesso
 - [x] Checklist de primeiros passos derivado dos dados
-- [x] Tour spotlight de 13 passos (todas as telas principais)- [x] Empty states com CTA e link de ajuda
+- [x] Tour spotlight de 13 passos (todas as telas principais)
+- [x] Empty states com CTA e link de ajuda
 - [x] Drawer de ajuda contextual + central `/ajuda` (PT/EN)
 - [x] Flags de onboarding em `users` via `/api/onboarding`
 
@@ -808,6 +825,16 @@ Ver seção 7.6.
 - [x] Versão semântica (`package.json`) + SHA do deploy exibidos no login e no rodapé
 - [x] Tela `/novidades` com notas curadas PT/EN e indicador de novidade não vista
 - [x] Exclusão de cartão/carteira sincronizada e bloqueada com histórico
+
+### Fase 24 — Suporte e atendimento
+- [x] Tabelas `tickets` e `ticket_mensagens` com RLS (leitura por tenant ou super)
+- [x] APIs de abrir, responder e fechar ticket (service_role)
+- [x] Página `/suporte` do usuário com thread, resposta e status
+- [x] Painel `/admin/suporte` para o super atender, filtrar e responder
+- [x] WhatsApp removido do app e da landing (contato por e-mail/ticket)
+- [x] Celular obrigatório no cadastro e editável no perfil
+- [x] Notificações de atividade por ticket (respostas, mensagens e fechamento), com badge no menu para usuário e super
+- [x] Contadores de status no painel do super (aguardando, respondidos, fechados)
 
 ---
 
@@ -1007,3 +1034,5 @@ npm start
 | 23/12/2026 | Conciliação na importação: linhas já registradas são marcadas e não duplicam; vínculo do external_id no lançamento existente |
 | 23/12/2026 | Assinatura automática no Brasil via Checkout Asaas + webhook (acesso liberado só pelo webhook); sandbox validado |
 | 23/12/2026 | Cancelamento de assinatura no app (Asaas), com acesso mantido até o vencimento |
+| 23/12/2026 | Canal de suporte no app (tickets + aba do super), WhatsApp removido e celular no cadastro/perfil |
+| 23/12/2026 | Versão 1.3.0: notificações de atividade no suporte (badge para usuário e super, inclusive fechamento) e notas em `/novidades` |

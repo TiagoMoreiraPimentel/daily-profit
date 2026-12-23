@@ -15,7 +15,7 @@ export type LegalDoc = {
   secoes: LegalSection[]
 }
 
-const EMAIL = 'contato@dailyprofit.com.br'
+const EMAIL = 'contato.dailyprofit@gmail.com'
 const EMPRESA = 'Daily Profit'
 
 export const TERMOS: Record<LegalLocale, LegalDoc> = {
@@ -48,14 +48,14 @@ export const TERMOS: Record<LegalLocale, LegalDoc> = {
         titulo: '4. Teste grátis e assinatura',
         paragrafos: [
           'Toda conta nova tem 7 dias de teste grátis com todas as funções liberadas, sem cartão. Depois do teste, o acesso continua somente com uma assinatura ativa.',
-          'A assinatura é mensal ou anual, com os preços mostrados na página de planos no momento da contratação. Hoje a contratação e a renovação são combinadas com o nosso suporte pelo WhatsApp; quando houver cobrança automática, o processador de pagamentos aparecerá na sua fatura e estes Termos serão atualizados.',
+          'A assinatura é mensal ou anual, com os preços mostrados na página de planos no momento da contratação. Hoje a contratação e a renovação são feitas no app (assinatura no cartão) ou com o nosso suporte; quando houver cobrança automática, o processador de pagamentos aparecerá na sua fatura e estes Termos serão atualizados.',
           'Se houver mudança de preço, avisaremos por e-mail com antecedência, e o novo valor só vale a partir da renovação seguinte.',
         ],
       },
       {
         titulo: '5. Cancelamento e reembolso',
         paragrafos: [
-          'Você pode cancelar a qualquer momento pelo suporte (WhatsApp ou e-mail). O cancelamento impede as próximas cobranças, e o acesso continua até o fim do período já pago.',
+          'Você pode cancelar a qualquer momento pelo app (assinatura) ou pelo suporte. O cancelamento impede as próximas cobranças, e o acesso continua até o fim do período já pago.',
           'Reembolsos seguem a nossa Política de Reembolso (dailyprofit.com.br/reembolso): a primeira cobrança pode ser reembolsada integralmente em até 14 dias, sem precisar justificar.',
         ],
       },
@@ -116,14 +116,14 @@ export const TERMOS: Record<LegalLocale, LegalDoc> = {
         titulo: '4. Free trial and subscription',
         paragrafos: [
           'Every new account gets a 7-day free trial with all features unlocked. No credit card is required for the trial. After the trial, continued access requires an active subscription.',
-          'Subscriptions are monthly or annual at the price shown on the pricing page at the time of purchase. Today, subscriptions and renewals are arranged with our support team over WhatsApp; once automatic billing is available, the payment processor will appear on your statement and these Terms will be updated.',
+          'Subscriptions are monthly or annual at the price shown on the pricing page at the time of purchase. Today, subscriptions and renewals are handled in the app (card subscription) or with our support team; once automatic billing is available, the payment processor will appear on your statement and these Terms will be updated.',
           'If the price changes, we will notify you by email in advance, and the new price will apply only from your next renewal.',
         ],
       },
       {
         titulo: '5. Cancellation and refunds',
         paragrafos: [
-          'You can cancel at any time through our support (WhatsApp or email). Canceling stops future charges, and you keep access until the end of the period you already paid for.',
+          'You can cancel at any time in the app (subscription) or through our support. Canceling stops future charges, and you keep access until the end of the period you already paid for.',
           'Refunds follow our Refund Policy (dailyprofit.com.br/reembolso): your first payment is fully refundable within 14 days, no questions asked.',
         ],
       },
@@ -305,7 +305,7 @@ export const REEMBOLSO: Record<LegalLocale, LegalDoc> = {
       {
         titulo: '4. Como pedir',
         paragrafos: [
-          `Escreva para ${EMAIL} com o e-mail da conta, ou fale com o suporte pelo WhatsApp. O reembolso volta para o mesmo meio de pagamento, e o prazo para aparecer depende do banco ou da operadora.`,
+          `Escreva para ${EMAIL} com o e-mail da conta, ou fale com o suporte pelo app. O reembolso volta para o mesmo meio de pagamento, e o prazo para aparecer depende do banco ou da operadora.`,
         ],
       },
     ],
@@ -336,7 +336,7 @@ export const REEMBOLSO: Record<LegalLocale, LegalDoc> = {
       {
         titulo: '4. How to request a refund',
         paragrafos: [
-          `Email ${EMAIL} from your account email, or contact support on WhatsApp. Refunds go back to the original payment method; the time it takes to appear depends on your bank or card issuer.`,
+          `Email ${EMAIL} from your account email, or contact support in the app. Refunds go back to the original payment method; the time it takes to appear depends on your bank or card issuer.`,
         ],
       },
     ],

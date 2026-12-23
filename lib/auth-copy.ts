@@ -34,6 +34,7 @@ export type CadastroCopy = {
   type: string
   tipos: { autonomo: string; mei: string; informal: string; outro: string }
   email: string
+  telefone: string
   password: string
   passwordPlaceholder: string
   createAccount: string
@@ -41,6 +42,7 @@ export type CadastroCopy = {
   haveAccount: string
   signIn: string
   erroSenhaCurta: string
+  erroTelefone: string
   erroEmailRegistrado: string
   erroEmailInvalido: string
   erroGenerico: (message: string) => string
@@ -131,6 +133,7 @@ const CADASTRO: Record<AuthLocale, CadastroCopy> = {
       outro: 'Outro',
     },
     email: 'E-mail',
+    telefone: 'Celular',
     password: 'Senha',
     passwordPlaceholder: 'Pelo menos 6 caracteres',
     createAccount: 'Criar conta',
@@ -138,6 +141,7 @@ const CADASTRO: Record<AuthLocale, CadastroCopy> = {
     haveAccount: 'Já tem conta?',
     signIn: 'Entrar',
     erroSenhaCurta: 'A senha precisa ter pelo menos 6 caracteres.',
+    erroTelefone: 'Informe um celular válido com DDD.',
     erroEmailRegistrado: 'Este e-mail já está cadastrado. Tente entrar.',
     erroEmailInvalido: 'E-mail inválido. Confira e tente novamente.',
     erroGenerico: (message) => `Erro ao criar conta: ${message}`,
@@ -157,6 +161,7 @@ const CADASTRO: Record<AuthLocale, CadastroCopy> = {
       outro: 'Other',
     },
     email: 'Email',
+    telefone: 'Phone',
     password: 'Password',
     passwordPlaceholder: 'At least 6 characters',
     createAccount: 'Create account',
@@ -164,6 +169,7 @@ const CADASTRO: Record<AuthLocale, CadastroCopy> = {
     haveAccount: 'Already have an account?',
     signIn: 'Sign in',
     erroSenhaCurta: 'Password must be at least 6 characters.',
+    erroTelefone: 'Enter a valid phone number with area code.',
     erroEmailRegistrado: 'This email is already registered. Try signing in.',
     erroEmailInvalido: 'Invalid email. Please check and try again.',
     erroGenerico: (message) => `Error creating account: ${message}`,

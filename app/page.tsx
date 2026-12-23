@@ -9,7 +9,7 @@ import { formatMoneyLocalidade, type Localidade } from '@/lib/localidade'
 import { PRECO_PRO_MENSAL } from '@/lib/precos'
 import './landing-page.css'
 
-// Preço anual exibido apenas na landing; o fluxo de cobrança do app é mensal via WhatsApp.
+// Preço anual exibido apenas na landing; o fluxo de cobrança do app é mensal no app.
 const PRECO_ANUAL = 97.9
 
 function textoPrecos(localidade: Localidade) {

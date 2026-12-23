@@ -1,6 +1,5 @@
 ﻿import Link from 'next/link'
 import { createClient } from '@/lib/supabase-server'
-import { WhatsAppButton } from '@/components/whatsapp-button'
 import { AppFooter } from '@/components/app-footer'
 import { formatDateOnlyLocalidade, formatMoneyLocalidade } from '@/lib/localidade'
 import type { Localidade } from '@/lib/localidade'
@@ -584,7 +583,6 @@ export async function PrevisaoContent({ mesSolicitado }: { mesSolicitado?: strin
       </div>
 
       <AppFooter />
-      <WhatsAppButton />
     </div>
   )
 }

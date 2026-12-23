@@ -5,7 +5,7 @@ import { formatMoneyLocalidade, type Localidade } from '@/lib/localidade'
 import { PRECO_PRO_MENSAL } from '@/lib/precos'
 import { LogoIcone } from '@/components/logo'
 
-// Preço anual exibido apenas na landing; o fluxo de cobrança do app é mensal via WhatsApp.
+// Preço anual exibido apenas na landing; o fluxo de cobrança do app é mensal no app.
 const PRECO_ANUAL = 97.9
 
 function BotaoLink({
@@ -36,8 +36,7 @@ export function LandingPage({ logado, localidade }: { logado: boolean; localidad
   const locale = localidade === 'EUA' ? 'en' : 'pt-BR'
   const money = (value: number) => formatMoneyLocalidade(value, localidade, locale)
   const contaHref = logado ? '/dashboard' : '/cadastro'
-  const whatsappHref =
-    'https://wa.me/5511992233306?text=' + encodeURIComponent(c.whatsapp.saudacao)
+  const contatoHref = `mailto:contato.dailyprofit@gmail.com?subject=${encodeURIComponent(c.contato.assunto)}`
   const precoMensal = money(PRECO_PRO_MENSAL)
   const precoAnual = money(PRECO_ANUAL)
 
@@ -440,8 +439,8 @@ export function LandingPage({ logado, localidade }: { logado: boolean; localidad
               <Link className="botao botao-verde" href={contaHref}>
                 {logado ? c.final.irParaPainel : c.final.criarConta}
               </Link>
-              <BotaoLink className="botao botao-contorno" href={whatsappHref}>
-                {c.final.falarWhatsapp}
+              <BotaoLink className="botao botao-contorno" href={contatoHref}>
+                {c.final.falarConosco}
               </BotaoLink>
             </div>
             <p className="selos">{c.final.selos}</p>
@@ -456,11 +455,11 @@ export function LandingPage({ logado, localidade }: { logado: boolean; localidad
           <Link href="/privacidade">{c.rodape.privacidade}</Link>
           <Link href="/reembolso">{locale === 'en' ? 'Refunds' : 'Reembolso'}</Link>
           <Link href="/login">{logado ? c.rodape.painel : c.rodape.conta}</Link>
-          <a href="mailto:contato@dailyprofit.com.br">{c.rodape.contato}</a>
+          <a href="mailto:contato.dailyprofit@gmail.com">{c.rodape.contato}</a>
         </div>
       </footer>
 
-      <BotaoLink className="floating-contact" href={whatsappHref}>
+      <BotaoLink className="floating-contact" href={contatoHref}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path
             d="M4 6.5h16v9H9l-4 3.5v-3.5H4z"
@@ -470,7 +469,7 @@ export function LandingPage({ logado, localidade }: { logado: boolean; localidad
             strokeLinejoin="round"
           />
         </svg>
-        {c.whatsapp.pedir}
+        {c.contato.pedir}
       </BotaoLink>
       <div className="barra-fixa">
         <span className="txt">

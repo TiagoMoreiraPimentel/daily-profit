@@ -130,7 +130,7 @@ export default function DivulgarPage() {
       {/* Legenda sugerida */}
       <div className="max-w-2xl mx-auto mt-12 bg-zinc-800/60 border border-zinc-700 rounded-xl p-5">
         <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400 mb-3">
-          💬 Legenda sugerida para o WhatsApp
+          💬 Legenda sugerida para redes sociais
         </p>
         <p className="text-sm text-zinc-300 leading-relaxed whitespace-pre-line">
           {`Oi! Tudo bem?

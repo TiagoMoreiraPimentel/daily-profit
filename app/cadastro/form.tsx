@@ -31,6 +31,7 @@ export function CadastroForm({ localidadeDetectada }: { localidadeDetectada: Loc
 
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
+  const [telefone, setTelefone] = useState('')
   const [nomeNegocio, setNomeNegocio] = useState('')
   const [tipo, setTipo] = useState('autonomo')
   const [loading, setLoading] = useState(false)
@@ -49,6 +50,13 @@ export function CadastroForm({ localidadeDetectada }: { localidadeDetectada: Loc
       return
     }
 
+    const telefoneDigitos = telefone.replace(/\D/g, '')
+    if (telefoneDigitos.length < 10) {
+      setErro(c.erroTelefone)
+      setLoading(false)
+      return
+    }
+
     const { data, error } = await supabase.auth.signUp({
       email,
       password: senha,
@@ -61,6 +69,7 @@ export function CadastroForm({ localidadeDetectada }: { localidadeDetectada: Loc
           localidade: localidadeDetectada,
           // Fuso do aparelho: o "hoje" do app passa a seguir o relógio da pessoa (ver lib/date.ts)
           fuso: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          telefone: telefoneDigitos,
           idioma: localidadeDetectada === 'EUA' ? 'en' : 'pt-BR',
         },
       },
@@ -82,6 +91,7 @@ export function CadastroForm({ localidadeDetectada }: { localidadeDetectada: Loc
       setSucesso(c.sucessoConfirmeEmail)
       setEmail('')
       setSenha('')
+      setTelefone('')
       setNomeNegocio('')
       setTipo('autonomo')
       setLoading(false)
@@ -99,6 +109,7 @@ export function CadastroForm({ localidadeDetectada }: { localidadeDetectada: Loc
 
       setEmail('')
       setSenha('')
+      setTelefone('')
       setNomeNegocio('')
       setTipo('autonomo')
       router.push('/dashboard')
@@ -138,6 +149,19 @@ export function CadastroForm({ localidadeDetectada }: { localidadeDetectada: Loc
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder={extra.emailPlaceholder}
+              required
+              disabled={loading}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="telefone">{c.telefone}</Label>
+            <Input
+              id="telefone"
+              type="tel"
+              value={telefone}
+              onChange={(e) => setTelefone(e.target.value)}
+              placeholder={localidadeDetectada === 'EUA' ? '(555) 123-4567' : '(11) 99999-9999'}
               required
               disabled={loading}
             />

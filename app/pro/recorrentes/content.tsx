@@ -3,7 +3,6 @@
 import { useRef } from 'react'
 import { RecorrentesForm } from './form'
 import { RecorrentesLista, type RecorrentesListaHandle } from './lista'
-import { WhatsAppButton } from '@/components/whatsapp-button'
 import { AppFooter } from '@/components/app-footer'
 import type { Recorrente } from './tipos'
 
@@ -56,7 +55,6 @@ export function RecorrentesContent({
       </div>
 
       <AppFooter />
-      <WhatsAppButton />
     </div>
   )
 }

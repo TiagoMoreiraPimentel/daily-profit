@@ -13,6 +13,33 @@ export type EntradaNovidade = {
 /** Notas de atualização, da mais recente para a mais antiga. */
 export const NOVIDADES: EntradaNovidade[] = [
   {
+    versao: '1.3.0',
+    data: '2026-12-23',
+    titulo: t('Suporte no app, notificações e celular no cadastro', 'In-app support, notifications, and phone at signup'),
+    itens: [
+      t(
+        'Central de suporte dentro do app: abra tickets, converse com a equipe e acompanhe o status (aguardando, respondido ou fechado).',
+        'In-app support center: open tickets, talk to the team, and track the status (waiting, answered, or closed).'
+      ),
+      t(
+        'Notificações de atividade: respostas, novas mensagens e fechamentos de ticket aparecem no menu.',
+        'Activity notifications: replies, new messages, and ticket closures show up in the menu.'
+      ),
+      t(
+        'Painel de suporte no admin para atender todos os clientes, filtrar por status e buscar por título, e-mail ou negócio.',
+        'Support panel in the admin to serve all clients, filter by status, and search by title, email, or business.'
+      ),
+      t(
+        'Celular obrigatório no cadastro e editável no perfil, usado como contato se o suporte precisar.',
+        'Phone required at signup and editable in your profile, used as contact if support needs to reach you.'
+      ),
+      t(
+        'Contato direto pelos canais do app e pelo e-mail contato.dailyprofit@gmail.com.',
+        'Direct contact through the app channels and at contato.dailyprofit@gmail.com.'
+      ),
+    ],
+  },
+  {
     versao: '1.2.0',
     data: '2026-12-23',
     titulo: t('Onboarding, ajuda e novidades', 'Onboarding, help, and what is new'),

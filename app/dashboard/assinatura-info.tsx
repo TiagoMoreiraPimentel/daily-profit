@@ -123,7 +123,7 @@ export async function AssinaturaInfo() {
         </p>
         {vencimento && (
           <p className="text-xs text-green-700 mt-1">
-            Vence em <strong>{vencimento}</strong>. Renovação combinada pelo WhatsApp.
+            Vence em <strong>{vencimento}</strong>. Renovação pelo suporte no app.
           </p>
         )}
       </div>

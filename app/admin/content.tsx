@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { formatDateOnlyLocalidade, type Localidade } from '@/lib/localidade'
 
 type Tenant = {
@@ -105,9 +106,11 @@ function situacaoVencimento(vencimento: string | null, plano: string) {
 export function AdminContent({
   admin,
   tenants,
+  ticketsNovos = 0,
 }: {
   admin: { nome: string | null; email: string | undefined }
   tenants: Tenant[]
+  ticketsNovos?: number
 }) {
   const router = useRouter()
   const [loading, setLoading] = useState<string | null>(null)
@@ -212,6 +215,17 @@ export function AdminContent({
           <p className="text-zinc-500 text-sm mt-1">
             Logado como <strong>{admin.email}</strong>
           </p>
+          <Link
+            href="/admin/suporte"
+            className="inline-flex items-center gap-1.5 mt-2 text-xs font-medium px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
+          >
+            💬 Suporte
+            {ticketsNovos > 0 && (
+              <span className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-red-500 text-white text-[10px] font-bold">
+                {ticketsNovos}
+              </span>
+            )}
+          </Link>
         </div>
         <div className="flex gap-6">
           <div className="text-right">

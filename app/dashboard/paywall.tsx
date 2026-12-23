@@ -1,11 +1,10 @@
 'use client'
 
+import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { AssinarButton } from '@/app/dashboard/assinar-button'
 import { formatMoneyLocalidade, useLanguage } from '@/lib/i18n'
 import { PRECO_PRO_MENSAL } from '@/lib/precos'
-
-const WHATSAPP_NUMERO = '5511992233306'
 
 export function BannerLimite() {
   return (
@@ -27,10 +26,7 @@ export function ModalLimiteAtingido({ onFechar }: { onFechar: () => void }) {
   const { locale, localidade, t } = useLanguage()
   const preco = formatMoneyLocalidade(PRECO_PRO_MENSAL, localidade, locale)
   const periodo = locale === 'en' ? '/month' : '/mês'
-  const mensagem = encodeURIComponent(
-    `Olá! Quero assinar o plano Pro do Daily Profit (${preco}${periodo}, localidade ${localidade}). Pode me enviar o link de pagamento?`
-  )
-  const href = `https://wa.me/${WHATSAPP_NUMERO}?text=${mensagem}`
+  const href = '/suporte'
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -47,7 +43,7 @@ export function ModalLimiteAtingido({ onFechar }: { onFechar: () => void }) {
           <p className="text-xs text-zinc-500 uppercase tracking-wide">{t('Plano Pro')}</p>
           <p className="text-lg font-bold text-zinc-900">{preco}{periodo}</p>
           <p className="text-xs text-zinc-500 mt-1">
-            Pagamento e liberação pelo WhatsApp.
+            Pagamento e liberação pelo suporte no app.
           </p>
           <ul className="text-xs text-zinc-600 mt-2 space-y-1">
             <li>✅ Lançamentos ilimitados</li>
@@ -61,11 +57,11 @@ export function ModalLimiteAtingido({ onFechar }: { onFechar: () => void }) {
           <Button variant="outline" className="flex-1" onClick={onFechar}>
             Fechar
           </Button>
-          <a href={href} target="_blank" rel="noopener noreferrer" className="flex-1">
+          <Link href={href} className="flex-1">
             <Button className="w-full bg-green-600 hover:bg-green-700 text-white">
-              💬 Falar no WhatsApp
+              💬 Falar com o suporte
             </Button>
-          </a>
+          </Link>
         </div>
       </div>
     </div>

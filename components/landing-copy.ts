@@ -60,8 +60,8 @@ export type LandingCopy = {
     abrirMenu: string
     fecharMenu: string
   }
-  whatsapp: {
-    saudacao: string
+  contato: {
+    assunto: string
     pedir: string
   }
   hero: {
@@ -188,7 +188,7 @@ export type LandingCopy = {
     texto: string
     criarConta: string
     irParaPainel: string
-    falarWhatsapp: string
+    falarConosco: string
     selos: string
   }
   rodape: {
@@ -224,9 +224,9 @@ const PT: LandingCopy = {
     abrirMenu: 'Abrir menu',
     fecharMenu: 'Fechar menu',
   },
-  whatsapp: {
-    saudacao: 'Olá! Vim do site do Daily Profit e tenho uma dúvida.',
-    pedir: 'Falar no WhatsApp',
+  contato: {
+    assunto: 'Dúvida sobre o Daily Profit',
+    pedir: 'Falar com a gente',
   },
   hero: {
     rotulo: 'Para autônomos, MEIs e pequenos negócios',
@@ -553,7 +553,7 @@ const PT: LandingCopy = {
     texto: 'Crie sua conta, registre a próxima venda ou recebimento e veja o que sobrou no fim do dia.',
     criarConta: 'Criar conta',
     irParaPainel: 'Ir para o painel',
-    falarWhatsapp: 'Falar no WhatsApp',
+    falarConosco: 'Falar com a gente',
     selos: '7 dias de teste · Sem cartão para começar · Pessoas e empresas',
   },
   rodape: {
@@ -589,9 +589,9 @@ const EN: LandingCopy = {
     abrirMenu: 'Open menu',
     fecharMenu: 'Close menu',
   },
-  whatsapp: {
-    saudacao: 'Hello! I came from the Daily Profit website and have a question.',
-    pedir: 'Ask a question',
+  contato: {
+    assunto: 'Question about Daily Profit',
+    pedir: 'Talk to us',
   },
   hero: {
     rotulo: 'For freelancers, self-employed and small businesses',
@@ -918,7 +918,7 @@ const EN: LandingCopy = {
     texto: 'Create your account, record your next sale or income, and see what is left at day\'s end.',
     criarConta: 'Create account',
     irParaPainel: 'Go to dashboard',
-    falarWhatsapp: 'Ask a question on WhatsApp',
+    falarConosco: 'Talk to us',
     selos: '7-day trial · No credit card to start · Individuals and businesses',
   },
   rodape: {

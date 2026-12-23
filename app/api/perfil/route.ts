@@ -23,7 +23,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: 'Tenant não encontrado' }, { status: 404 })
     }
 
-    const { nome_negocio, tipo, idioma, fuso, reserva_pct, mei_atividade, imposto_pago, acesso } = await request.json() as {
+    const { nome_negocio, tipo, idioma, fuso, reserva_pct, mei_atividade, imposto_pago, acesso, telefone } = await request.json() as {
       nome_negocio?: string
       tipo?: string
       idioma?: string
@@ -32,6 +32,7 @@ export async function PATCH(request: Request) {
       mei_atividade?: string
       imposto_pago?: { chave?: string; pago?: boolean }
       acesso?: boolean
+      telefone?: string
     }
 
     if (nome_negocio !== undefined && !nome_negocio?.trim()) {
@@ -89,6 +90,14 @@ export async function PATCH(request: Request) {
     // quando a pessoa digita a senha, e no celular ela fica logada por semanas.
     if (acesso === true) metadata.ultimo_acesso = new Date().toISOString()
 
+    if (telefone !== undefined) {
+      const digitos = telefone.replace(/\D/g, '')
+      if (digitos.length < 10 || digitos.length > 15) {
+        return NextResponse.json({ error: 'Telefone inválido' }, { status: 400 })
+      }
+      metadata.telefone = digitos
+    }
+
     if (Object.keys(metadata).length > 0) {
       const { error } = await supabase.auth.updateUser({ data: metadata })
       if (error) {
@@ -136,6 +145,7 @@ export async function GET() {
           ? user.user_metadata.idioma
           : null,
       fuso: fusoValido(user.user_metadata?.fuso),
+      telefone: user.user_metadata?.telefone ?? null,
       email: user.email,
     })
   } catch (error) {

@@ -133,6 +133,7 @@ function PerfilPanel() {
   const [nomeNegocio, setNomeNegocio] = useState('')
   const [tipo, setTipo] = useState('autonomo')
   const [email, setEmail] = useState('')
+  const [telefone, setTelefone] = useState('')
   const [loading, setLoading] = useState(true)
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -154,6 +155,7 @@ function PerfilPanel() {
         setNomeNegocio(data.nome_negocio ?? '')
         setTipo(data.tipo ?? 'autonomo')
         setEmail(data.email ?? '')
+        setTelefone(data.telefone ?? '')
       }
     } finally {
       setLoading(false)
@@ -179,7 +181,7 @@ function PerfilPanel() {
       const res = await fetch('/api/perfil', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nome_negocio: nomeNegocio.trim(), tipo }),
+        body: JSON.stringify({ nome_negocio: nomeNegocio.trim(), tipo, telefone }),
       })
       const data = await res.json()
       if (!res.ok) {
@@ -265,6 +267,21 @@ function PerfilPanel() {
           />
           <p className="text-xs text-zinc-500">
             Para alterar o email, entre em contato com o suporte.
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="telefonePerfil">Celular</Label>
+          <Input
+            id="telefonePerfil"
+            type="tel"
+            value={telefone}
+            onChange={(e) => setTelefone(e.target.value)}
+            placeholder="(11) 99999-9999"
+            disabled={salvando}
+          />
+          <p className="text-xs text-zinc-500">
+            Usamos para retorno do suporte, se precisar.
           </p>
         </div>
 

@@ -99,6 +99,13 @@ async function AdminWrapper() {
     }
   })
 
+  const { data: ticketsNotif } = await supabaseAdmin
+    .from('tickets')
+    .select('id, atualizado_em, visto_super_em')
+  const ticketsNovos = (ticketsNotif ?? []).filter(
+    (t) => !t.visto_super_em || new Date(t.atualizado_em) > new Date(t.visto_super_em)
+  ).length
+
   const lista = (tenants ?? []).map((t) => ({
     id: t.id,
     nome_negocio: t.nome_negocio,
@@ -116,7 +123,7 @@ async function AdminWrapper() {
     assinatura: assinaturasPorTenant[t.id] ?? null,
   }))
 
-  return <AdminContent admin={admin} tenants={lista} />
+  return <AdminContent admin={admin} tenants={lista} ticketsNovos={ticketsNovos} />
 }
 
 function AdminSkeleton() {
